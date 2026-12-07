@@ -1,5 +1,5 @@
 import type { OpportunitySource } from "@interviews-tracker/core";
-import { MaterialIcon } from "@interviews-tracker/design-system";
+import { Badge, type BadgeTone, Inline, MaterialIcon } from "@interviews-tracker/design-system";
 
 interface SourceBadgeProps {
   source: OpportunitySource | null | undefined;
@@ -10,43 +10,43 @@ const SOURCE_CONFIG: Record<
   {
     label: string;
     icon: string;
-    className: string;
+    tone: BadgeTone;
   }
 > = {
   GMAIL: {
     label: "Gmail",
     icon: "mail",
-    className: "bg-red-50 text-red-700 border-red-200",
+    tone: "red",
   },
   TELEGRAM: {
     label: "Telegram",
     icon: "send",
-    className: "bg-blue-50 text-blue-700 border-blue-200",
+    tone: "blue",
   },
   LINKEDIN: {
     label: "LinkedIn",
     icon: "work",
-    className: "bg-blue-50 text-blue-700 border-blue-200",
+    tone: "blue",
   },
   MANUAL: {
     label: "Manual",
     icon: "edit",
-    className: "bg-gray-50 text-gray-700 border-gray-200",
+    tone: "neutral",
   },
   API: {
     label: "API",
     icon: "code",
-    className: "bg-purple-50 text-purple-700 border-purple-200",
+    tone: "violet",
   },
   CHATBOT: {
     label: "Chatbot",
     icon: "chat",
-    className: "bg-green-50 text-green-700 border-green-200",
+    tone: "active",
   },
   OTHER: {
     label: "Other",
     icon: "more_horiz",
-    className: "bg-gray-50 text-gray-700 border-gray-200",
+    tone: "neutral",
   },
 };
 
@@ -58,12 +58,11 @@ export function SourceBadge({ source }: SourceBadgeProps) {
   const config = SOURCE_CONFIG[source];
 
   return (
-    <div
-      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium ${config.className}`}
-      title={`Source: ${config.label}`}
-    >
-      <MaterialIcon name={config.icon} className="text-[14px]" />
-      <span>{config.label}</span>
-    </div>
+    <Badge tone={config.tone} title={`Source: ${config.label}`}>
+      <Inline as="span" spacing="tight">
+        <MaterialIcon name={config.icon} size={14} />
+        {config.label}
+      </Inline>
+    </Badge>
   );
 }

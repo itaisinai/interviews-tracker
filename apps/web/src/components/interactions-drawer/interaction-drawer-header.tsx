@@ -1,8 +1,8 @@
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 import { Building2, Maximize2, X } from "lucide-react";
 
-import { Button } from "@interviews-tracker/design-system";
+import { Button, Icon, Inline, Stack, Surface, Text } from "@interviews-tracker/design-system";
 
 import type { Interaction, Opportunity } from "../../lib/types";
 
@@ -19,39 +19,44 @@ export function InteractionDrawerHeader({
   onClose,
   onOpenFullscreen,
 }: InteractionDrawerHeaderProps) {
+  const navigate = useNavigate();
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-outline-variant bg-white px-5 py-4">
-      <div className="min-w-0">
-        <p className="font-label-md text-label-md uppercase text-on-surface-variant">Interaction details</p>
-        <h3 className="truncate font-title-md text-title-md font-bold">
-          {opportunity?.company?.name ?? interaction.jobOpportunity?.company?.name ?? "Interaction"}
-        </h3>
-        <p className="truncate text-body-md text-on-surface-variant">
-          {opportunity?.roleTitle ?? interaction.jobOpportunity?.roleTitle ?? "-"}
-        </p>
-      </div>
-      <div className="flex items-start gap-2">
-        {opportunity?.company?.name ? (
-          <Link
-            className="btn btn-secondary"
-            to={`/companies/${opportunity.company?.slug}`}
-            title={`Open ${opportunity.company?.name} company page`}
-          >
-            <Building2 className="h-4 w-4" />
-            Company
-          </Link>
-        ) : null}
-        {onOpenFullscreen && (
-          <Button variant="secondary" onClick={onOpenFullscreen} title="Open in fullscreen">
-            <Maximize2 className="h-4 w-4" />
-            Fullscreen
+    <Surface>
+      <Inline wrap alignment="start" justify="between">
+        <Stack spacing="tight">
+          <Text size="label" tone="muted">
+            Interaction details
+          </Text>
+          <Text as="h3" size="title" weight="strong" lines={1}>
+            {opportunity?.company?.name ?? interaction.jobOpportunity?.company?.name ?? "Interaction"}
+          </Text>
+          <Text tone="muted" lines={1}>
+            {opportunity?.roleTitle ?? interaction.jobOpportunity?.roleTitle ?? "-"}
+          </Text>
+        </Stack>
+        <Inline alignment="start">
+          {opportunity?.company?.name ? (
+            <Button
+              variant="secondary"
+              onClick={() => navigate(`/companies/${opportunity.company?.slug}`)}
+              title={`Open ${opportunity.company?.name} company page`}
+            >
+              <Icon glyph={Building2} size={16} />
+              Company
+            </Button>
+          ) : null}
+          {onOpenFullscreen && (
+            <Button variant="secondary" onClick={onOpenFullscreen} title="Open in fullscreen">
+              <Icon glyph={Maximize2} size={16} />
+              Fullscreen
+            </Button>
+          )}
+          <Button variant="secondary" onClick={onClose}>
+            <Icon glyph={X} size={16} />
+            Close
           </Button>
-        )}
-        <Button variant="secondary" onClick={onClose}>
-          <X className="h-4 w-4" />
-          Close
-        </Button>
-      </div>
-    </div>
+        </Inline>
+      </Inline>
+    </Surface>
   );
 }

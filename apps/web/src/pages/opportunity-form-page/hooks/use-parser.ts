@@ -52,16 +52,16 @@ export function useParser() {
       setRunState("sending_to_api");
       setStatusMessage("Sending the text to the AI parser.");
 
-      const parsePromise = api.parseJob(trimmed);
+      const response = api.parseJob(trimmed).then(
+        (parsed) => ({ parsed }) as const,
+        (error: unknown) => ({ error }) as const
+      );
       await sleep(160);
       setRunState("extracting_fields");
       setStatusMessage("The AI is extracting company, role, and process details.");
-
-      const parsed = await parsePromise;
-      console.log("[PARSER HOOK] Received parsed result:", parsed);
-      console.log("[PARSER HOOK] companyName:", parsed.companyName);
-      console.log("[PARSER HOOK] product:", parsed.product);
-      console.log("[PARSER HOOK] Full object:", JSON.stringify(parsed, null, 2));
+      const result = await response;
+      if ("error" in result) throw result.error;
+      const parsed = result.parsed;
 
       setRunState("normalizing_result");
       setStatusMessage("Normalizing the structured result for review.");

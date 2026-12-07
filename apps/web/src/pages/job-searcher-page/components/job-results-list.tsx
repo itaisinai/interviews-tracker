@@ -1,3 +1,5 @@
+import { Inline, Stack, Text } from "@interviews-tracker/design-system";
+
 import type { JobSearchResult } from "../types";
 
 import { JobCard } from "./job-card";
@@ -9,18 +11,18 @@ interface JobResultsListProps {
 
 export function JobResultsList({ results, onJobClick }: JobResultsListProps) {
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-medium">
+    <Stack spacing="comfortable">
+      <Inline after="comfortable" justify="between">
+        <Text as="h2" size="large" weight="medium">
           {results.length} {results.length === 1 ? "job" : "jobs"} found
-        </h2>
-      </div>
+        </Text>
+      </Inline>
 
-      <div className="space-y-3">
+      <Stack spacing="normal">
         {results.map((job) => (
           <JobCard key={job.id} job={job} onClick={() => onJobClick(job)} />
         ))}
-      </div>
-    </div>
+      </Stack>
+    </Stack>
   );
 }

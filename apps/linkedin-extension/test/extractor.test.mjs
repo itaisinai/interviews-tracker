@@ -7,13 +7,13 @@ function makeDocument(html) {
   const bySelector = new Map();
   const text = (selector, value) =>
     bySelector.set(selector, { innerText: value, textContent: value, outerHTML: `<div>${value}</div>` });
-  text(".job-details-jobs-unified-top-card__job-title h1", html.match(/job-title\">([^<]+)/)?.[1] || "");
+  text("h1", html.match(/job-title\">([^<]+)/)?.[1] || "");
   text(".job-details-jobs-unified-top-card__company-name a", html.match(/<a>([^<]+)<\/a>/)?.[1] || "");
   text(
-    ".job-details-jobs-unified-top-card__primary-description-container",
-    html.match(/primary-description-container\">([^<]+)/)?.[1] || ""
+    ".job-details-jobs-unified-top-card__tertiary-description-container span:first-child",
+    html.match(/tertiary-description-container"><span>([^<]+)/)?.[1] || ""
   );
-  text("#job-details", "About the job Build React and Node.js products. Requirements: TypeScript.");
+  text("#job-details", html.match(/id="job-details">([^]*?)<\/div>/)?.[1].replace(/<[^>]+>/g, " ") || "");
   const body = {
     innerText:
       "Senior Full Stack Engineer Example Company Tel Aviv District Hybrid Full-time About the job Build React and Node.js products.",
@@ -26,7 +26,12 @@ function makeDocument(html) {
       return bySelector.get(selector) || (selector === "main" ? body : null);
     },
     querySelectorAll(selector) {
-      return selector.includes("artdeco-pill") ? [{ innerText: "Hybrid" }, { innerText: "Full-time" }] : [];
+      const element = bySelector.get(selector);
+      if (element) return [element];
+      if (selector === ".artdeco-pill") {
+        return [...html.matchAll(/class="artdeco-pill">([^<]+)/g)].map((match) => ({ textContent: match[1] }));
+      }
+      return [];
     },
   };
 }

@@ -1,4 +1,4 @@
-import { MaterialIcon } from "@interviews-tracker/design-system";
+import { DetailList, Inline, MaterialIcon, Surface, Text } from "@interviews-tracker/design-system";
 
 import { displayLabelForEnumValue, normalizeInteractionType } from "../../lib/enum-labels";
 import type { Interaction } from "../../lib/types";
@@ -17,36 +17,30 @@ export function QuickInfoCard({ interaction }: QuickInfoCardProps) {
   const organizer = interaction.personName?.split(/\s+and\s+|,\s*/)[0]?.trim() || "—";
 
   return (
-    <div className="bg-white rounded-lg border border-neutral-200 p-4">
-      <div className="flex items-center gap-2 mb-3">
-        <MaterialIcon name="info" className="text-[18px] text-neutral-600" />
-        <h3 className="text-sm font-semibold text-neutral-900">Quick Info</h3>
-      </div>
+    <Surface>
+      <Inline after="normal">
+        <MaterialIcon name="info" size={18} tone="muted" />
+        <Text as="h3" size="detail" weight="strong">
+          Quick Info
+        </Text>
+      </Inline>
 
-      <div className="grid grid-cols-2 gap-x-8 gap-y-3">
-        <div>
-          <div className="text-xs text-neutral-500 mb-1">Type</div>
-          <div className="text-sm text-neutral-900">{typeLabel}</div>
-        </div>
-
-        <div>
-          <div className="text-xs text-neutral-500 mb-1">Stage</div>
-          <div className="text-sm text-neutral-900">{interaction.stage || "—"}</div>
-        </div>
-
-        <div>
-          <div className="text-xs text-neutral-500 mb-1">Organizer</div>
-          <div className="text-sm text-neutral-900">{organizer}</div>
-        </div>
-
-        <div>
-          <div className="text-xs text-neutral-500 mb-1 flex items-center gap-1">
-            Source
-            {source === "Gmail" && <MaterialIcon name="mail" className="text-[14px] text-red-500" />}
-          </div>
-          <div className="text-sm text-neutral-900">{source}</div>
-        </div>
-      </div>
-    </div>
+      <DetailList
+        items={[
+          { label: "Type", value: typeLabel },
+          { label: "Stage", value: interaction.stage || "—" },
+          { label: "Organizer", value: organizer },
+          {
+            label: "Source",
+            value: (
+              <Inline>
+                {source}
+                {source === "Gmail" ? <MaterialIcon name="mail" size={14} tone="danger" /> : null}
+              </Inline>
+            ),
+          },
+        ]}
+      />
+    </Surface>
   );
 }

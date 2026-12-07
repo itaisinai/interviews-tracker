@@ -1,15 +1,14 @@
 import { useState } from "react";
 
-import { PreparationCard, SectionHeader } from "@interviews-tracker/design-system";
+import { ContentList, FormGrid, PreparationCard, SectionHeader, Stack, Text } from "@interviews-tracker/design-system";
 
 import type { Opportunity } from "../../lib/types";
 
 export type InterviewPreparationProps = {
   opportunity: Opportunity;
-  className?: string;
 };
 
-export function InterviewPreparation({ opportunity, className = "" }: InterviewPreparationProps) {
+export function InterviewPreparation({ opportunity }: InterviewPreparationProps) {
   const [expandedCard, setExpandedCard] = useState<string | null>(null);
 
   const toggleCard = (cardId: string) => {
@@ -17,13 +16,13 @@ export function InterviewPreparation({ opportunity, className = "" }: InterviewP
   };
 
   return (
-    <section id="interview-preparation-section" className={className}>
+    <section id="interview-preparation-section">
       <SectionHeader
         title="Interview Preparation"
         subtitle="AI-powered insights to help you prepare for this opportunity"
       />
 
-      <div className="mt-6 grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <FormGrid before="roomy">
         <PreparationCard
           icon="business"
           title="Company Context"
@@ -34,20 +33,24 @@ export function InterviewPreparation({ opportunity, className = "" }: InterviewP
           }}
           content={
             expandedCard === "company" ? (
-              <div className="space-y-3">
+              <Stack spacing="normal">
                 <div>
-                  <div className="mb-1 text-xs font-medium uppercase text-neutral-500">Stage</div>
+                  <Text as="div" size="label" tone="muted" weight="medium" after="tight">
+                    Stage
+                  </Text>
                   <div>{opportunity.company.companyStage?.label || "Not specified"}</div>
                 </div>
                 <div>
-                  <div className="mb-1 text-xs font-medium uppercase text-neutral-500">Company Size</div>
+                  <Text as="div" size="label" tone="muted" weight="medium" after="tight">
+                    Company Size
+                  </Text>
                   <div>{opportunity.company.employeesRange?.label || "Not specified"}</div>
                 </div>
-              </div>
+              </Stack>
             ) : (
-              <p className="line-clamp-2">
+              <Text lines={2}>
                 {opportunity.notes || "Research the company's recent developments, culture, and tech stack."}
-              </p>
+              </Text>
             )
           }
         />
@@ -62,28 +65,36 @@ export function InterviewPreparation({ opportunity, className = "" }: InterviewP
           }}
           content={
             expandedCard === "role" ? (
-              <div className="space-y-3">
+              <Stack spacing="normal">
                 <div>
-                  <div className="mb-1 text-xs font-medium uppercase text-neutral-500">Role Title</div>
-                  <div className="font-medium">{opportunity.roleTitle}</div>
+                  <Text as="div" size="label" tone="muted" weight="medium" after="tight">
+                    Role Title
+                  </Text>
+                  <Text as="div" weight="medium">
+                    {opportunity.roleTitle}
+                  </Text>
                 </div>
                 {opportunity.company.techStack && (
                   <div>
-                    <div className="mb-1 text-xs font-medium uppercase text-neutral-500">Tech Stack</div>
+                    <Text as="div" size="label" tone="muted" weight="medium" after="tight">
+                      Tech Stack
+                    </Text>
                     <div>{opportunity.company.techStack}</div>
                   </div>
                 )}
                 {opportunity.company.backendFrontendSplit && (
                   <div>
-                    <div className="mb-1 text-xs font-medium uppercase text-neutral-500">Focus Area</div>
+                    <Text as="div" size="label" tone="muted" weight="medium" after="tight">
+                      Focus Area
+                    </Text>
                     <div>{opportunity.company.backendFrontendSplit}</div>
                   </div>
                 )}
-              </div>
+              </Stack>
             ) : (
-              <p className="line-clamp-2">
+              <Text lines={2}>
                 {opportunity.roleTitle} • {opportunity.company.techStack || "Tech stack not specified"}
-              </p>
+              </Text>
             )
           }
         />
@@ -99,11 +110,11 @@ export function InterviewPreparation({ opportunity, className = "" }: InterviewP
             },
           }}
           content={
-            <p className="line-clamp-2">
+            <Text lines={2}>
               {opportunity.interactions.filter((i) => i.personName).length > 0
                 ? `You've interacted with ${opportunity.interactions.filter((i) => i.personName).length} people from this company.`
                 : "Add interactions to track who you're meeting with."}
-            </p>
+            </Text>
           }
         />
 
@@ -116,14 +127,17 @@ export function InterviewPreparation({ opportunity, className = "" }: InterviewP
             onClick: () => toggleCard("talking-points"),
           }}
           content={
-            <ul className="list-inside list-disc space-y-1">
-              <li>Ask about team structure and collaboration</li>
-              <li>Discuss technical challenges and growth</li>
-              <li>Understand day-to-day responsibilities</li>
-            </ul>
+            <ContentList
+              bullets
+              items={[
+                "Ask about team structure and collaboration",
+                "Discuss technical challenges and growth",
+                "Understand day-to-day responsibilities",
+              ]}
+            />
           }
         />
-      </div>
+      </FormGrid>
     </section>
   );
 }

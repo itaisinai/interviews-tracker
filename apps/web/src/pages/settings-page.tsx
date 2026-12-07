@@ -3,11 +3,22 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
+  ActionGroup,
+  Badge,
   Button,
+  FieldAction,
+  Inline,
   InlineLoadingState,
+  Input,
   MaterialIcon,
   PageErrorState,
   PageLoadingState,
+  PanelGrid,
+  Stack,
+  StatusPanel,
+  Surface,
+  Text,
+  WorkspacePanel,
 } from "@interviews-tracker/design-system";
 
 import { PageIntro } from "../components/app-layout";
@@ -51,17 +62,19 @@ export function SettingsPage() {
         description="Manage data options used by forms, filters, and parsed AI output."
         actions={isFetching ? <InlineLoadingState label="Refreshing" /> : undefined}
       />
-      <GmailIntegrationCard
-        status={gmailStatusQuery.data}
-        isLoading={gmailStatusQuery.isLoading}
-        isFetching={gmailStatusQuery.isFetching}
-      />
-      {gmailConnected && <IgnoredEmailsCard />}
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {lists.map(([title, kind, key, icon]) => (
-          <OptionList key={kind} title={title} kind={kind} icon={icon} items={(data?.[key] ?? []) as Option[]} />
-        ))}
-      </div>
+      <Stack>
+        <GmailIntegrationCard
+          status={gmailStatusQuery.data}
+          isLoading={gmailStatusQuery.isLoading}
+          isFetching={gmailStatusQuery.isFetching}
+        />
+        {gmailConnected && <IgnoredEmailsCard />}
+        <PanelGrid>
+          {lists.map(([title, kind, key, icon]) => (
+            <OptionList key={kind} title={title} kind={kind} icon={icon} items={(data?.[key] ?? []) as Option[]} />
+          ))}
+        </PanelGrid>
+      </Stack>
     </>
   );
 }
@@ -81,53 +94,52 @@ function OptionList({ title, kind, icon, items }: { title: string; kind: string;
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["options"] }),
   });
   return (
-    <section className="panel p-6">
-      <div className="mb-4 flex items-center gap-3">
-        <div className="rounded-lg bg-primary/10 p-2 text-primary">
-          <MaterialIcon name={icon} />
-        </div>
-        <h3 className="font-title-md text-title-md font-bold">{title}</h3>
-      </div>
-      <div className="flex gap-2">
-        <input
-          className="input bg-surface-container-low"
-          value={label}
-          onChange={(event) => setLabel(event.target.value)}
-          placeholder="Add option"
-        />
-        <Button
-          className="btn btn-primary"
-          loading={mutation.isPending}
-          loadingLabel="Adding..."
-          onClick={() => mutation.mutate()}
-          leadingIcon="add"
-        >
-          Add
-        </Button>
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {items.map((item) => (
-          <span
-            key={item.id}
-            className="inline-flex items-center gap-2 rounded-full bg-surface-container-low px-3 py-1 font-label-md text-label-md text-on-surface-variant"
-          >
-            {item.label}
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={`Delete option ${item.label}`}
-              className="text-error"
-              leadingIcon="close"
-              loading={deleteOption.isPending && deleteOption.variables === item.id}
-              onClick={() => {
-                if (window.confirm(`Delete option "${item.label}"? Existing records will be detached from it.`))
-                  deleteOption.mutate(item.id);
-              }}
+    <WorkspacePanel title={title} actions={<MaterialIcon name={icon} />}>
+      <Stack>
+        <FieldAction
+          field={
+            <Input
+              value={label}
+              onChange={(event) => setLabel(event.target.value)}
+              aria-label={`New ${title.toLowerCase()} option`}
+              placeholder="Add option"
             />
-          </span>
-        ))}
-      </div>
-    </section>
+          }
+          action={
+            <Button
+              loading={mutation.isPending}
+              loadingLabel="Adding…"
+              disabled={!label.trim()}
+              onClick={() => mutation.mutate()}
+              leadingIcon="add"
+            >
+              Add
+            </Button>
+          }
+        />
+        <ActionGroup>
+          {items.map((item) => (
+            <Badge key={item.id}>
+              <Inline as="span">
+                {" "}
+                {item.label}
+                <Button
+                  variant="danger"
+                  size="sm"
+                  aria-label={`Delete option ${item.label}`}
+                  leadingIcon="close"
+                  loading={deleteOption.isPending && deleteOption.variables === item.id}
+                  onClick={() => {
+                    if (window.confirm(`Delete option "${item.label}"? Existing records will be detached from it.`))
+                      deleteOption.mutate(item.id);
+                  }}
+                />
+              </Inline>
+            </Badge>
+          ))}
+        </ActionGroup>
+      </Stack>
+    </WorkspacePanel>
   );
 }
 
@@ -168,45 +180,55 @@ function GmailIntegrationCard({
   const configured = status?.configured ?? false;
 
   return (
-    <section className="panel p-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="flex items-start gap-3">
-          <div
-            className={`rounded-lg p-2 ${needsReconnect ? "bg-error-container text-error" : connected ? "bg-primary/10 text-primary" : "bg-surface-container-high text-on-surface-variant"}`}
-          >
+    <WorkspacePanel>
+      <Inline wrap alignment="start" justify="between" spacing="roomy">
+        <Inline alignment="start" spacing="normal">
+          <Badge tone={needsReconnect ? "red" : connected ? "active" : "neutral"}>
             <MaterialIcon name="mail" />
-          </div>
+          </Badge>
           <div>
-            <p className="font-label-md text-label-md uppercase text-on-surface-variant">Integrations · Gmail</p>
-            <h3 className="font-title-md text-title-md font-bold">
+            <Text size="label" tone="muted">
+              Integrations · Gmail
+            </Text>
+            <Text as="h3" size="title" weight="strong">
               {needsReconnect ? "🔴 Connection expired" : connected ? "🟢 Connected" : "Gmail not connected"}
-            </h3>
+            </Text>
             {connected ? (
-              <p className="mt-1 text-body-md text-on-surface-variant">
+              <Text tone="muted" before="tight">
                 Last sync: {formatGmailStatusTime(status?.updatedAt)}
-              </p>
+              </Text>
             ) : needsReconnect ? (
-              <p className="mt-1 text-body-md text-on-surface-variant">Google authorization has expired.</p>
+              <Text tone="muted" before="tight">
+                Google authorization has expired.
+              </Text>
             ) : (
-              <p className="mt-1 text-body-md text-on-surface-variant">
+              <Text tone="muted" before="tight">
                 Connect Gmail to import recruiter and interview emails.
-              </p>
+              </Text>
             )}
             {status?.googleEmail ? (
-              <p className="mt-1 text-body-sm text-on-surface-variant">Google account: {status.googleEmail}</p>
+              <Text size="detail" tone="muted" before="tight">
+                Google account: {status.googleEmail}
+              </Text>
             ) : null}
-            {status?.lastError ? <p className="mt-2 text-body-md text-error">{status.lastError}</p> : null}
+            {status?.lastError ? (
+              <Text tone="error" before="compact">
+                {status.lastError}
+              </Text>
+            ) : null}
             {!configured && !isLoading ? (
-              <p className="mt-2 text-body-md text-error">Gmail OAuth is not configured on this environment.</p>
+              <Text tone="error" before="compact">
+                Gmail OAuth is not configured on this environment.
+              </Text>
             ) : null}
           </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
+        </Inline>
+        <Inline wrap spacing="normal">
           {isLoading || isFetching ? <InlineLoadingState label="Refreshing" /> : null}
           {configured ? (
             <>
               <Button
-                className="btn btn-primary"
+                variant="primary"
                 loading={connect.isPending}
                 loadingLabel="Opening..."
                 leadingIcon="link"
@@ -216,7 +238,7 @@ function GmailIntegrationCard({
               </Button>
               {connected ? (
                 <Button
-                  className="btn btn-secondary"
+                  variant="secondary"
                   loading={disconnect.isPending}
                   loadingLabel="Disconnecting..."
                   leadingIcon="link_off"
@@ -229,9 +251,9 @@ function GmailIntegrationCard({
               ) : null}
             </>
           ) : null}
-        </div>
-      </div>
-    </section>
+        </Inline>
+      </Inline>
+    </WorkspacePanel>
   );
 }
 
@@ -250,66 +272,65 @@ function IgnoredEmailsCard() {
   const ignoredEmails = data?.ignoredMessages ?? [];
 
   return (
-    <section className="panel mt-6 p-6">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="rounded-lg bg-surface-container-high p-2 text-on-surface-variant">
-            <MaterialIcon name="block" />
-          </div>
-          <div>
-            <h3 className="font-title-md text-title-md font-bold">Ignored Emails</h3>
-            <p className="mt-1 text-body-md text-on-surface-variant">
-              Permanently ignored emails won't appear in any Gmail import flow
-            </p>
-          </div>
-        </div>
-        {isFetching && <InlineLoadingState label="Refreshing" />}
-      </div>
-
-      {isLoading ? (
-        <div className="flex items-center justify-center py-8">
-          <InlineLoadingState label="Loading ignored emails" />
-        </div>
-      ) : ignoredEmails.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-outline-variant bg-surface-container-low p-8 text-center">
-          <MaterialIcon name="check_circle" className="mb-2 text-[48px] text-on-surface-variant" />
-          <p className="text-body-md text-on-surface-variant">
-            No ignored emails. You can ignore emails from any opportunity's Gmail import flow.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {ignoredEmails.map((email) => (
-            <div
-              key={email.id}
-              className="flex items-center justify-between gap-4 rounded-lg border border-outline-variant bg-surface-container-low p-4"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-body-md text-body-md font-semibold text-on-surface-variant line-through">
-                  {email.subject}
-                </p>
-                <p className="mt-1 text-body-sm text-on-surface-variant">
-                  {new Date(email.date).toLocaleString()}
-                  {email.opportunityId && " · Added from opportunity"}
-                </p>
-              </div>
-              <Button
-                className="btn btn-secondary"
-                loading={unignoreMutation.isPending && unignoreMutation.variables === email.id}
-                loadingLabel="Unignoring..."
-                leadingIcon="undo"
-                onClick={() => {
-                  if (window.confirm(`Unignore "${email.subject}"? It will appear in future Gmail searches.`)) {
-                    unignoreMutation.mutate(email.id);
-                  }
-                }}
-              >
-                Unignore
-              </Button>
+    <WorkspacePanel>
+      <Stack spacing="comfortable">
+        <Inline wrap justify="between" spacing="normal">
+          <Inline spacing="normal">
+            <Badge>
+              <MaterialIcon name="block" />
+            </Badge>
+            <div>
+              <Text as="h3" size="title" weight="strong">
+                Ignored Emails
+              </Text>
+              <Text tone="muted" before="tight">
+                Permanently ignored emails won't appear in any Gmail import flow
+              </Text>
             </div>
-          ))}
-        </div>
-      )}
-    </section>
+          </Inline>
+          {isFetching && <InlineLoadingState label="Refreshing" />}
+        </Inline>
+
+        {isLoading ? (
+          <InlineLoadingState label="Loading ignored emails" />
+        ) : ignoredEmails.length === 0 ? (
+          <StatusPanel
+            title="No ignored emails"
+            description="You can ignore emails from any opportunity's Gmail import flow."
+          />
+        ) : (
+          <Stack spacing="compact">
+            {ignoredEmails.map((email) => (
+              <Surface key={email.id} tone="muted">
+                <Inline wrap justify="between" spacing="roomy">
+                  <div>
+                    <Text weight="strong" tone="muted" lines={1}>
+                      <s>{email.subject}</s>
+                    </Text>
+                    <Text size="detail" tone="muted" before="tight">
+                      {new Date(email.date).toLocaleString()}
+                      {email.opportunityId && " · Added from opportunity"}
+                    </Text>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    loading={unignoreMutation.isPending && unignoreMutation.variables === email.id}
+                    loadingLabel="Unignoring..."
+                    leadingIcon="undo"
+                    onClick={() => {
+                      if (window.confirm(`Unignore "${email.subject}"? It will appear in future Gmail searches.`)) {
+                        unignoreMutation.mutate(email.id);
+                      }
+                    }}
+                  >
+                    Unignore
+                  </Button>
+                </Inline>
+              </Surface>
+            ))}
+          </Stack>
+        )}
+      </Stack>
+    </WorkspacePanel>
   );
 }

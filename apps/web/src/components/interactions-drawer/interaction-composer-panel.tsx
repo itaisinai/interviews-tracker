@@ -1,6 +1,6 @@
 import { ArrowLeft, Plus, X } from "lucide-react";
 
-import { Button } from "@interviews-tracker/design-system";
+import { Button, Icon, Inline, Stack, Surface, Text } from "@interviews-tracker/design-system";
 
 import type { Interaction } from "../../lib/types";
 import { GmailInteractionPanel } from "../gmail-interaction-panel";
@@ -30,33 +30,35 @@ export function InteractionComposerPanel({
   onSaved,
 }: InteractionComposerPanelProps) {
   return (
-    <section className="rounded-2xl border border-outline-variant bg-white p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <Surface as="section" padding="roomy">
+      <Inline wrap justify="between" spacing="normal">
         <div>
-          <p className="font-label-md text-label-md uppercase text-on-surface-variant">Selected interaction</p>
-          <h4 className="font-title-md text-title-md font-bold">
+          <Text size="label" tone="muted">
+            Selected interaction
+          </Text>
+          <Text as="h4" size="title" weight="strong">
             {composer === "gmail" || composer === "gmail-attach"
               ? "Gmail import"
               : composer === "text"
                 ? "Text parser"
                 : "Interaction"}
-          </h4>
+          </Text>
         </div>
         {composer === null ? (
           <Button variant="secondary" onClick={() => onComposerChange("chooser")}>
-            <Plus className="h-4 w-4" />
+            <Icon glyph={Plus} size={16} />
             Add interaction
           </Button>
         ) : (
           <Button variant="secondary" onClick={() => onComposerChange(null)}>
-            <X className="h-4 w-4" />
+            <Icon glyph={X} size={16} />
             Hide add flow
           </Button>
         )}
-      </div>
+      </Inline>
 
       {composer === "chooser" ? (
-        <div className="mt-4">
+        <Stack before="comfortable" spacing="tight">
           <InteractionInputChooser
             onSelectMode={(mode) => {
               if (mode === "gmail" || mode === "text") {
@@ -64,22 +66,22 @@ export function InteractionComposerPanel({
               }
             }}
           />
-        </div>
+        </Stack>
       ) : null}
 
       {composer === "gmail" || composer === "gmail-attach" ? (
-        <div className="mt-4">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <p className="text-body-md text-on-surface-variant">
+        <Stack before="comfortable" spacing="tight">
+          <Inline after="normal" justify="between" spacing="normal">
+            <Text tone="muted">
               {composer === "gmail-attach"
                 ? "Search Gmail and attach the selected email to this interaction."
                 : "Use the Gmail flow for the selected opportunity."}
-            </p>
+            </Text>
             <Button variant="secondary" onClick={() => onComposerChange("chooser")}>
-              <ArrowLeft className="h-4 w-4" />
+              <Icon glyph={ArrowLeft} size={16} />
               Back
             </Button>
-          </div>
+          </Inline>
           <GmailInteractionPanel
             opportunitySlug={opportunitySlug}
             companyName={companyName}
@@ -90,20 +92,18 @@ export function InteractionComposerPanel({
               onComposerChange(null);
             }}
           />
-        </div>
+        </Stack>
       ) : null}
 
       {composer === "text" ? (
-        <div className="mt-4">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <p className="text-body-md text-on-surface-variant">
-              Paste raw text and let the AI turn it into an interaction draft.
-            </p>
+        <Stack before="comfortable" spacing="tight">
+          <Inline after="normal" justify="between" spacing="normal">
+            <Text tone="muted">Paste raw text and let the AI turn it into an interaction draft.</Text>
             <Button variant="secondary" onClick={() => onComposerChange("chooser")}>
-              <ArrowLeft className="h-4 w-4" />
+              <Icon glyph={ArrowLeft} size={16} />
               Back
             </Button>
-          </div>
+          </Inline>
           <InteractionTextParserPanel
             opportunitySlug={opportunitySlug}
             companyName={companyName}
@@ -113,8 +113,8 @@ export function InteractionComposerPanel({
               onComposerChange(null);
             }}
           />
-        </div>
+        </Stack>
       ) : null}
-    </section>
+    </Surface>
   );
 }

@@ -1,6 +1,17 @@
 import { useState } from "react";
 
-import { Button, MaterialIcon, Modal } from "@interviews-tracker/design-system";
+import {
+  Button,
+  FormField,
+  Inline,
+  MaterialIcon,
+  Modal,
+  PanelActions,
+  Select,
+  Stack,
+  Text,
+  Textarea,
+} from "@interviews-tracker/design-system";
 
 type AddFeedbackModalProps = {
   isOpen: boolean;
@@ -36,64 +47,55 @@ export function AddFeedbackModal({ isOpen, onClose, onSubmit }: AddFeedbackModal
 
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title="Add Feedback" size="md">
-      <div className="space-y-4">
+      <Stack spacing="comfortable">
         {/* Info */}
-        <p className="text-sm text-neutral-600">
+        <Text size="detail" tone="muted">
           Paste feedback from WhatsApp, messages, or any text. Our AI will smart-merge it with existing notes.
-        </p>
+        </Text>
 
         {/* Source dropdown */}
-        <div>
-          <label className="block text-sm font-medium text-neutral-700 mb-1">Source</label>
-          <select
-            value={source}
-            onChange={(e) => setSource(e.target.value)}
-            className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
+        <FormField label="Source">
+          <Select value={source} onChange={(e) => setSource(e.target.value)}>
             <option value="WhatsApp">WhatsApp</option>
             <option value="Text Message">Text Message</option>
             <option value="Manual">Manual Note</option>
             <option value="Other">Other</option>
-          </select>
-        </div>
+          </Select>
+        </FormField>
 
         {/* Content textarea */}
-        <div>
-          <label className="block text-sm font-medium text-neutral-700 mb-1">Feedback Content</label>
-          <textarea
+        <FormField label="Feedback Content">
+          <Textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
             placeholder="Paste your feedback here..."
             rows={8}
-            className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none font-mono text-sm"
+            monospace
           />
-        </div>
+        </FormField>
 
         {/* Actions */}
-        <div className="flex items-center justify-between pt-4 border-t border-neutral-200">
-          <div className="text-sm text-neutral-500">{content.length} characters</div>
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={handleClose}
-              disabled={isSubmitting}
-              className="px-4 py-2 rounded-lg border border-neutral-200 text-neutral-700 font-medium text-sm hover:bg-neutral-50 transition-colors disabled:opacity-50"
-            >
+        <PanelActions>
+          <Text as="div" size="detail" tone="muted">
+            {content.length} characters
+          </Text>
+          <Inline alignment="start" spacing="normal">
+            <Button type="button" onClick={handleClose} disabled={isSubmitting} variant="secondary">
               Cancel
-            </button>
+            </Button>
             <Button
               loading={isSubmitting}
               loadingLabel="Parsing with AI..."
               onClick={handleSubmit}
               disabled={!content.trim() || isSubmitting}
-              className="px-4 py-2 rounded-lg bg-emerald-600 text-white font-medium text-sm hover:bg-emerald-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2"
+              variant="primary"
             >
-              <MaterialIcon name="auto_awesome" className="text-[16px]" />
+              <MaterialIcon name="auto_awesome" size={16} />
               Parse with AI
             </Button>
-          </div>
-        </div>
-      </div>
+          </Inline>
+        </PanelActions>
+      </Stack>
     </Modal>
   );
 }

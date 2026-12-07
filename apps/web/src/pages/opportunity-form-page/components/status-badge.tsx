@@ -1,13 +1,11 @@
+import { Badge } from "@interviews-tracker/design-system";
+
 interface StatusBadgeProps {
   status: "USED" | "HIDDEN" | "IGNORED";
 }
 
 export function StatusBadge({ status }: StatusBadgeProps) {
-  const styles = {
-    USED: "bg-surface-container-high text-on-surface-variant",
-    HIDDEN: "bg-error-container text-on-error-container",
-    IGNORED: "bg-warning-container text-on-warning-container",
-  };
+  const tones = { USED: "neutral", HIDDEN: "red", IGNORED: "warning" } as const;
 
   const labels = {
     USED: "Used",
@@ -15,5 +13,5 @@ export function StatusBadge({ status }: StatusBadgeProps) {
     IGNORED: "Ignored",
   };
 
-  return <span className={`rounded px-2 py-0.5 text-xs font-medium ${styles[status]}`}>{labels[status]}</span>;
+  return <Badge tone={tones[status]}>{labels[status]}</Badge>;
 }

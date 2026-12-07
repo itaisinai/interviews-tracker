@@ -1,6 +1,16 @@
 import type { ReactNode } from "react";
 
-import { Button, IconLink, MaterialIcon } from "@interviews-tracker/design-system";
+import {
+  Button,
+  FormField,
+  IconLink,
+  Inline,
+  Input,
+  MaterialIcon,
+  Stack,
+  Text,
+  Textarea,
+} from "@interviews-tracker/design-system";
 
 import { Badge } from "../badge";
 
@@ -55,51 +65,47 @@ export function EditableDetail({
 
   return (
     <div>
-      <div className="flex items-center gap-2">
-        <p className="label">{label}</p>
+      <Inline>
+        <Text size="label" tone="muted">
+          {label}
+        </Text>
         {status ? <Badge value={status} tone={status === "NEW" ? "green" : "violet"} /> : null}
-        <button
+        <Button
           type="button"
-          className="rounded-full p-1 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-background"
+          variant="ghost"
+          size="icon"
           aria-label={`Edit ${label}`}
           title={`Edit ${label}`}
           onClick={onEdit}
         >
-          <MaterialIcon name="edit" className="text-[16px]" />
-        </button>
-      </div>
+          <MaterialIcon name="edit" size={16} />
+        </Button>
+      </Inline>
       {editing ? (
-        <div className="mt-2 space-y-2">
+        <Stack before="compact" spacing="compact">
           {multiline ? (
-            <textarea
-              className="input min-h-24"
-              value={value ?? ""}
-              onChange={(event) => onChange(event.target.value || null)}
-            />
+            <Textarea value={value ?? ""} onChange={(event) => onChange(event.target.value || null)} />
           ) : (
-            <input className="input" value={value ?? ""} onChange={(event) => onChange(event.target.value || null)} />
+            <Input value={value ?? ""} onChange={(event) => onChange(event.target.value || null)} />
           )}
           <Button variant="secondary" onClick={onDone}>
             <MaterialIcon name="check" />
             Save
           </Button>
-        </div>
+        </Stack>
       ) : isUrl && value ? (
-        <div className="mt-1 break-all">
+        <Stack before="tight" spacing="tight">
           <IconLink href={value}>{value}</IconLink>
-        </div>
+        </Stack>
       ) : (
-        <p className="mt-1 whitespace-pre-line text-body-md text-on-surface-variant">{value || "-"}</p>
+        <Text tone="muted" preserveWhitespace before="tight">
+          {value || "-"}
+        </Text>
       )}
     </div>
   );
 }
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="block">
-      <span className="label">{label}</span>
-      <div className="mt-2">{children}</div>
-    </label>
-  );
+  return <FormField label={label}>{children}</FormField>;
 }

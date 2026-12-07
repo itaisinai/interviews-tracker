@@ -1,11 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 
-import { MaterialIcon, Spinner } from "@interviews-tracker/design-system";
+import {
+  Button,
+  ChatMessage,
+  ChatMessages,
+  FieldAction,
+  Modal,
+  Spinner,
+  Stack,
+  SupportingText,
+  Textarea,
+} from "@interviews-tracker/design-system";
 
 import { useLocalStorage } from "../hooks/use-local-storage";
 import { api } from "../lib/api";
-
-import styles from "./telegram-bot.module.css";
 
 interface Message {
   role: "user" | "bot";
@@ -82,13 +90,7 @@ function formatMarkdown(text: string): JSX.Element {
       }
       // Add link
       parts.push(
-        <a
-          key={`link-${key++}`}
-          href={markdownLinkMatch[2]}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={styles.messageLink}
-        >
+        <a key={`link-${key++}`} href={markdownLinkMatch[2]} target="_blank" rel="noopener noreferrer">
           {markdownLinkMatch[1]}
         </a>
       );
@@ -108,14 +110,7 @@ function formatMarkdown(text: string): JSX.Element {
       // Shorten display text for long URLs
       const displayText = url.length > 50 ? `${url.substring(0, 47)}...` : url;
       parts.push(
-        <a
-          key={`url-${key++}`}
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={styles.messageLink}
-          title={url}
-        >
+        <a key={`url-${key++}`} href={url} target="_blank" rel="noopener noreferrer" title={url}>
           {displayText}
         </a>
       );
@@ -133,12 +128,10 @@ function formatMarkdown(text: string): JSX.Element {
 
 export function TelegramBot() {
   const [isOpen, setIsOpen] = useState(false);
-  const [isClosing, setIsClosing] = useState(false);
   const [messages, setMessages] = useState<Message[]>(() => loadMessages());
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const closeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const isDraggingRef = useRef(false);
   const _dragStartRef = useRef({ x: 0, y: 0 });
@@ -148,56 +141,17 @@ export function TelegramBot() {
   const [position, setPosition] = useLocalStorage<{ x: number; y: number }>("chatbot-position", { x: 24, y: 24 });
 
   const handleClose = () => {
-    if (isClosing) return; // Prevent multiple close calls
-
-    setIsClosing(true);
-    closeTimeoutRef.current = setTimeout(() => {
-      setIsOpen(false);
-      setIsClosing(false);
-      closeTimeoutRef.current = null;
-    }, 300); // Match animation duration
+    setIsOpen(false);
   };
-
-  const handleOpen = () => {
-    // Clear any pending close animation
-    if (closeTimeoutRef.current) {
-      clearTimeout(closeTimeoutRef.current);
-      closeTimeoutRef.current = null;
-    }
-    setIsClosing(false);
-    setIsOpen(true);
-  };
-
-  // Cleanup timeout on unmount
-  useEffect(() => {
-    return () => {
-      if (closeTimeoutRef.current) {
-        clearTimeout(closeTimeoutRef.current);
-      }
-    };
-  }, []);
 
   // Save messages to localStorage whenever they change
   useEffect(() => {
     saveMessages(messages);
   }, [messages]);
 
-  // Lock body scroll when chat is open on mobile
   useEffect(() => {
-    if (isOpen && window.innerWidth < 768) {
-      document.body.style.overflow = "hidden";
-      return () => {
-        document.body.style.overflow = "";
-      };
-    }
-  }, [isOpen]);
-
-  // Auto-scroll to bottom when messages change or chat opens
-  useEffect(() => {
-    if (isOpen) {
-      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }
-  }, [isOpen]);
+    if (isOpen) messagesEndRef.current?.scrollIntoView({ block: "nearest" });
+  }, [isOpen, isLoading, messages]);
 
   const handleSendMessage = async () => {
     if (!inputValue.trim() || isLoading) return;
@@ -313,119 +267,81 @@ export function TelegramBot() {
       e.stopPropagation();
       return;
     }
-    handleOpen();
+    setIsOpen(true);
   };
 
   return (
     <>
-      {/* Floating button */}
-      {!isOpen && !isClosing && (
-        <button
+      {!isOpen ? (
+        <Button
           ref={buttonRef}
-          type="button"
-          className={`${styles.floatingButton} ${isDragging ? styles.dragging : ""}`}
-          style={{
-            right: `${position.x}px`,
-            bottom: `${position.y}px`,
-          }}
+          variant="floating"
+          size="icon"
+          leadingIcon="auto_awesome"
+          floatingPosition={position}
+          dragging={isDragging}
           onMouseDown={handleMouseDown}
           onClick={handleClick}
-          aria-label="Open AI chatbot"
-        >
-          <div className={styles.floatingIconWrapper}>
-            <MaterialIcon name="auto_awesome" className={styles.floatingIcon} />
-          </div>
-        </button>
-      )}
-
-      {/* Mobile backdrop */}
-      {(isOpen || isClosing) && (
-        <div className={`${styles.backdrop} ${isClosing ? styles.backdropClosing : ""}`} onClick={handleClose} />
-      )}
-
-      {/* Chat window */}
-      {(isOpen || isClosing) && (
-        <div className={`${styles.chatWindow} ${isClosing ? styles.chatWindowClosing : ""}`}>
-          {/* Header */}
-          <div className={styles.header}>
-            <div className={styles.headerTitle}>
-              <MaterialIcon name="smart_toy" className={styles.headerIcon} />
-              <span>Chat Bot</span>
-            </div>
-            <div className={styles.headerActions}>
-              {messages.length > 0 && (
-                <button
-                  type="button"
-                  className={styles.iconButton}
-                  onClick={handleClear}
-                  aria-label="Clear messages"
-                  title="Clear messages"
-                >
-                  <MaterialIcon name="delete" />
-                </button>
-              )}
-              <button type="button" className={styles.iconButton} onClick={handleClose} aria-label="Close chat">
-                <MaterialIcon name="close" />
-              </button>
-            </div>
-          </div>
-
-          {/* Messages */}
-          <div className={styles.messages}>
-            {messages.length === 0 && (
-              <div className={styles.emptyState}>
-                <MaterialIcon name="chat_bubble_outline" className={styles.emptyStateIcon} />
-                <p>Test your Telegram bot here</p>
-                <p className={styles.emptyStateHint}>Try creating an opportunity or asking a query</p>
-              </div>
-            )}
+          aria-label="Open workspace chat"
+        />
+      ) : null}
+      <Modal
+        isOpen={isOpen}
+        onClose={handleClose}
+        fallbackFocus={() => buttonRef.current}
+        title="Workspace chat"
+        footer={
+          messages.length ? (
+            <Button variant="ghost" leadingIcon="delete" onClick={handleClear}>
+              Clear messages
+            </Button>
+          ) : undefined
+        }
+      >
+        <Stack>
+          <ChatMessages>
+            {!messages.length ? <SupportingText>Ask about your pipeline or add an opportunity.</SupportingText> : null}
             {messages.map((message, index) => (
-              <div
+              <ChatMessage
                 key={index}
-                className={`${styles.message} ${message.role === "user" ? styles.userMessage : styles.botMessage}`}
+                direction={message.role === "user" ? "sent" : "received"}
+                time={message.timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
               >
-                <div className={styles.messageContent}>{formatMarkdown(message.text)}</div>
-                <div className={styles.messageTimestamp}>
-                  {message.timestamp.toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </div>
-              </div>
+                {formatMarkdown(message.text)}
+              </ChatMessage>
             ))}
+            {isLoading ? (
+              <ChatMessage direction="received">
+                <Spinner />
+              </ChatMessage>
+            ) : null}
             <div ref={messagesEndRef} />
-            {isLoading && (
-              <div className={`${styles.message} ${styles.botMessage}`}>
-                <div className={styles.messageContent}>
-                  <Spinner />
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Input */}
-          <div className={styles.inputContainer}>
-            <textarea
-              className={styles.input}
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Type a message..."
-              rows={1}
-              disabled={isLoading}
-            />
-            <button
-              type="button"
-              className={styles.sendButton}
-              onClick={handleSendMessage}
-              disabled={!inputValue.trim() || isLoading}
-              aria-label="Send message"
-            >
-              <MaterialIcon name="send" className={styles.sendIcon} />
-            </button>
-          </div>
-        </div>
-      )}
+          </ChatMessages>
+          <FieldAction
+            field={
+              <Textarea
+                compact
+                value={inputValue}
+                onChange={(event) => setInputValue(event.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Type a message"
+                aria-label="Message"
+                rows={1}
+                disabled={isLoading}
+              />
+            }
+            action={
+              <Button
+                size="icon"
+                leadingIcon="send"
+                onClick={() => void handleSendMessage()}
+                disabled={!inputValue.trim() || isLoading}
+                aria-label="Send message"
+              />
+            }
+          />
+        </Stack>
+      </Modal>
     </>
   );
 }

@@ -1,8 +1,18 @@
 import { getAuthData, getRedirectUri, getValidToken, signIn, signOut } from "./auth.js";
+import { mountDesignSystemButtons } from "./design-system.js";
 import { buildAuthHeaders, getDetectedJobRows, hasUsefulJobContent } from "./popup-utils.js";
+
+const themePreference = matchMedia("(prefers-color-scheme: dark)");
+function syncTheme() {
+  document.documentElement.dataset.theme = themePreference.matches ? "dark" : "light";
+}
+themePreference.addEventListener("change", syncTheme);
+syncTheme();
 
 const DEFAULT_API_BASE_URL = "http://localhost:4000";
 const LINKEDIN_JOB_URL_PATTERN = /^https:\/\/www\.linkedin\.com\/jobs\/(view\/|search\/|search-results\/)/;
+
+mountDesignSystemButtons(document);
 
 const elements = {
   detectedCard: document.getElementById("detected-card"),
@@ -20,7 +30,6 @@ const elements = {
   signOutButton: document.getElementById("sign-out"),
   settings: document.getElementById("settings"),
   settingsToggle: document.getElementById("settings-toggle"),
-  footerSettings: document.getElementById("footer-settings"),
   apiBaseUrlInput: document.getElementById("api-base-url"),
   tokenInput: document.getElementById("token"),
   saveSettings: document.getElementById("save-settings"),
@@ -107,13 +116,15 @@ function appendDetectedRow({ label, value, missingText }) {
   item.className = `field-row ${value ? "" : "missing"}`.trim();
   const status = document.createElement("span");
   status.className = "status";
-  status.textContent = value ? "✅" : "⚠";
+  status.textContent = value ? "✓" : "–";
+  status.setAttribute("aria-hidden", "true");
   const labelSpan = document.createElement("span");
   labelSpan.className = "label";
-  labelSpan.textContent = `${label}:`;
+  labelSpan.textContent = label ?? "";
   const text = document.createElement("span");
   text.className = "value";
   text.textContent = value || missingText;
+  text.dir = "auto";
   item.append(status, labelSpan, text);
   elements.detectedCard.append(item);
 }
@@ -146,6 +157,7 @@ function updatePreview() {
 function toggleSettings(force) {
   const shouldShow = typeof force === "boolean" ? force : !elements.settings.classList.contains("show");
   elements.settings.classList.toggle("show", shouldShow);
+  elements.settingsToggle.setAttribute("aria-expanded", String(shouldShow));
 }
 
 async function getApiErrorMessage(response) {
@@ -173,6 +185,10 @@ async function loadSettingsIntoForm() {
 
 async function detectCurrentJob() {
   clearMessage();
+  extractedPayload = null;
+  elements.importButton.textContent = "Import job";
+  elements.importButton.disabled = true;
+  updatePreview();
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!isLinkedInJobPage(tab?.url || "")) {
     elements.importButton.disabled = true;
@@ -191,6 +207,7 @@ async function detectCurrentJob() {
     extractedPayload = response.payload;
     renderDetectedJob(extractedPayload);
     updatePreview();
+    return hasUsefulJobContent(extractedPayload);
   } catch (error) {
     elements.importButton.disabled = true;
     clearDetectedCard();
@@ -200,16 +217,18 @@ async function detectCurrentJob() {
 }
 
 elements.settingsToggle.addEventListener("click", () => toggleSettings());
-elements.footerSettings.addEventListener("click", () => toggleSettings(true));
 
 elements.refetchButton.addEventListener("click", async () => {
-  elements.refetchButton.textContent = "⏳";
   elements.refetchButton.disabled = true;
-  clearMessage();
-  await detectCurrentJob();
-  elements.refetchButton.textContent = "🔄";
-  elements.refetchButton.disabled = false;
-  showMessage("Job data refreshed", "info");
+  elements.refetchButton.setAttribute("aria-busy", "true");
+  try {
+    if (await detectCurrentJob()) showMessage("Job data refreshed.", "info");
+  } catch (error) {
+    showMessage(error instanceof Error ? error.message : "Could not refresh job data.", "error");
+  } finally {
+    elements.refetchButton.disabled = false;
+    elements.refetchButton.removeAttribute("aria-busy");
+  }
 });
 
 elements.signInButton.addEventListener("click", async () => {
@@ -258,7 +277,8 @@ elements.clearToken.addEventListener("click", async () => {
 elements.previewToggle.addEventListener("click", () => {
   updatePreview();
   const shown = elements.preview.classList.toggle("show");
-  elements.previewToggle.textContent = shown ? "👁 Hide extracted data" : "👁 Preview extracted data";
+  elements.previewToggle.setAttribute("aria-expanded", String(shown));
+  elements.previewToggle.textContent = shown ? "Hide extracted data" : "Preview extracted data";
 });
 
 elements.importButton.addEventListener("click", async () => {

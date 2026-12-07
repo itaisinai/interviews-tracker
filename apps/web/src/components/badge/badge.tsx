@@ -16,7 +16,6 @@ type BadgeProps = {
   value?: string | null;
   children?: ReactNode;
   tone?: BadgeTone;
-  className?: string;
 };
 
 function toneForValue(value?: string | null): BadgeTone | undefined {
@@ -54,15 +53,12 @@ function toneForValue(value?: string | null): BadgeTone | undefined {
   return undefined;
 }
 
-export function Badge({ value, children, tone, className }: BadgeProps) {
-  const content = children ?? displayLabelForEnumValue(value ?? "") ?? value ?? "";
+export function Badge({ value, children, tone }: BadgeProps) {
+  const displayLabel = displayLabelForEnumValue(value ?? "") ?? value ?? "";
+  const content = children ?? displayLabel.charAt(0).toLocaleUpperCase() + displayLabel.slice(1);
   const resolvedTone = tone ?? toneForValue(value);
 
-  return (
-    <DesignBadge tone={resolvedTone} className={className}>
-      {content}
-    </DesignBadge>
-  );
+  return <DesignBadge tone={resolvedTone}>{content}</DesignBadge>;
 }
 
 export type { BadgeTone };

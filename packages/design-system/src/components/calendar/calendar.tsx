@@ -1,8 +1,14 @@
+import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+
 import type { ReactNode } from "react";
 
+import { Button } from "../button/index.js";
 import { MaterialIcon } from "../material-icon/index.js";
+import { useOverlaySnapshot, usePopoverMotion } from "../overlay/overlay-motion.js";
+import { ActionGroup } from "../workspace/workspace-layout.js";
 
-import { type CalendarEvent, type CalendarEventTone, createMonthCalendar } from "./calendar-utils.js";
+import { type CalendarDay, type CalendarEvent, type CalendarEventTone, createMonthCalendar } from "./calendar-utils.js";
 
 export type CalendarProps<Event extends CalendarEvent = CalendarEvent> = {
   events: readonly Event[];
@@ -36,7 +42,7 @@ const weekdayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const dotClassNames: Record<CalendarEventTone, string> = {
   empty: "bg-outline-variant",
   single: "bg-primary shadow-[0_0_0_3px_rgba(0,121,83,0.14)]",
-  multiple: "bg-amber-400 shadow-[0_0_0_3px_rgba(251,191,36,0.18)]",
+  multiple: "bg-warning shadow-[0_0_0_3px_rgba(251,191,36,0.18)]",
 };
 
 export function Calendar<Event extends CalendarEvent = CalendarEvent>({
@@ -56,61 +62,119 @@ export function Calendar<Event extends CalendarEvent = CalendarEvent>({
   className = "",
 }: CalendarProps<Event>) {
   const calendar = createMonthCalendar({ events, month });
+  const [focusedDay, setFocusedDay] = useState<string | null>(null);
+  const agendaId = useId();
+  const [preview, setPreview] = useState<{ key: string; center: number; edge: number; above: boolean } | null>(null);
+  const dismissTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const previewDay = calendar.days.find((day) => day.key === preview?.key);
+  const showingPreview = Boolean(preview && previewDay);
+  const previewMotion = usePopoverMotion(showingPreview);
+  const previewContent = useOverlaySnapshot(showingPreview, { position: preview, day: previewDay });
+  const selectedDay =
+    calendar.days.find((day) => day.key === focusedDay) ??
+    calendar.days.find((day) => day.isToday && day.isCurrentMonth) ??
+    calendar.days.find((day) => day.isCurrentMonth);
+
+  function cancelDismissal() {
+    if (dismissTimer.current !== null) clearTimeout(dismissTimer.current);
+    dismissTimer.current = null;
+  }
+
+  function scheduleDismissal() {
+    cancelDismissal();
+    // Give the pointer time to cross the gap to the interactive preview.
+    dismissTimer.current = setTimeout(() => setPreview(null), 150);
+  }
+
+  function showPreview(key: string, target: HTMLButtonElement) {
+    const tile = target.getBoundingClientRect();
+    const roomBelow = window.innerHeight - tile.bottom;
+    const above = tile.top >= 160 || tile.top > roomBelow;
+    cancelDismissal();
+    setPreview({ key, center: tile.left + tile.width / 2, edge: above ? tile.top : tile.bottom, above });
+  }
+
+  useEffect(() => {
+    if (!preview) return;
+    const dismiss = () => setPreview(null);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") dismiss();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", dismiss);
+    window.addEventListener("scroll", dismiss);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", dismiss);
+      window.removeEventListener("scroll", dismiss);
+      if (dismissTimer.current !== null) clearTimeout(dismissTimer.current);
+    };
+  }, [preview]);
 
   return (
-    <section className={["rounded-xl border border-outline-variant bg-white p-6 shadow-sm", className].join(" ")}>
-      <div className="mb-4 flex items-start justify-between gap-3">
+    <section
+      className={[
+        "min-w-0 rounded-xl border border-outline-variant bg-surface-container-lowest p-3 sm:p-5",
+        className,
+      ].join(" ")}
+    >
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-label-md text-label-md uppercase tracking-[0.18em] text-primary">{eyebrow}</p>
           <h3 className="mt-1 font-title-md text-title-md font-bold text-on-background">
             {title ?? calendar.monthLabel}
           </h3>
         </div>
-        <div className="flex items-center gap-2">
+        <ActionGroup>
           {onPreviousMonth ? (
-            <button
+            <Button
               type="button"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant bg-white text-on-surface-variant transition-colors hover:bg-surface-container-low"
+              variant="secondary"
+              size="icon"
               onClick={onPreviousMonth}
               aria-label="Previous month"
               title="Previous month"
             >
               <MaterialIcon name="chevron_left" />
-            </button>
+            </Button>
           ) : null}
           {onToday ? (
-            <button
+            <Button
               type="button"
-              className="inline-flex h-9 items-center gap-1 rounded-full border border-outline-variant bg-white px-3 font-label-md text-label-md text-on-surface-variant transition-colors hover:bg-surface-container-low"
-              onClick={onToday}
+              variant="secondary"
+              onClick={() => {
+                setFocusedDay(null);
+                onToday();
+              }}
               aria-label="Today"
               title="Today"
             >
               <MaterialIcon name="today" className="text-[18px]" />
               Today
-            </button>
+            </Button>
           ) : null}
           {onNextMonth ? (
-            <button
+            <Button
               type="button"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant bg-white text-on-surface-variant transition-colors hover:bg-surface-container-low"
+              variant="secondary"
+              size="icon"
               onClick={onNextMonth}
               aria-label="Next month"
               title="Next month"
             >
               <MaterialIcon name="chevron_right" />
-            </button>
+            </Button>
           ) : null}
           <div className="rounded-full bg-surface-container-low px-3 py-1 font-label-md text-label-md text-on-surface-variant">
             {eventCountLabel(calendar.totalEvents)}
           </div>
-        </div>
+        </ActionGroup>
       </div>
 
       <div className="mb-3 flex flex-wrap gap-3 text-label-sm font-medium text-on-surface-variant">
         <CalendarLegendDot className="bg-outline-variant" label={emptyLabel} />
         <CalendarLegendDot className="bg-primary" label={singleEventLabel} />
-        <CalendarLegendDot className="bg-amber-400" label={multipleEventsLabel} />
+        <CalendarLegendDot className="bg-warning" label={multipleEventsLabel} />
       </div>
 
       <div className="grid grid-cols-7 gap-1.5 text-center">
@@ -123,70 +187,120 @@ export function Calendar<Event extends CalendarEvent = CalendarEvent>({
           <div key={`blank-${index}`} aria-hidden="true" />
         ))}
         {calendar.days.map((day) => (
-          <div key={day.key} className="group relative">
-            <div
-              role="button"
-              className={`flex min-h-12 flex-col items-center justify-center rounded-xl border transition-all ${getDayTileClassName(
-                day.isCurrentMonth,
-                day.events.length
-              )} ${day.isToday ? "ring-2 ring-primary ring-offset-2 ring-offset-white" : ""}`}
-              aria-label={getAccessibleLabel(day.date, day.events)}
-              tabIndex={0}
-            >
-              <span className="font-label-md text-label-md">{dayFormatter.format(day.date)}</span>
-              <span className={`mt-1 h-2 w-2 rounded-full ${dotClassNames[day.tone]}`} />
-              {day.isToday ? (
-                <span className="mt-1 rounded-full bg-primary px-2 py-0.5 font-label-sm text-label-sm text-on-primary">
-                  Today
-                </span>
-              ) : null}
-            </div>
-
-            <div className="pointer-events-auto absolute bottom-[calc(100%-0.25rem)] left-1/2 z-30 hidden w-64 -translate-x-1/2 rounded-xl border border-outline-variant bg-white p-3 text-left shadow-xl group-hover:block group-focus-within:block">
-              <p className="mb-2 font-label-md text-label-md text-on-background">
-                {tooltipDateFormatter.format(day.date)}
-              </p>
-              {day.events.length > 0 ? (
-                <ul className="space-y-2">
-                  {day.events.map((event) => (
-                    <li key={event.id}>
-                      {onEventClick ? (
-                        <button
-                          type="button"
-                          className="w-full text-left transition-colors hover:opacity-70"
-                          onClick={() => onEventClick(event)}
-                        >
-                          {renderEvent ? renderEvent(event) : <DefaultCalendarEvent event={event} />}
-                        </button>
-                      ) : renderEvent ? (
-                        renderEvent(event)
-                      ) : (
-                        <DefaultCalendarEvent event={event} />
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-body-sm text-on-surface-variant">No meetings scheduled.</p>
-              )}
-            </div>
-          </div>
+          <Button
+            key={day.key}
+            variant="calendar-day"
+            size="content"
+            data-outside-month={!day.isCurrentMonth || undefined}
+            aria-pressed={selectedDay?.key === day.key}
+            aria-current={day.isToday ? "date" : undefined}
+            aria-label={getAccessibleLabel(day.date, day.events)}
+            aria-controls={agendaId}
+            onPointerEnter={(event) => {
+              if (event.pointerType === "mouse") showPreview(day.key, event.currentTarget);
+            }}
+            onPointerLeave={(event) => {
+              if (event.pointerType === "mouse") scheduleDismissal();
+            }}
+            onClick={() => {
+              cancelDismissal();
+              setPreview(null);
+              setFocusedDay(day.key);
+            }}
+          >
+            <span>{dayFormatter.format(day.date)}</span>
+            <span className={`size-1.5 rounded-full ${dotClassNames[day.tone]}`} aria-hidden="true" />
+          </Button>
         ))}
       </div>
+      {selectedDay ? (
+        <section className="mt-4 border-t border-outline-variant pt-3" aria-label="Calendar day agenda" id={agendaId}>
+          <DayAgenda day={selectedDay} renderEvent={renderEvent} onEventClick={onEventClick} />
+        </section>
+      ) : null}
+      {previewMotion.present && previewContent.position && previewContent.day
+        ? createPortal(
+            <div
+              className={`pointer-events-none fixed z-50 w-[min(16rem,calc(100vw-1rem))] ${previewContent.position.above ? "-translate-y-full" : ""}`}
+              style={{
+                left: `clamp(0.5rem, calc(${previewContent.position.center}px - 8rem), max(0.5rem, calc(100vw - 16.5rem)))`,
+                top: previewContent.position.edge + (previewContent.position.above ? -4 : 4),
+              }}
+            >
+              <section
+                ref={previewMotion.element}
+                data-overlay-motion="popover"
+                data-overlay-state={previewMotion.state}
+                aria-label="Calendar day preview"
+                className={`overflow-auto rounded-xl border border-outline-variant bg-surface-container-lowest p-3 text-on-surface shadow-xl ${showingPreview && onEventClick && previewContent.day.events.length ? "pointer-events-auto" : ""}`}
+                style={{
+                  maxHeight: previewContent.position.above
+                    ? previewContent.position.edge - 12
+                    : window.innerHeight - previewContent.position.edge - 12,
+                }}
+                onPointerEnter={cancelDismissal}
+                onPointerLeave={scheduleDismissal}
+                onFocus={cancelDismissal}
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) scheduleDismissal();
+                }}
+              >
+                <DayAgenda
+                  day={previewContent.day}
+                  renderEvent={renderEvent}
+                  onEventClick={
+                    onEventClick
+                      ? (event) => {
+                          cancelDismissal();
+                          setPreview(null);
+                          onEventClick(event);
+                        }
+                      : undefined
+                  }
+                />
+              </section>
+            </div>,
+            document.body
+          )
+        : null}
     </section>
   );
 }
 
-function getDayTileClassName(isCurrentMonth: boolean, eventCount: number) {
-  if (!isCurrentMonth) {
-    return eventCount > 0
-      ? "border-outline-variant/60 bg-surface-container-low/35 text-on-surface-variant/70 opacity-75 hover:bg-surface-container-low/60"
-      : "border-transparent bg-surface-container-low/25 text-on-surface-variant/55 opacity-70 hover:bg-surface-container-low/50";
-  }
-
-  return eventCount > 0
-    ? "border-primary/15 bg-primary/5 text-on-background hover:-translate-y-0.5 hover:border-primary/35 hover:bg-primary/10 hover:shadow-sm"
-    : "border-transparent bg-surface-container-low/60 text-on-surface-variant hover:bg-surface-container-low";
+function DayAgenda<Event extends CalendarEvent>({
+  day,
+  renderEvent,
+  onEventClick,
+}: {
+  day: CalendarDay<Event>;
+  renderEvent?: (event: Event) => ReactNode;
+  onEventClick?: (event: Event) => void;
+}) {
+  return (
+    <>
+      <h4 className="text-body-md font-semibold">{tooltipDateFormatter.format(day.date)}</h4>
+      {day.events.length ? (
+        <ul className="divide-y divide-outline-variant">
+          {day.events.map((event) => {
+            const content = renderEvent ? renderEvent(event) : <DefaultCalendarEvent event={event} />;
+            return (
+              <li key={event.id}>
+                {onEventClick ? (
+                  <Button variant="list-row" size="content" onClick={() => onEventClick(event)}>
+                    {content}
+                  </Button>
+                ) : (
+                  content
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="mt-1 text-body-md text-on-surface-variant">No meetings scheduled.</p>
+      )}
+    </>
+  );
 }
 
 function CalendarLegendDot({ className, label }: { className: string; label: string }) {

@@ -29,7 +29,7 @@ This error occurs when `chrome.identity.launchWebAuthFlow` cannot open the Auth0
 #### 2. Verify Extension Permissions
 
 1. Go to `chrome://extensions`
-2. Find "Interviews Tracker LinkedIn Import"
+2. Find "Interview Tracker LinkedIn Import"
 3. Verify these permissions are listed:
    - ✅ Read and change your data on sites (for LinkedIn)
    - ✅ identity (for Auth0 web flow)
@@ -39,7 +39,7 @@ This error occurs when `chrome.identity.launchWebAuthFlow` cannot open the Auth0
 #### 3. Reload the Extension
 
 1. Go to `chrome://extensions`
-2. Find "Interviews Tracker LinkedIn Import"
+2. Find "Interview Tracker LinkedIn Import"
 3. Click the **Reload** icon (circular arrow)
 4. Open extension popup again
 5. Try signing in again

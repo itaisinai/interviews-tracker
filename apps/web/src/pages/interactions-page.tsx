@@ -10,10 +10,9 @@ import {
   buildOpportunityGroups,
   calculatePercent,
   countFollowUps,
-  DesktopInteractionsFlow,
   filterOpportunityGroup,
   type InteractionFilter,
-  MobileInteractionsFlow,
+  InteractionsWorkspace,
 } from "../components/interactions-flow";
 import { api } from "../lib/api";
 import { promoteOverdueInteractionsForRead } from "../lib/interaction-status";
@@ -135,16 +134,11 @@ export function InteractionsPage() {
 
   return (
     <>
-      <MobileInteractionsFlow
-        {...sharedFlowProps}
-        onToggleGmailImport={showGmailImport ? closeGmailImport : openGmailImport}
-      />
-      <DesktopInteractionsFlow
+      <InteractionsWorkspace
         {...sharedFlowProps}
         calendarEvents={calendarEvents}
         followUpCount={followUpCount}
-        onOpenGmailImport={openGmailImport}
-        onCloseGmailImport={closeGmailImport}
+        onToggleGmailImport={showGmailImport ? closeGmailImport : openGmailImport}
       />
       <InteractionsDrawer
         selectedInteraction={selectedInteraction}

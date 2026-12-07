@@ -1,749 +1,468 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import type { OpportunitySource } from "@interviews-tracker/core";
 import {
+  ActionGroup,
   Button,
   DataTable,
+  DetailList,
+  HighlightBanner,
+  IconButton,
   IconLink,
   InlineLoadingState,
-  MaterialIcon,
+  ListToolbar,
+  Modal,
   PageErrorState,
+  PageIntro,
+  SearchField,
+  Select,
+  Stack,
+  StatusPanel,
+  SupportingText,
+  TableIdentity,
 } from "@interviews-tracker/design-system";
 
-import { PageIntro } from "../components/app-layout";
 import { Badge } from "../components/badge";
+import { InteractionsDrawer } from "../components/interactions-drawer";
 import { SourceBadge } from "../components/opportunity-detail/source-badge";
 import { api } from "../lib/api";
 import { jobStatusOptions, pipelineTypeOptions } from "../lib/enum-labels";
-import { formatDate, titleize } from "../lib/format";
+import { formatDate, formatDateTime, initials } from "../lib/format";
 
-// Lightweight opportunity type for table view - matches API response
-type OpportunityListItem = {
-  id: string;
-  slug: string;
-  roleTitle: string;
-  status: string;
-  pipelineType: string;
+import { buildSelectedOpportunityForInteraction } from "./interactions-page-selection";
+
+type OpportunityListItem = Awaited<ReturnType<typeof api.opportunitiesList>>[number] & {
   source?: OpportunitySource | null;
-  referrerOrConnection: string | null;
-  nextStep: string | null;
-  jobUrl: string | null;
-  updatedAt: string;
-  company: { id: string; name: string };
-  interactions: Array<{ id: string; date: string; type: string }>;
 };
 
-function mobileOpportunityState(item: OpportunityListItem) {
-  if (item.pipelineType === "ACTIVE_PROCESS")
-    return {
-      label: "ACTIVE",
-      tone: "active" as const,
-      border: "border-primary",
-    };
-  if (item.status === "OFFER")
-    return {
-      label: "OFFER",
-      tone: "violet" as const,
-      border: "border-tertiary-container",
-    };
-  if (item.status === "REJECTED")
-    return {
-      label: "CLOSED",
-      tone: "muted" as const,
-      border: "border-outline-variant",
-    };
-  if (item.status === "APPLIED")
-    return {
-      label: "APPLIED",
-      tone: "blue" as const,
-      border: "border-outline-variant",
-    };
-  if (item.status.includes("PHONE") || item.status.includes("TECHNICAL") || item.status === "FINAL_STAGE") {
-    return {
-      label: "INTERVIEWING",
-      tone: "active" as const,
-      border: "border-primary",
-    };
-  }
-  return {
-    label: titleize(item.status),
-    tone: "blue" as const,
-    border: "border-outline-variant",
-  };
-}
+const deleteMutationKey = ["delete-opportunity"];
 
-function mobileOpportunityMeta(item: OpportunityListItem) {
-  if (item.nextStep?.trim()) return item.nextStep;
-  if (item.referrerOrConnection?.trim()) return item.referrerOrConnection;
-  return formatDate(item.updatedAt);
-}
+const interviewTypes = new Set(["Interview", "Technical Interview", "HR Screen", "Recruiter Screen", "Onsite"]);
+
+const sortOptions = [
+  { value: "updated", label: "Newest update" },
+  { value: "company", label: "Company" },
+  { value: "role", label: "Role" },
+] as const;
+
+type Sort = (typeof sortOptions)[number]["value"];
 
 export function OpportunitiesPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
-  const [pipeline, setPipeline] = useState("ACTIVE_PROCESS"); // Default to Active Process
-  const [domainId, setDomainId] = useState("");
-  const [sort, setSort] = useState("updated");
-  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
-  const queryClient = useQueryClient();
+  const [pipeline, setPipeline] = useState("");
+  const [sort, setSort] = useState<Sort>("updated");
+  const [ascending, setAscending] = useState(false);
+  const [details, setDetails] = useState<OpportunityListItem | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [selectedInteractionSlug, setSelectedInteractionSlug] = useState<string | null>(null);
+  const activeDetails = useRef<string | null>(null);
+  const searchFocus = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
-  const {
-    data: options,
-    isLoading: optionsLoading,
-    isError: optionsError,
-    error: optionsErrorValue,
-    refetch: refetchOptions,
-    isFetching: optionsFetching,
-  } = useQuery({
-    queryKey: ["options"],
-    queryFn: api.options,
-    staleTime: Infinity,
-  });
-  // Fetch all opportunities once - client-side filtering will be instant
-  const {
-    data: allOpportunities = [],
-    isLoading,
-    isError,
-    error,
-    refetch,
-    isFetching,
-  } = useQuery({
+  const queryClient = useQueryClient();
+  const opportunities = useQuery({
     queryKey: ["opportunities-list"],
     queryFn: api.opportunitiesList,
-    staleTime: 5 * 60 * 1000, // 5 minutes - aggressive caching since we filter client-side
+    staleTime: 5 * 60 * 1000,
+  });
+  const interactions = useQuery({
+    queryKey: ["interactions"],
+    queryFn: api.interactions,
   });
 
-  // Client-side filtering and sorting - instant performance
-  const data = useMemo(() => {
-    let filtered = [...allOpportunities];
-
-    // Search filter
-    if (search) {
-      const searchLower = search.toLowerCase();
-      filtered = filtered.filter(
-        (opp) =>
-          opp.company.name.toLowerCase().includes(searchLower) || opp.roleTitle.toLowerCase().includes(searchLower)
-      );
-    }
-
-    // Status filter
-    if (status) {
-      filtered = filtered.filter((opp) => opp.status === status);
-    }
-
-    // Pipeline filter
-    if (pipeline === "POTENTIAL") {
-      filtered = filtered.filter((opp) => opp.pipelineType === "POTENTIAL" && opp.interactions.length === 0);
-    } else if (pipeline === "ACTIVE_PROCESS") {
-      filtered = filtered.filter((opp) => opp.interactions.length > 0 && opp.status !== "REJECTED");
-    } else if (pipeline === "ARCHIVED") {
-      filtered = filtered.filter((opp) => opp.pipelineType === "ARCHIVED");
-    } else if (pipeline) {
-      filtered = filtered.filter((opp) => opp.pipelineType === pipeline);
-    }
-
-    // Sorting
-    if (sort === "company") {
-      filtered.sort((a, b) => {
-        const comparison = a.company.name.localeCompare(b.company.name);
-        return sortDirection === "asc" ? comparison : -comparison;
-      });
-    } else if (sort === "role") {
-      filtered.sort((a, b) => {
-        const comparison = a.roleTitle.localeCompare(b.roleTitle);
-        return sortDirection === "asc" ? comparison : -comparison;
-      });
-    } else if (sort === "updated") {
-      filtered.sort((a, b) => {
-        const comparison = new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime();
-        return sortDirection === "asc" ? comparison : -comparison;
-      });
-    } else {
-      // Default: sort by updatedAt desc
-      filtered.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
-    }
-
-    return filtered;
-  }, [allOpportunities, search, status, pipeline, sort, sortDirection]);
-  const deleteOpportunity = useMutation({
-    mutationFn: (id: string) => api.deleteOpportunity(id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["opportunities-list"] });
-      void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      void queryClient.invalidateQueries({ queryKey: ["companies-list"] });
-    },
-  });
-  const handleSort = useCallback(
-    (column: string) => {
-      if (sort === column) {
-        setSortDirection(sortDirection === "asc" ? "desc" : "asc");
-      } else {
-        setSort(column);
-        setSortDirection("desc");
-      }
-    },
-    [sort, sortDirection]
+  const selectedInteraction = interactions.data?.find((item) => item.slug === selectedInteractionSlug) ?? null;
+  const selectedOpportunity = useMemo(
+    () =>
+      selectedInteraction
+        ? buildSelectedOpportunityForInteraction(selectedInteraction, interactions.data ?? [], [])
+        : null,
+    [interactions.data, selectedInteraction]
   );
+
+  const data = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase();
+    return (opportunities.data ?? [])
+      .filter((item) => {
+        if (
+          term &&
+          !item.company.name.toLocaleLowerCase().includes(term) &&
+          !item.roleTitle.toLocaleLowerCase().includes(term)
+        )
+          return false;
+        if (status && item.status !== status) return false;
+        if (pipeline === "ACTIVE_PROCESS") return item.interactions.length > 0 && item.status !== "REJECTED";
+        if (pipeline === "POTENTIAL") return item.pipelineType === pipeline && item.interactions.length === 0;
+        return !pipeline || item.pipelineType === pipeline;
+      })
+      .sort((a, b) => {
+        const comparison =
+          sort === "updated"
+            ? Date.parse(a.updatedAt) - Date.parse(b.updatedAt)
+            : sort === "company"
+              ? a.company.name.localeCompare(b.company.name)
+              : a.roleTitle.localeCompare(b.roleTitle);
+        return ascending ? comparison : -comparison;
+      });
+  }, [opportunities.data, search, status, pipeline, sort, ascending]);
+
+  const { bannerInterview, bannerOpportunity, nextByOpportunity, now } = useMemo(() => {
+    const now = Date.now();
+    const visibleSlugs = new Set(data.map((item) => item.slug));
+    const upcoming = (interactions.data ?? [])
+      .filter(
+        (item) =>
+          item.status === "SCHEDULED" &&
+          Date.parse(item.date) >= now &&
+          item.jobOpportunity &&
+          visibleSlugs.has(item.jobOpportunity.slug)
+      )
+      .sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+    const bannerInterview = upcoming.find((item) => interviewTypes.has(item.type));
+    const bannerOpportunity = data.find((item) => item.slug === bannerInterview?.jobOpportunity?.slug);
+    const nextByOpportunity = new Map<string, (typeof upcoming)[number]>();
+    for (const item of upcoming) {
+      const slug = item.jobOpportunity?.slug;
+      if (slug && !nextByOpportunity.has(slug)) nextByOpportunity.set(slug, item);
+    }
+    return { bannerInterview, bannerOpportunity, nextByOpportunity, now };
+  }, [data, interactions.data]);
+
+  const deleteOpportunity = useMutation({
+    mutationKey: deleteMutationKey,
+    mutationFn: (slug: string) => api.deleteOpportunity(slug),
+    onSuccess: async (_, slug) => {
+      queryClient.setQueryData<OpportunityListItem[]>(["opportunities-list"], (previous) =>
+        previous?.filter((item) => item.slug !== slug)
+      );
+      await Promise.all(
+        ["opportunities-list", "dashboard", "companies-list", "interactions"].map((key) =>
+          queryClient.invalidateQueries({ queryKey: [key] })
+        )
+      );
+      if (activeDetails.current === slug) dismissDetails();
+    },
+  });
+
+  const deletingSlugs = useMutationState({
+    filters: { mutationKey: deleteMutationKey, status: "pending" },
+    select: ({ state }) => state.variables,
+  });
+
+  function dismissDetails() {
+    activeDetails.current = null;
+    setDetails(null);
+    setConfirmDelete(false);
+    deleteOpportunity.reset();
+  }
+
+  function clearFilters() {
+    setSearch("");
+    setStatus("");
+    setPipeline("");
+  }
 
   const columns = useMemo<ColumnDef<OpportunityListItem>[]>(
     () => [
       {
-        id: "company",
-        header: () => (
-          <ColumnHeader
-            label="Company"
-            sortKey="company"
-            currentSort={sort}
-            sortDirection={sortDirection}
-            onSort={handleSort}
-          />
-        ),
-        size: 220,
+        id: "identity",
+        header: "Opportunity",
         cell: ({ row }) => {
-          return <span className="block truncate font-medium text-on-background">{row.original.company.name}</span>;
+          const item = row.original;
+          return (
+            <TableIdentity
+              initials={initials(item.company.name)}
+              detail={<bdi>{item.roleTitle}</bdi>}
+              label={
+                <Link to={`/opportunities/${item.slug}`}>
+                  <bdi>{item.company.name}</bdi>
+                </Link>
+              }
+            />
+          );
         },
       },
+      { id: "status", header: "Status", cell: ({ row }) => <Badge value={row.original.status} /> },
+      { id: "pipeline", header: "Pipeline", cell: ({ row }) => <Badge value={row.original.pipelineType} /> },
       {
-        id: "role",
-        header: () => (
-          <ColumnHeader
-            label="Role"
-            sortKey="role"
-            currentSort={sort}
-            sortDirection={sortDirection}
-            onSort={handleSort}
-          />
-        ),
-        size: 240,
-        cell: ({ row }) => (
-          <div className="min-w-0">
-            <span className="block truncate font-medium text-on-surface-variant">{row.original.roleTitle}</span>
-          </div>
-        ),
-      },
-      {
-        id: "status",
-        header: () => (
-          <ColumnHeader
-            label="Status"
-            hasFilter={!!status}
-            filterOptions={jobStatusOptions}
-            filterValue={status}
-            onFilterChange={setStatus}
-          />
-        ),
-        size: 190,
-        cell: ({ row }) => <Badge value={row.original.status} />,
-      },
-      {
-        id: "pipeline",
-        header: () => (
-          <ColumnHeader
-            label="Pipeline"
-            hasFilter={!!pipeline}
-            filterOptions={pipelineTypeOptions}
-            filterValue={pipeline}
-            onFilterChange={setPipeline}
-          />
-        ),
-        size: 200,
-        cell: ({ row }) => <Badge value={row.original.pipelineType} />,
-      },
-      {
-        header: "Source",
-        size: 120,
-        cell: ({ row }) => <SourceBadge source={row.original.source} />,
-      },
-      {
-        header: "Referrer / Connection",
-        size: 220,
-        cell: ({ row }) => (
-          <span className="block truncate text-body-md text-on-surface-variant">
-            {row.original.referrerOrConnection ?? "-"}
-          </span>
-        ),
-      },
-      {
-        header: "Next Interaction",
-        size: 190,
+        id: "interaction",
+        header: "Next interaction",
         cell: ({ row }) => {
-          const next = row.original.interactions
-            ?.filter((interaction) => new Date(interaction.date) >= new Date())
-            .sort((a, b) => +new Date(a.date) - +new Date(b.date))[0];
-          return (
-            <span className="block truncate font-medium text-on-surface-variant">
-              {next ? `${formatDate(next.date)} ${next.type}` : "-"}
-            </span>
+          const next = nextByOpportunity.get(row.original.slug);
+          const fallback = interactions.data
+            ? undefined
+            : row.original.interactions.find((item) => Date.parse(item.date) >= now);
+          const item = next ?? fallback;
+          return item ? (
+            <>
+              <div>{item.type}</div>
+              <SupportingText>
+                <bdi>{formatDateTime(item.date)}</bdi>
+              </SupportingText>
+            </>
+          ) : (
+            <SupportingText>Unscheduled</SupportingText>
           );
         },
       },
       {
-        header: "Next Step",
-        size: 220,
+        id: "actions",
+        header: "Details",
         cell: ({ row }) => (
-          <span className="block truncate text-body-md font-medium text-primary">{row.original.nextStep ?? "-"}</span>
-        ),
-      },
-      {
-        id: "updated",
-        header: () => (
-          <ColumnHeader
-            label="Updated"
-            sortKey="updated"
-            currentSort={sort}
-            sortDirection={sortDirection}
-            onSort={handleSort}
-          />
-        ),
-        size: 140,
-        cell: ({ row }) => (
-          <span className="block truncate text-body-md italic text-on-surface-variant">
-            {formatDate(row.original.updatedAt)}
-          </span>
-        ),
-      },
-      {
-        header: "Job Link",
-        size: 140,
-        cell: ({ row }) =>
-          row.original.jobUrl ? (
-            <IconLink href={row.original.jobUrl}>Job link</IconLink>
-          ) : (
-            <span className="text-body-md text-on-surface-variant">-</span>
-          ),
-      },
-      {
-        header: "Delete",
-        size: 110,
-        cell: ({ row }) => (
-          <Button
+          <IconButton
+            icon="more_horiz"
+            label={
+              deletingSlugs.includes(row.original.slug)
+                ? `Deleting opportunity for ${row.original.company.name}`
+                : `Details for ${row.original.company.name}`
+            }
             variant="ghost"
-            size="sm"
-            aria-label={`Delete ${row.original.company.name} / ${row.original.roleTitle}`}
-            className="text-error"
-            leadingIcon="delete"
-            loading={deleteOpportunity.isPending && deleteOpportunity.variables === row.original.slug}
+            loading={deletingSlugs.includes(row.original.slug)}
             onClick={() => {
-              if (window.confirm(`Delete ${row.original.company.name} / ${row.original.roleTitle}?`))
-                deleteOpportunity.mutate(row.original.slug);
+              activeDetails.current = row.original.slug;
+              setDetails(row.original);
             }}
           />
         ),
       },
     ],
-    [deleteOpportunity, handleSort, sort, sortDirection, status, pipeline]
+    [deletingSlugs, interactions.data, nextByOpportunity, now]
   );
 
-  if (optionsError) {
-    return (
-      <PageErrorState
-        title="Opportunities"
-        description={optionsErrorValue instanceof Error ? optionsErrorValue.message : "Unable to load filter options."}
-        onRetry={() => void refetchOptions()}
-      />
-    );
-  }
-
-  if (isError) {
-    return (
-      <PageErrorState
-        title="Opportunities"
-        description={error instanceof Error ? error.message : "Unable to load opportunities."}
-        onRetry={() => void refetch()}
-      />
-    );
-  }
+  const createAction = (
+    <Button leadingIcon="add" onClick={() => navigate("/opportunities/new")}>
+      New opportunity
+    </Button>
+  );
 
   return (
     <>
-      <div className="md:hidden">
-        <section className="mb-5 space-y-4">
-          <div className="relative">
-            <MaterialIcon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-            <input
-              className="w-full rounded-xl border border-outline-variant bg-surface-container-lowest py-3 pl-10 pr-4 text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20"
-              placeholder="Search opportunities..."
+      <PageIntro
+        compactAction
+        title="Opportunities"
+        description="Manage your active pipeline and potential leads."
+        actions={createAction}
+      />
+      <Stack>
+        {bannerInterview && bannerOpportunity ? (
+          <HighlightBanner
+            caption="Next interview"
+            title={<bdi>{bannerOpportunity.company.name}</bdi>}
+            detail={
+              <>
+                <bdi>{bannerOpportunity.roleTitle}</bdi> · {bannerInterview.type}
+              </>
+            }
+            when={<bdi>{formatDateTime(bannerInterview.date)}</bdi>}
+            action={
+              <Button
+                variant="secondary"
+                trailingIcon="arrow_forward"
+                onClick={() => setSelectedInteractionSlug(bannerInterview.slug)}
+              >
+                Open interview
+              </Button>
+            }
+          />
+        ) : null}
+        <ListToolbar
+          search={
+            <SearchField
+              ref={searchFocus}
+              aria-label="Search company or role"
+              placeholder="Company or role"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
-          </div>
-          <div className="flex flex-wrap gap-3 pb-1 hide-scrollbar">
-            <button
-              type="button"
-              className={`whitespace-nowrap rounded-full px-4 py-2 font-label-md ${!status && !pipeline && !domainId ? "bg-primary text-on-primary" : "bg-surface-container-high text-on-surface-variant"}`}
-              onClick={() => {
-                setStatus("");
-                setPipeline("");
-                setDomainId("");
+          }
+          filters={
+            <>
+              <Select
+                variant="toolbar"
+                aria-label="Status"
+                value={status}
+                onChange={(event) => setStatus(event.target.value)}
+              >
+                <option value="">All statuses</option>
+                {jobStatusOptions.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.label}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                variant="toolbar"
+                aria-label="Pipeline"
+                value={pipeline}
+                onChange={(event) => setPipeline(event.target.value)}
+              >
+                <option value="">All pipelines</option>
+                {pipelineTypeOptions.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.label}
+                  </option>
+                ))}
+              </Select>
+            </>
+          }
+          sort={
+            <Select
+              variant="toolbar"
+              aria-label="Sort opportunities"
+              value={sort}
+              onChange={(event) => {
+                setSort(event.target.value as Sort);
+                setAscending(false);
               }}
             >
-              All
-            </button>
-            <FilterChip label="Status" value={status} onChange={setStatus} options={jobStatusOptions} />
-            <FilterChip label="Pipeline" value={pipeline} onChange={setPipeline} options={pipelineTypeOptions} />
-          </div>
-        </section>
-
-        <section className="space-y-4 pb-8 relative min-h-[200px]">
-          {optionsLoading || isLoading ? (
-            <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/80 backdrop-blur-sm rounded-xl">
-              <div className="flex flex-col items-center gap-3">
-                <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary/30 border-t-primary"></div>
-                <p className="font-body-md text-body-md text-on-surface-variant">Loading opportunities...</p>
-              </div>
-            </div>
-          ) : null}
-          {data.map((item) => {
-            const state = mobileOpportunityState(item);
-            return (
-              <Link
-                key={item.slug}
-                to={`/opportunities/${item.slug}`}
-                className={`block rounded-xl border bg-surface-container-lowest p-4 shadow-sm ${state.border}`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className="truncate font-title-md text-title-md font-bold text-on-background">
-                      {item.company.name}
-                    </h3>
-                    <p className="truncate font-body-md text-body-md text-on-surface-variant">{item.roleTitle}</p>
-                  </div>
-                  <span
-                    className={`rounded-full px-3 py-1 font-label-md text-label-md ${state.tone === "active" ? "bg-primary/10 text-primary" : state.tone === "violet" ? "bg-tertiary-fixed text-on-tertiary-fixed-variant" : state.tone === "muted" ? "bg-surface-container-high text-on-surface-variant" : "bg-secondary/10 text-secondary"}`}
-                  >
-                    {state.label}
-                  </span>
-                </div>
-                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-outline-variant/20 pt-4">
-                  <div className="flex items-center gap-1 font-label-md text-label-md text-on-surface-variant">
-                    <MaterialIcon name={item.referrerOrConnection ? "account_tree" : "mail"} className="text-[18px]" />
-                    <span className="truncate">{item.referrerOrConnection ?? "Recent activity"}</span>
-                  </div>
-                  <div className="ml-auto font-label-md text-label-md font-semibold text-primary">
-                    {mobileOpportunityMeta(item)}
-                  </div>
-                </div>
-              </Link>
-            );
-          })}
-          {data.length === 0 && !isLoading && !optionsLoading ? (
-            <p className="text-body-md text-on-surface-variant">No opportunities found.</p>
-          ) : null}
-        </section>
-
-        <Link
-          to="/opportunities/new"
-          className="fixed bottom-40 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-on-primary shadow-lg md:bottom-24"
-        >
-          <MaterialIcon name="add" filled className="text-[28px]" />
-        </Link>
-      </div>
-
-      <div className="hidden md:flex h-[calc(100dvh-8rem)] min-h-0 flex-col overflow-hidden">
-        <PageIntro
-          title="Opportunities"
-          description="Manage your active pipeline and potential leads."
-          actions={
-            <Button variant="primary" onClick={() => navigate("/opportunities/new")}>
-              <MaterialIcon name="add" />
-              New Opportunity
-            </Button>
+              {sortOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.value === "updated" && ascending ? "Oldest update" : option.label}
+                </option>
+              ))}
+            </Select>
+          }
+          direction={
+            <IconButton
+              icon={ascending ? "arrow_upward" : "arrow_downward"}
+              label={ascending ? "Sort descending" : "Sort ascending"}
+              onClick={() => setAscending(!ascending)}
+            />
           }
         />
-
-        <div className="panel mb-6 flex items-center gap-3 overflow-hidden px-5 py-4">
-          <div className="relative flex-shrink-0">
-            <MaterialIcon
-              name="search"
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-[20px] text-on-surface-variant"
-            />
-            <input
-              className="w-[280px] rounded-lg border border-outline-variant bg-white py-2.5 pl-10 pr-4 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/10"
-              placeholder="Search company or role"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </div>
-
-          <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto hide-scrollbar">
-            {pipeline ? (
-              <button
-                type="button"
-                className="flex flex-shrink-0 items-center gap-1.5 rounded-full bg-[#d8f3f0] px-3.5 py-2 text-[13px] font-medium text-[#0d5f56] hover:bg-[#c5ede8] transition-colors"
-                onClick={() => setPipeline("")}
-              >
-                <span>pipeline: {pipelineTypeOptions.find((opt) => opt.value === pipeline)?.label.toLowerCase()}</span>
-                <MaterialIcon name="close" className="text-[16px]" />
-              </button>
-            ) : null}
+        {status || pipeline || search || opportunities.isFetching ? (
+          <ActionGroup>
             {status ? (
-              <button
-                type="button"
-                className="flex flex-shrink-0 items-center gap-1.5 rounded-full bg-[#d8f3f0] px-3.5 py-2 text-[13px] font-medium text-[#0d5f56] hover:bg-[#c5ede8] transition-colors"
+              <Button
+                size="sm"
+                variant="secondary"
+                trailingIcon="close"
+                aria-label="Remove status filter"
                 onClick={() => setStatus("")}
               >
-                <span>stage: {jobStatusOptions.find((opt) => opt.value === status)?.label.toLowerCase()}</span>
-                <MaterialIcon name="close" className="text-[16px]" />
-              </button>
+                {jobStatusOptions.find((item) => item.value === status)?.label}
+              </Button>
             ) : null}
-            {domainId ? (
-              <button
-                type="button"
-                className="flex flex-shrink-0 items-center gap-1.5 rounded-full bg-[#d8f3f0] px-3.5 py-2 text-[13px] font-medium text-[#0d5f56] hover:bg-[#c5ede8] transition-colors"
-                onClick={() => setDomainId("")}
+            {pipeline ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                trailingIcon="close"
+                aria-label="Remove pipeline filter"
+                onClick={() => setPipeline("")}
               >
-                <span>company: {options?.domains.find((opt) => opt.id === domainId)?.label}</span>
-                <MaterialIcon name="close" className="text-[16px]" />
-              </button>
+                {pipelineTypeOptions.find((item) => item.value === pipeline)?.label}
+              </Button>
             ) : null}
-            {!pipeline && !status && !domainId ? (
-              <span className="text-[13px] text-on-surface-variant">No filters applied</span>
+            {status || pipeline || search ? (
+              <Button size="sm" variant="ghost" onClick={clearFilters}>
+                Clear filters
+              </Button>
             ) : null}
-          </div>
-
-          {pipeline || status || domainId ? (
-            <button
-              type="button"
-              className="flex flex-shrink-0 items-center gap-2 text-[14px] font-medium text-on-surface-variant hover:text-error transition-colors"
-              onClick={() => {
-                setStatus("");
-                setPipeline("");
-                setDomainId("");
-              }}
-            >
-              Clear all
-              <MaterialIcon name="delete" className="text-[18px]" />
-            </button>
-          ) : null}
-
-          {isFetching || optionsFetching ? (
-            <div className="flex-shrink-0">
-              <InlineLoadingState label="Refreshing" />
-            </div>
-          ) : null}
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-hidden rounded-xl border border-outline-variant bg-white shadow-sm relative">
-          {optionsLoading || isLoading ? (
-            <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/80 backdrop-blur-sm">
-              <div className="flex flex-col items-center gap-3">
-                <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary/30 border-t-primary"></div>
-                <p className="font-body-md text-body-md text-on-surface-variant">Loading opportunities...</p>
-              </div>
-            </div>
-          ) : null}
-          <div className="h-full overflow-auto custom-scrollbar">
-            <DataTable
-              data={data}
-              columns={columns}
-              className="min-w-[1500px]"
-              tableClassName="table-fixed w-full border-collapse text-left text-body-md"
-              emptyState={<span>No opportunities found.</span>}
-              getRowProps={(row) => ({
-                role: "link",
-                tabIndex: 0,
-                title: `Open ${row.company.name} / ${row.roleTitle}`,
-                className: `cursor-pointer transition-colors hover:bg-surface-container-low ${row.pipelineType === "ACTIVE_PROCESS" ? "bg-primary/[0.02] hover:bg-primary/5" : ""}`,
-                onClick: (event) => {
-                  const target = event.target as HTMLElement;
-                  if (target.closest("a,button,input,select,textarea")) return;
-                  navigate(`/opportunities/${row.slug}`);
-                },
-                onKeyDown: (event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    navigate(`/opportunities/${row.slug}`);
-                  }
-                },
-              })}
-            />
-          </div>
-        </div>
-      </div>
-    </>
-  );
-}
-
-function ColumnHeader({
-  label,
-  sortKey,
-  currentSort,
-  sortDirection,
-  onSort,
-  hasFilter,
-  filterOptions,
-  filterValue,
-  onFilterChange,
-}: {
-  label: string;
-  sortKey?: string;
-  currentSort?: string;
-  sortDirection?: "asc" | "desc";
-  onSort?: (key: string) => void;
-  hasFilter?: boolean;
-  filterOptions?: Array<{ value: string; label: string }>;
-  filterValue?: string;
-  onFilterChange?: (value: string) => void;
-}) {
-  const [showFilter, setShowFilter] = useState(false);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
-  const isSorted = sortKey && currentSort === sortKey;
-
-  useEffect(() => {
-    if (showFilter && buttonRef.current) {
-      const rect = buttonRef.current.getBoundingClientRect();
-      setDropdownPosition({
-        top: rect.bottom + window.scrollY + 4,
-        left: rect.left + window.scrollX,
-      });
-    }
-  }, [showFilter]);
-
-  useEffect(() => {
-    if (!showFilter) return;
-
-    const handleClickOutside = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (
-        buttonRef.current &&
-        !buttonRef.current.contains(target) &&
-        dropdownRef.current &&
-        !dropdownRef.current.contains(target)
-      ) {
-        setShowFilter(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [showFilter]);
-
-  return (
-    <div className="flex items-center gap-1.5 group">
-      <span className="font-label-md text-label-md font-semibold">{label}</span>
-
-      {sortKey && onSort ? (
-        <button
-          type="button"
-          className="p-0.5 rounded hover:bg-surface-container-low transition-colors"
-          onClick={() => onSort(sortKey)}
-          title={`Sort by ${label}`}
-        >
-          <MaterialIcon
-            name={isSorted ? (sortDirection === "asc" ? "arrow_upward" : "arrow_downward") : "unfold_more"}
-            className={`text-[18px] ${isSorted ? "text-primary" : "text-on-surface-variant opacity-0 group-hover:opacity-100"}`}
+            {opportunities.isFetching ? (
+              <InlineLoadingState
+                label={opportunities.isLoading ? "Loading opportunities" : "Refreshing opportunities"}
+              />
+            ) : null}
+          </ActionGroup>
+        ) : null}
+        {opportunities.isError ? (
+          <PageErrorState
+            title="Opportunities unavailable"
+            description={opportunities.error.message}
+            onRetry={() => void opportunities.refetch()}
           />
-        </button>
-      ) : null}
-
-      {filterOptions && onFilterChange ? (
-        <>
-          <button
-            ref={buttonRef}
-            type="button"
-            className="p-0.5 rounded hover:bg-surface-container-low transition-colors"
-            onClick={() => setShowFilter(!showFilter)}
-            title={`Filter ${label}`}
-          >
-            <MaterialIcon
-              name="filter_list"
-              className={`text-[18px] ${hasFilter ? "text-primary" : "text-on-surface-variant opacity-0 group-hover:opacity-100"}`}
-            />
-          </button>
-          {showFilter &&
-            createPortal(
-              <div
-                ref={dropdownRef}
-                className="fixed z-[100] bg-white rounded-xl shadow-2xl border border-outline-variant/30 min-w-[160px] py-2 max-h-[320px] overflow-y-auto"
-                style={{
-                  top: `${dropdownPosition.top}px`,
-                  left: `${dropdownPosition.left}px`,
+        ) : null}
+        {data.length ? (
+          <DataTable
+            variant="records"
+            data={data}
+            columns={columns}
+            getRowProps={(opportunity) => ({ title: `Open ${opportunity.company.name} / ${opportunity.roleTitle}` })}
+            onRowClick={(opportunity) => navigate(`/opportunities/${opportunity.slug}`)}
+            enableColumnResizing={false}
+            mobileLabels={{ status: "Status", pipeline: "Pipeline", interaction: "Next interaction" }}
+          />
+        ) : !opportunities.isLoading && !opportunities.isError ? (
+          <StatusPanel
+            title={opportunities.data?.length ? "No matching opportunities" : "No opportunities yet"}
+            action={
+              opportunities.data?.length ? (
+                <Button variant="secondary" onClick={clearFilters}>
+                  Clear filters
+                </Button>
+              ) : (
+                createAction
+              )
+            }
+          />
+        ) : null}
+      </Stack>
+      <Modal
+        isOpen={Boolean(details)}
+        onClose={dismissDetails}
+        fallbackFocus={() => searchFocus.current}
+        title={confirmDelete ? "Delete opportunity?" : "Opportunity details"}
+        size="sm"
+        footer={
+          details ? (
+            <ActionGroup>
+              <Button variant="secondary" onClick={confirmDelete ? () => setConfirmDelete(false) : dismissDetails}>
+                {confirmDelete ? "Cancel" : "Close"}
+              </Button>
+              <Button
+                variant="danger"
+                loading={deleteOpportunity.isPending}
+                onClick={() => {
+                  if (confirmDelete) deleteOpportunity.mutate(details.slug);
+                  else setConfirmDelete(true);
                 }}
               >
-                <div className="px-3 py-1 mb-1">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant/60">
-                    {label}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  className="w-full px-3 py-1.5 text-left text-[13px] hover:bg-primary/5 transition-colors flex items-center justify-between group"
-                  onClick={() => {
-                    onFilterChange("");
-                    setShowFilter(false);
-                  }}
-                >
-                  <span className={!filterValue ? "font-medium text-primary" : ""}>All</span>
-                  {!filterValue && <MaterialIcon name="check" className="text-[16px] text-primary" />}
-                </button>
-                {filterOptions.map((option) => (
-                  <button
-                    type="button"
-                    key={option.value}
-                    className="w-full px-3 py-1.5 text-left text-[13px] hover:bg-primary/5 transition-colors flex items-center justify-between group"
-                    onClick={() => {
-                      onFilterChange(option.value);
-                      setShowFilter(false);
-                    }}
-                  >
-                    <span className={filterValue === option.value ? "font-medium text-primary" : ""}>
-                      {option.label}
-                    </span>
-                    {filterValue === option.value && <MaterialIcon name="check" className="text-[16px] text-primary" />}
-                  </button>
-                ))}
-              </div>,
-              document.body
-            )}
-        </>
-      ) : null}
-
-      {hasFilter && !showFilter ? <div className="h-1.5 w-1.5 rounded-full bg-primary"></div> : null}
-    </div>
-  );
-}
-
-function FilterChip({
-  label,
-  value,
-  onChange,
-  options,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  options: Array<{ value: string; label: string }>;
-}) {
-  const displayValue = value ? options.find((opt) => opt.value === value)?.label : "All";
-
-  return (
-    <div className="relative min-w-[140px] flex-1 md:min-w-0">
-      <span className="sr-only">{label}</span>
-      <select
-        aria-label={label}
-        title={`${label}: ${displayValue}`}
-        className="appearance-none w-full rounded-full border border-[#d4dbe3] bg-[#e8f0f8] px-3.5 py-1.5 pr-9 text-[13px] font-medium text-[#20303d] shadow-sm outline-none transition-colors focus:border-primary/30 focus:ring-2 focus:ring-primary/10 hover:bg-[#dce8f4]"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
+                {deleteOpportunity.isError ? "Retry deletion" : "Delete opportunity"}
+              </Button>
+            </ActionGroup>
+          ) : undefined
+        }
       >
-        <option value="">All</option>
-        {options.map((item) => (
-          <option key={item.value} value={item.value}>
-            {item.label}
-          </option>
-        ))}
-      </select>
-      <MaterialIcon
-        name="keyboard_arrow_down"
-        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant"
+        {details ? (
+          <Stack>
+            <TableIdentity
+              initials={initials(details.company.name)}
+              label={<bdi>{details.company.name}</bdi>}
+              detail={<bdi>{details.roleTitle}</bdi>}
+            />
+            {confirmDelete ? (
+              <p>
+                {deleteOpportunity.isError
+                  ? deleteOpportunity.error.message
+                  : "This permanently removes the opportunity from your pipeline."}
+              </p>
+            ) : (
+              <DetailList
+                items={[
+                  { label: "Source", value: details.source ? <SourceBadge source={details.source} /> : null },
+                  { label: "Referrer / connection", value: details.referrerOrConnection },
+                  { label: "Next step", value: details.nextStep },
+                  { label: "Updated", value: <bdi>{formatDate(details.updatedAt)}</bdi> },
+                  {
+                    label: "Job link",
+                    value: details.jobUrl ? <IconLink href={details.jobUrl}>Open job link</IconLink> : null,
+                  },
+                ]}
+              />
+            )}
+          </Stack>
+        ) : null}
+      </Modal>
+      <InteractionsDrawer
+        selectedInteraction={selectedInteraction}
+        selectedOpportunity={selectedOpportunity}
+        onClose={() => setSelectedInteractionSlug(null)}
+        onSelectInteraction={setSelectedInteractionSlug}
       />
-    </div>
+    </>
   );
 }

@@ -22,3 +22,47 @@
   --shadow-sm: 0 1px 2px rgb(16 32 43 / 0.04);
   --shadow-md: 0 8px 28px rgb(16 32 43 / 0.08);
 }
+
+:root {
+  color-scheme: light;
+  --color-action-wash: 222 237 225;
+  --color-interview-banner: 233 242 233;
+  --color-info-background: 226 237 248;
+  --color-info-text: 50 87 118;
+  --color-warning-background: 247 236 214;
+  --color-warning-text: 120 87 30;
+  --color-violet-background: 237 231 244;
+  --color-violet-text: 99 71 119;
+  --color-danger-background: 250 230 226;
+  --color-danger-text: 145 48 43;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-background-app: 17 25 24;
+  --color-background-surface: 24 35 33;
+  --color-background-muted: 35 52 44;
+  --color-background-elevated: 28 40 37;
+  --color-text-primary: 242 244 237;
+  --color-text-secondary: 184 199 191;
+  --color-text-tertiary: 163 181 172;
+  --color-border-default: 72 91 81;
+  --color-border-strong: 105 127 115;
+  --color-action-primary: 145 221 181;
+  --color-action-primary-foreground: 16 43 32;
+  --color-action-secondary: 153 207 180;
+  --color-status-success: 145 221 181;
+  --color-status-warning: 242 208 145;
+  --color-status-danger: 255 174 165;
+  --color-status-info: 184 217 251;
+  --color-action-wash: 35 61 49;
+  --color-interview-banner: 32 53 44;
+  --color-info-background: 41 62 82;
+  --color-info-text: 184 217 251;
+  --color-warning-background: 74 58 32;
+  --color-warning-text: 242 208 145;
+  --color-violet-background: 62 52 75;
+  --color-violet-text: 226 199 246;
+  --color-danger-background: 74 40 39;
+  --color-danger-text: 255 174 165;
+}

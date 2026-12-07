@@ -1,11 +1,22 @@
 import { useState } from "react";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
 
-import { MaterialIcon } from "@interviews-tracker/design-system";
+import { useOverlaySnapshot } from "@interviews-tracker/design-system";
+import {
+  ActionGroup,
+  Badge,
+  Button,
+  DisclosurePanel,
+  InlineLoadingState,
+  Stack,
+  SupportingText,
+  TableIdentity,
+  WorkspacePanel,
+} from "@interviews-tracker/design-system";
 
 import { api } from "../../lib/api";
+import { initials } from "../../lib/format";
 import { detectCompanyMismatch } from "../../lib/person-utils";
 import type { Person } from "../../lib/types";
 import { PersonResearchFlow } from "../person-research/person-research-flow";
@@ -22,7 +33,6 @@ type ContactsListProps = {
 
 export function ContactsList({ opportunitySlug, companyName }: ContactsListProps) {
   const queryClient = useQueryClient();
-  const [isExpanded, setIsExpanded] = useState(false);
   const [selectedPersonSlug, setSelectedPersonSlug] = useState<string | null>(null);
   const [researchPerson, setResearchPerson] = useState<{
     name: string;
@@ -101,140 +111,106 @@ export function ContactsList({ opportunitySlug, companyName }: ContactsListProps
   // Derive selectedPerson from the latest contacts data
   const selectedPerson = selectedPersonSlug ? typedContacts.find((c) => c.slug === selectedPersonSlug) || null : null;
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-8">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-      </div>
-    );
-  }
+  const retainedSelectedPerson = useOverlaySnapshot(Boolean(selectedPerson), selectedPerson);
+  const retainedResearchPerson = useOverlaySnapshot(Boolean(researchPerson), researchPerson);
+  const retainedFixMismatchPerson = useOverlaySnapshot(Boolean(fixMismatchPerson), fixMismatchPerson);
+  const retainedManualUpdatePerson = useOverlaySnapshot(Boolean(manualUpdatePerson), manualUpdatePerson);
+  const retainedReviewTimeline = useOverlaySnapshot(Boolean(reviewTimeline), reviewTimeline);
+
+  if (isLoading) return <InlineLoadingState label="Loading contacts" />;
 
   return (
-    <div className="space-y-3">
-      <button
-        type="button"
-        onClick={() => setIsExpanded(!isExpanded)}
-        className="flex w-full items-center justify-between rounded-lg p-2 transition-colors hover:bg-surface-container"
-      >
-        <h3 className="font-title-md text-title-md font-bold uppercase tracking-wide text-on-surface">Contacts</h3>
-        <div className="flex items-center gap-2">
-          {typedContacts.length > 0 && (
-            <span className="text-body-sm text-on-surface-variant">{typedContacts.length}</span>
-          )}
-          <ChevronDown
-            className={`h-5 w-5 text-on-surface-variant transition-transform ${isExpanded ? "rotate-180" : ""}`}
-          />
-        </div>
-      </button>
-
-      {isExpanded &&
-        (typedContacts.length === 0 ? (
-          <p className="text-body-sm text-on-surface-variant">No contacts yet</p>
-        ) : (
-          <div className="space-y-2">
-            {typedContacts.map((contact) => (
-              <div
-                key={contact.slug}
-                className="group flex w-full items-start gap-3 rounded-lg border border-outline-variant bg-surface p-3 transition-colors hover:bg-surface-container"
-              >
-                <button
-                  type="button"
-                  onClick={() =>
-                    detectCompanyMismatch(contact, companyName)
-                      ? setFixMismatchPerson(contact)
-                      : setSelectedPersonSlug(contact.slug)
+    <>
+      <DisclosurePanel title={typedContacts.length ? `Contacts (${typedContacts.length})` : "Contacts"} icon="group">
+        {typedContacts.length ? (
+          <Stack spacing="compact">
+            {typedContacts.map((contact) => {
+              const mismatch = detectCompanyMismatch(contact, companyName);
+              return (
+                <WorkspacePanel
+                  key={contact.slug}
+                  actions={
+                    <Button
+                      variant="danger"
+                      size="icon"
+                      leadingIcon="delete"
+                      aria-label={`Delete contact ${contact.name}`}
+                      title="Delete contact"
+                      onClick={() => {
+                        if (window.confirm(`Delete ${contact.name}?`)) deletePerson.mutate(contact.slug);
+                      }}
+                    />
                   }
-                  className="flex min-w-0 flex-1 items-start gap-3 text-left"
                 >
-                  <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-primary/10">
-                    <MaterialIcon name="person" className="text-[20px] text-primary" />
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-title-sm text-title-sm font-bold text-on-surface">
-                          {contact.name}
-                          {contact.email ? ` (${contact.email})` : ""}
-                        </p>
-                        {contact.title && (
-                          <p className="truncate text-body-sm text-on-surface-variant">{contact.title}</p>
-                        )}
-                      </div>
-                      <MaterialIcon
-                        name="open_in_new"
-                        className="flex-shrink-0 text-[18px] text-on-surface-variant opacity-0 transition-opacity group-hover:opacity-100"
+                  <Stack spacing="compact">
+                    <Button
+                      variant="record"
+                      size="content"
+                      onClick={() => {
+                        if (mismatch) setFixMismatchPerson(contact);
+                        else setSelectedPersonSlug(contact.slug);
+                      }}
+                    >
+                      <TableIdentity
+                        as="span"
+                        initials={initials(contact.name)}
+                        label={<bdi>{contact.name}</bdi>}
+                        detail={
+                          <>
+                            {contact.title ? <bdi>{contact.title}</bdi> : null}
+                            {contact.title && contact.email ? " · " : null}
+                            {contact.email ? <bdi>{contact.email}</bdi> : null}
+                          </>
+                        }
                       />
-                    </div>
+                    </Button>
+                    <ActionGroup>
+                      {contact.research ? <Badge tone="green">Researched</Badge> : null}
+                      {mismatch ? <Badge tone="warning">Company mismatch</Badge> : null}
+                    </ActionGroup>
+                  </Stack>
+                </WorkspacePanel>
+              );
+            })}
+          </Stack>
+        ) : (
+          <SupportingText>No contacts yet</SupportingText>
+        )}
+      </DisclosurePanel>
 
-                    <div className="mt-1 flex items-center gap-2">
-                      {contact.research && (
-                        <div className="flex items-center gap-1.5">
-                          <MaterialIcon name="check_circle" className="text-[16px] text-tertiary" />
-                          <span className="text-body-xs text-tertiary">Researched</span>
-                        </div>
-                      )}
-                      {detectCompanyMismatch(contact, companyName) && (
-                        <div className="flex items-center gap-1.5">
-                          <MaterialIcon name="warning" className="text-[14px] text-warning" />
-                          <span className="text-body-xs font-medium text-warning">Company mismatch</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (window.confirm(`Delete ${contact.name}?`)) {
-                      deletePerson.mutate(contact.slug);
-                    }
-                  }}
-                  className="flex-shrink-0 rounded-lg p-2 text-error opacity-0 transition-opacity hover:bg-error/10 group-hover:opacity-100"
-                  title="Delete contact"
-                >
-                  <MaterialIcon name="delete" className="text-[20px]" />
-                </button>
-              </div>
-            ))}
-          </div>
-        ))}
-
-      {selectedPerson && (
+      {retainedSelectedPerson && (
         <PersonInfoModal
-          person={selectedPerson}
-          isOpen={!!selectedPerson}
+          person={retainedSelectedPerson}
+          isOpen={Boolean(selectedPerson)}
           onClose={() => setSelectedPersonSlug(null)}
           onRefreshResearch={() => {
             setResearchPerson({
-              name: selectedPerson.name,
-              title: selectedPerson.title || undefined,
+              name: retainedSelectedPerson.name,
+              title: retainedSelectedPerson.title || undefined,
               company: companyName,
-              linkedinUrl: selectedPerson.linkedinUrl || undefined,
-              email: selectedPerson.email || undefined,
+              linkedinUrl: retainedSelectedPerson.linkedinUrl || undefined,
+              email: retainedSelectedPerson.email || undefined,
             });
-            setResearchPersonSlug(selectedPerson.slug);
+            setResearchPersonSlug(retainedSelectedPerson.slug);
             setSelectedPersonSlug(null);
           }}
           onMarkAsWrong={() => {
-            setFixMismatchPerson(selectedPerson);
+            setFixMismatchPerson(retainedSelectedPerson);
             setSelectedPersonSlug(null);
           }}
           onDelete={() => {
-            if (window.confirm(`Delete ${selectedPerson.name}? This will remove all their research data.`)) {
-              deletePerson.mutate(selectedPerson.slug);
+            if (window.confirm(`Delete ${retainedSelectedPerson.name}? This will remove all their research data.`)) {
+              deletePerson.mutate(retainedSelectedPerson.slug);
               setSelectedPersonSlug(null);
             }
           }}
         />
       )}
 
-      {researchPerson && (
+      {retainedResearchPerson && (
         <PersonResearchFlow
-          person={researchPerson}
-          isOpen={!!researchPerson}
+          person={retainedResearchPerson}
+          isOpen={Boolean(researchPerson)}
           onClose={() => {
             setResearchPerson(null);
             setResearchPersonSlug(undefined);
@@ -249,41 +225,41 @@ export function ContactsList({ opportunitySlug, companyName }: ContactsListProps
         />
       )}
 
-      {fixMismatchPerson && (
+      {retainedFixMismatchPerson && (
         <FixCompanyMismatchModal
-          isOpen={!!fixMismatchPerson}
+          isOpen={Boolean(fixMismatchPerson)}
           onClose={() => setFixMismatchPerson(null)}
-          person={fixMismatchPerson}
+          person={retainedFixMismatchPerson}
           opportunityCompanyName={companyName}
           onAutoRefresh={() => {
             // Trigger auto-refresh by re-running person research WITH existing person slug
-            console.log("[AUTO REFRESH] Setting personSlug:", fixMismatchPerson.slug);
-            setResearchPersonSlug(fixMismatchPerson.slug); // Set slug separately for clarity
+            console.log("[AUTO REFRESH] Setting personSlug:", retainedFixMismatchPerson.slug);
+            setResearchPersonSlug(retainedFixMismatchPerson.slug); // Set slug separately for clarity
             setResearchPerson({
-              name: fixMismatchPerson.name,
-              title: fixMismatchPerson.title || undefined,
+              name: retainedFixMismatchPerson.name,
+              title: retainedFixMismatchPerson.title || undefined,
               company: companyName,
-              linkedinUrl: fixMismatchPerson.linkedinUrl || undefined,
-              email: fixMismatchPerson.email || undefined,
+              linkedinUrl: retainedFixMismatchPerson.linkedinUrl || undefined,
+              email: retainedFixMismatchPerson.email || undefined,
             });
             setFixMismatchPerson(null);
           }}
           onManualUpdate={() => {
-            setManualUpdatePerson(fixMismatchPerson);
+            setManualUpdatePerson(retainedFixMismatchPerson);
             setFixMismatchPerson(null);
           }}
         />
       )}
 
-      {manualUpdatePerson && (
+      {retainedManualUpdatePerson && (
         <ManualJobUpdateModal
-          isOpen={!!manualUpdatePerson}
+          isOpen={Boolean(manualUpdatePerson)}
           onClose={() => setManualUpdatePerson(null)}
-          person={manualUpdatePerson}
+          person={retainedManualUpdatePerson}
           opportunityCompanyName={companyName}
           onSubmit={(jobDescription) => {
             parseJob.mutate({
-              personSlug: manualUpdatePerson.slug,
+              personSlug: retainedManualUpdatePerson.slug,
               jobDescriptionText: jobDescription,
             });
           }}
@@ -291,22 +267,22 @@ export function ContactsList({ opportunitySlug, companyName }: ContactsListProps
         />
       )}
 
-      {reviewTimeline && (
+      {retainedReviewTimeline && (
         <ReviewJobTimelineModal
-          isOpen={!!reviewTimeline}
+          isOpen={Boolean(reviewTimeline)}
           onClose={() => setReviewTimeline(null)}
-          personName={reviewTimeline.person.name}
-          currentTimeline={reviewTimeline.currentTimeline}
-          updatedTimeline={reviewTimeline.updatedTimeline}
+          personName={retainedReviewTimeline.person.name}
+          currentTimeline={retainedReviewTimeline.currentTimeline}
+          updatedTimeline={retainedReviewTimeline.updatedTimeline}
           onApply={() => {
             applyJobUpdate.mutate({
-              personSlug: reviewTimeline.person.slug,
-              updatedTimeline: reviewTimeline.updatedTimeline,
+              personSlug: retainedReviewTimeline.person.slug,
+              updatedTimeline: retainedReviewTimeline.updatedTimeline,
             });
           }}
           isApplying={applyJobUpdate.isPending}
         />
       )}
-    </div>
+    </>
   );
 }

@@ -1,3 +1,5 @@
+import { Badge, Inline, Stack, Surface, Text } from "@interviews-tracker/design-system";
+
 import type { Interaction } from "../../lib/types";
 import { Timeline } from "../timeline";
 
@@ -21,18 +23,22 @@ export function InteractionTimelinePanel({
   referenceDate = new Date(),
 }: InteractionTimelinePanelProps) {
   return (
-    <section className="rounded-2xl border border-outline-variant bg-white p-5">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-label-md text-label-md uppercase text-on-surface-variant">Opportunity timeline</p>
-          <h4 className="truncate font-title-md text-title-md font-bold">{companyName}</h4>
-        </div>
-        <span className="rounded-full bg-surface-container-low px-3 py-1 font-label-md text-label-md text-on-surface-variant">
+    <Surface as="section" padding="roomy">
+      <Inline justify="between" spacing="normal">
+        <Stack spacing="tight">
+          <Text size="label" tone="muted">
+            Opportunity timeline
+          </Text>
+          <Text as="h4" size="title" weight="strong" lines={1}>
+            {companyName}
+          </Text>
+        </Stack>
+        <Badge>
           {interactions.length} {interactions.length === 1 ? "interaction" : "interactions"}
-        </span>
-      </div>
+        </Badge>
+      </Inline>
 
-      <div className="mt-4">
+      <Stack before="comfortable" spacing="tight">
         <Timeline
           title={companyName}
           interactions={interactions}
@@ -43,7 +49,7 @@ export function InteractionTimelinePanel({
           isDeletingInteraction={isDeletingInteraction}
           referenceDate={referenceDate}
         />
-      </div>
-    </section>
+      </Stack>
+    </Surface>
   );
 }

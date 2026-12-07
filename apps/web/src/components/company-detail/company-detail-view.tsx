@@ -1,10 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 import { useQueryClient } from "@tanstack/react-query";
-import type { FormEvent } from "react";
 
-import { Button, InlineLoadingState, MaterialIcon } from "@interviews-tracker/design-system";
+import {
+  ActionGroup,
+  AlertMessage,
+  Button,
+  EditableText,
+  InlineLoadingState,
+  Modal,
+  PageIntro,
+  Stack,
+  WorkspaceColumns,
+  WorkspacePanel,
+} from "@interviews-tracker/design-system";
 
 import { getOpportunityProcessBadgeMeta, promoteOverdueInteractionsForRead } from "../../lib/interaction-status";
 import type { CompanyDetail } from "../../lib/types";
@@ -22,8 +32,10 @@ type CompanyDetailViewProps = {
   company: CompanyDetail;
   isRefreshing: boolean;
   isSavingName?: boolean;
+  saveNameError?: string;
   onSaveName?: (name: string) => void;
   isDeletingCompany: boolean;
+  deleteError?: string;
   onDeleteCompany: () => void;
   onDeleteInteraction: (interactionSlug: string) => void;
   isDeletingInteraction: (interactionSlug: string) => boolean;
@@ -35,8 +47,10 @@ export function CompanyDetailView({
   company,
   isRefreshing,
   isSavingName,
+  saveNameError,
   onSaveName,
   isDeletingCompany,
+  deleteError,
   onDeleteCompany,
   onDeleteInteraction,
   isDeletingInteraction,
@@ -44,6 +58,8 @@ export function CompanyDetailView({
   referenceDate = new Date(),
 }: CompanyDetailViewProps) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const [showDelete, setShowDelete] = useState(false);
   const [showResearch, setShowResearch] = useState(false);
   const [selectedInteractionSlug, setSelectedInteractionSlug] = useState<string | null>(null);
 
@@ -155,52 +171,38 @@ export function CompanyDetailView({
 
   return (
     <>
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-3">
-            {onSaveName ? (
-              <EditableTitleField
-                ariaLabel="Company name"
-                className="truncate font-title-lg text-title-lg font-bold text-on-background"
-                value={company.name}
-                isSaving={isSavingName || false}
-                onSave={onSaveName}
-              />
-            ) : (
-              <h1 className="truncate font-title-lg text-title-lg font-bold text-on-background">{company.name}</h1>
-            )}
-            {companyBadge ? <Badge tone={companyBadge.tone}>{companyBadge.label}</Badge> : null}
-          </div>
-          <p className="mt-1 text-body-md text-on-surface-variant">
-            {company.opportunities.length} role
-            {company.opportunities.length === 1 ? "" : "s"} · {allInteractions.length} interaction
-            {allInteractions.length === 1 ? "" : "s"}
-          </p>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-3">
-          {isRefreshing ? <InlineLoadingState label="Refreshing" /> : null}
-          <Button
-            className="btn btn-secondary text-error hover:bg-error-container"
-            loading={isDeletingCompany}
-            loadingLabel="Deleting..."
-            leadingIcon="delete"
-            onClick={() => {
-              if (window.confirm(`Delete ${company.name} and all its opportunities/interactions?`)) {
-                onDeleteCompany();
-              }
-            }}
-          >
-            Delete Company
-          </Button>
-          <Link className="btn btn-secondary" to="/companies">
-            <MaterialIcon name="arrow_back" />
-            Companies
-          </Link>
-        </div>
-      </div>
-
-      <div className="mt-6">
+      <PageIntro
+        title={
+          onSaveName ? (
+            <EditableText label="Company name" value={company.name} saving={isSavingName} onSave={onSaveName} />
+          ) : (
+            <bdi>{company.name}</bdi>
+          )
+        }
+        description={`${company.opportunities.length} ${company.opportunities.length === 1 ? "role" : "roles"} · ${allInteractions.length} ${allInteractions.length === 1 ? "interaction" : "interactions"}`}
+        actions={
+          <>
+            {isRefreshing ? <InlineLoadingState label="Refreshing" /> : null}
+            <Button leadingIcon="arrow_back" variant="secondary" onClick={() => navigate("/companies")}>
+              Companies
+            </Button>
+            <Button leadingIcon="delete" variant="danger" onClick={() => setShowDelete(true)}>
+              Delete company
+            </Button>
+          </>
+        }
+      />
+      <Stack>
+        {saveNameError ? (
+          <AlertMessage tone="error" title="Company name could not be saved">
+            {saveNameError}
+          </AlertMessage>
+        ) : null}
+        {companyBadge ? (
+          <ActionGroup>
+            <Badge tone={companyBadge.tone}>{companyBadge.label}</Badge>
+          </ActionGroup>
+        ) : null}
         <CompanyFactsStrip
           facts={summaryFacts
             .filter((fact) => fact.value !== "-")
@@ -211,118 +213,131 @@ export function CompanyDetailView({
             }))}
           onResearchClick={() => setShowResearch((value) => !value)}
         />
-      </div>
+        {showResearch ? (
+          <WorkspacePanel>
+            <CompanyResearchPanel
+              companySlugOrId={company.slug}
+              companyName={company.name}
+              knownContext={researchContext}
+              existingCompanyData={researchExistingData}
+              onSaved={(research, newSlug) => {
+                void queryClient.invalidateQueries({
+                  queryKey: ["company", company.name],
+                });
+                void queryClient.invalidateQueries({ queryKey: ["companies"] });
+                void queryClient.invalidateQueries({
+                  queryKey: ["opportunities"],
+                });
+                setShowResearch(false);
+                onResearchSaved?.(research, newSlug);
+              }}
+            />
+          </WorkspacePanel>
+        ) : null}
 
-      {showResearch ? (
-        <section className="panel mt-4 p-5">
-          <CompanyResearchPanel
-            companySlugOrId={company.slug}
-            companyName={company.name}
-            knownContext={researchContext}
-            existingCompanyData={researchExistingData}
-            onSaved={(research, newSlug) => {
-              void queryClient.invalidateQueries({
-                queryKey: ["company", company.name],
-              });
-              void queryClient.invalidateQueries({ queryKey: ["companies"] });
-              void queryClient.invalidateQueries({
-                queryKey: ["opportunities"],
-              });
-              setShowResearch(false);
-              onResearchSaved?.(research, newSlug);
-            }}
-          />
-        </section>
-      ) : null}
-
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <section className="panel p-6 lg:col-span-8">
-          <div className="mb-4 flex items-end justify-between gap-4">
-            <div>
-              <h2 className="font-title-md text-title-md font-bold">Opportunity Timelines</h2>
-              <p className="mt-1 text-body-md text-on-surface-variant">
-                All roles and their interactions in one place.
-              </p>
-            </div>
-            <div className="rounded-full bg-surface-container-low px-3 py-1 font-label-md text-label-md text-on-surface-variant">
-              {opportunitiesWithInteractions.length}{" "}
-              {opportunitiesWithInteractions.length === 1 ? "opportunity" : "opportunities"}
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            {opportunitiesWithInteractions.map((item) => (
-              <OpportunityInteractionTimeline
-                key={item.slug}
-                companyName={company.name}
-                roleTitle={item.roleTitle}
-                interactions={item.interactions}
-                opportunity={item}
-                selectedInteractionSlug={selectedInteractionSlug}
-                onSelectInteraction={setSelectedInteractionSlug}
-                onDeleteInteraction={onDeleteInteraction}
-                isDeletingInteraction={isDeletingInteraction}
-                opportunityHref={`/opportunities/${item.slug}`}
-                defaultCollapsed={item.slug !== opportunitiesWithInteractions[0]?.slug}
-                referenceDate={referenceDate}
+        <WorkspaceColumns
+          balance="primary"
+          primary={
+            <WorkspacePanel title="Opportunity timelines">
+              <Stack>
+                {opportunitiesWithInteractions.map((item) => (
+                  <OpportunityInteractionTimeline
+                    key={item.slug}
+                    companyName={company.name}
+                    roleTitle={item.roleTitle}
+                    interactions={item.interactions}
+                    opportunity={item}
+                    selectedInteractionSlug={selectedInteractionSlug}
+                    onSelectInteraction={setSelectedInteractionSlug}
+                    onDeleteInteraction={onDeleteInteraction}
+                    isDeletingInteraction={isDeletingInteraction}
+                    opportunityHref={`/opportunities/${item.slug}`}
+                    defaultCollapsed={item.slug !== opportunitiesWithInteractions[0]?.slug}
+                    referenceDate={referenceDate}
+                  />
+                ))}
+              </Stack>
+            </WorkspacePanel>
+          }
+          secondary={
+            <Stack>
+              <CompanySummaryCard
+                title="Company Profile"
+                defaultRows={3}
+                rows={[
+                  {
+                    label: "English Search Name",
+                    value: company.searchName ?? "-",
+                  },
+                  { label: "Work Model", value: primary?.workModel?.label ?? "-" },
+                  {
+                    label: "LinkedIn",
+                    value: company.linkedinUrl ?? "-",
+                    href: company.linkedinUrl,
+                  },
+                  { label: "Company", value: company.description ?? "-" },
+                ]}
+                moreRows={[
+                  { label: "Domains", value: domains.join(", ") || "-" },
+                  { label: "Location", value: company.location ?? "-" },
+                  { label: "Size", value: company.employeesRange?.label ?? "-" },
+                  { label: "Stage", value: company.companyStage?.label ?? "-" },
+                  { label: "Total Raised", value: company.totalRaised ?? "-" },
+                  { label: "Latest Round", value: company.latestRound ?? "-" },
+                  { label: "Funding / Rounds", value: company.funding ?? "-" },
+                  {
+                    label: "Customers / Traction",
+                    value: company.customersTraction ?? "-",
+                  },
+                ]}
               />
-            ))}
-          </div>
-        </section>
 
-        <div className="space-y-4 lg:col-span-4">
-          <CompanySummaryCard
-            title="Company Profile"
-            defaultRows={3}
-            rows={[
-              {
-                label: "English Search Name",
-                value: company.searchName ?? "-",
-              },
-              { label: "Work Model", value: primary?.workModel?.label ?? "-" },
-              {
-                label: "LinkedIn",
-                value: company.linkedinUrl ?? "-",
-                href: company.linkedinUrl,
-              },
-              { label: "Company", value: company.description ?? "-" },
-            ]}
-            moreRows={[
-              { label: "Domains", value: domains.join(", ") || "-" },
-              { label: "Location", value: company.location ?? "-" },
-              { label: "Size", value: company.employeesRange?.label ?? "-" },
-              { label: "Stage", value: company.companyStage?.label ?? "-" },
-              { label: "Total Raised", value: company.totalRaised ?? "-" },
-              { label: "Latest Round", value: company.latestRound ?? "-" },
-              { label: "Funding / Rounds", value: company.funding ?? "-" },
-              {
-                label: "Customers / Traction",
-                value: company.customersTraction ?? "-",
-              },
-            ]}
-          />
-
-          <CompanySummaryCard
-            title="Technical / Role Context"
-            defaultRows={2}
-            rows={[
-              { label: "Tech Stack", value: company.techStack ?? "-" },
-              {
-                label: "Backend / Frontend Split",
-                value: company.backendFrontendSplit ?? "-",
-              },
-            ]}
-            moreRows={[
-              {
-                label: "Compensation Notes",
-                value: primary?.compensationNotes ?? "-",
-              },
-              { label: "Research Notes", value: primary?.notes ?? "-" },
-            ]}
-          />
-        </div>
-      </div>
-
+              <CompanySummaryCard
+                title="Technical / Role Context"
+                defaultRows={2}
+                rows={[
+                  { label: "Tech Stack", value: company.techStack ?? "-" },
+                  {
+                    label: "Backend / Frontend Split",
+                    value: company.backendFrontendSplit ?? "-",
+                  },
+                ]}
+                moreRows={[
+                  {
+                    label: "Compensation Notes",
+                    value: primary?.compensationNotes ?? "-",
+                  },
+                  { label: "Research Notes", value: primary?.notes ?? "-" },
+                ]}
+              />
+            </Stack>
+          }
+        />
+      </Stack>
+      <Modal
+        isOpen={showDelete}
+        title="Delete company?"
+        size="sm"
+        onClose={() => setShowDelete(false)}
+        footer={
+          <ActionGroup>
+            <Button variant="secondary" onClick={() => setShowDelete(false)}>
+              Cancel
+            </Button>
+            <Button variant="danger" loading={isDeletingCompany} onClick={onDeleteCompany}>
+              {deleteError ? "Retry deletion" : "Delete company"}
+            </Button>
+          </ActionGroup>
+        }
+      >
+        {deleteError ? (
+          <AlertMessage tone="error">{deleteError}</AlertMessage>
+        ) : (
+          <p>
+            Delete <bdi>{company.name}</bdi> and all its opportunities and interactions?
+          </p>
+        )}
+      </Modal>
       <InteractionsDrawer
         selectedInteraction={selectedInteraction}
         selectedOpportunity={selectedOpportunity}
@@ -330,96 +345,5 @@ export function CompanyDetailView({
         onSelectInteraction={setSelectedInteractionSlug}
       />
     </>
-  );
-}
-
-function EditableTitleField({
-  ariaLabel,
-  className,
-  value,
-  isSaving,
-  onSave,
-}: {
-  ariaLabel: string;
-  className: string;
-  value: string;
-  isSaving: boolean;
-  onSave: (value: string) => void;
-}) {
-  const [isEditing, setIsEditing] = useState(false);
-  const [draft, setDraft] = useState(value);
-
-  useEffect(() => {
-    if (!isEditing) {
-      setDraft(value);
-    }
-  }, [isEditing, value]);
-
-  const cancel = () => {
-    setDraft(value);
-    setIsEditing(false);
-  };
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    const trimmed = draft.trim();
-    if (!trimmed || trimmed === value) {
-      cancel();
-      return;
-    }
-    onSave(trimmed);
-    setIsEditing(false);
-  };
-
-  if (isEditing) {
-    return (
-      <form className="group/title-edit flex max-w-full items-center gap-1" onSubmit={submit}>
-        <input
-          aria-label={ariaLabel}
-          className={`${className} min-w-0 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20`}
-          disabled={isSaving}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              cancel();
-            }
-          }}
-        />
-        <button
-          type="submit"
-          aria-label={`Save ${ariaLabel.toLowerCase()}`}
-          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary transition-colors hover:brightness-110 disabled:opacity-50"
-          disabled={isSaving || !draft.trim()}
-        >
-          <MaterialIcon name="check" className="text-[16px]" />
-        </button>
-        <button
-          type="button"
-          aria-label={`Cancel ${ariaLabel.toLowerCase()} edit`}
-          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-outline-variant/30 text-on-surface-variant transition-colors hover:bg-outline-variant/50"
-          disabled={isSaving}
-          onClick={cancel}
-        >
-          <MaterialIcon name="close" className="text-[16px]" />
-        </button>
-      </form>
-    );
-  }
-
-  return (
-    <button
-      type="button"
-      className="group/title-edit inline-flex max-w-full items-center gap-2 rounded-lg transition-colors hover:bg-surface-container-low/50"
-      onClick={() => setIsEditing(true)}
-      aria-label={`Edit ${ariaLabel.toLowerCase()}`}
-      disabled={isSaving}
-    >
-      <span className={className}>{value}</span>
-      <MaterialIcon
-        name="edit"
-        className="shrink-0 text-[18px] text-on-surface-variant opacity-0 transition-opacity group-hover/title-edit:opacity-100 group-focus/title-edit:opacity-100"
-      />
-    </button>
   );
 }

@@ -3,9 +3,23 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import { useQuery } from "@tanstack/react-query";
 
-import { Button, MaterialIcon, PageLoadingState } from "@interviews-tracker/design-system";
+import {
+  ActionGroup,
+  Button,
+  PageIntro,
+  PageLoadingState,
+  RecordList,
+  SearchField,
+  Stack,
+  StatusPanel,
+  SupportingText,
+  TableIdentity,
+  WorkspaceColumns,
+  WorkspacePanel,
+} from "@interviews-tracker/design-system";
 
 import { api } from "../lib/api";
+import { initials } from "../lib/format";
 import {
   buildGlobalSearchResults,
   countSearchResults,
@@ -72,98 +86,78 @@ export function SearchPage() {
   if (isLoading) return <PageLoadingState title="Search" description="Searching your career workspace." />;
 
   return (
-    <div className="space-y-8">
-      <div className="max-w-2xl">
-        <div className="relative">
-          <MaterialIcon name="search" className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-          <input
-            aria-label="Search results query"
-            className="w-full rounded-xl border border-outline-variant bg-surface-container-lowest py-3 pl-12 pr-10 text-body-lg shadow-sm focus:border-primary focus:ring-2 focus:ring-primary/20"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search companies, opportunities, interactions"
-          />
-          {query ? (
-            <button
-              type="button"
-              aria-label="Clear search"
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-on-surface-variant"
-              onClick={() => setQuery("")}
-            >
-              <MaterialIcon name="close" />
-            </button>
-          ) : null}
-        </div>
-      </div>
-      <header>
-        <h2 className="font-headline-lg text-headline-lg font-bold text-on-background">
-          Search results for “{debouncedQuery.trim() || query.trim()}”
-        </h2>
-        <p className="mt-2 text-body-md text-on-surface-variant">
-          {total ? `${total} results found` : "No results found"}
-        </p>
-      </header>
-      <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
-        <aside className="space-y-1">
-          {filters.map((item) => {
-            const count = item.key === "all" ? total : results[item.key].length;
-            const active = filter === item.key;
-            return (
-              <button
-                type="button"
-                key={item.key}
-                className={`flex w-full items-center justify-between rounded-lg px-3 py-3 text-left font-label-lg text-label-lg ${active ? "border-l-4 border-primary bg-surface-container-low text-primary" : "text-on-surface-variant hover:bg-surface-container-low"}`}
-                onClick={() => setFilter(item.key)}
-              >
-                <span>{item.label}</span>
-                <span className="rounded-full bg-surface-container-high px-2 py-0.5 text-label-sm">{count}</span>
-              </button>
-            );
-          })}
-        </aside>
-        <main className="min-h-[420px] space-y-7">
-          {total ? (
-            visibleSections.map((key) =>
-              results[key].length ? (
-                <section key={key}>
-                  <h3 className="mb-3 font-title-md text-title-md font-bold">{sectionLabels[key]}</h3>
-                  <div className="space-y-3">
-                    {results[key].map((item) => (
-                      <Link
-                        key={`${item.type}-${item.id}`}
-                        to={item.href}
-                        className="flex items-center gap-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-4 shadow-sm transition hover:border-primary/40"
-                      >
-                        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-container text-primary">
-                          <MaterialIcon name={item.icon} />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate font-label-lg text-label-lg text-on-background">
-                            {item.title}
-                          </span>
-                          <span className="block truncate text-body-sm text-on-surface-variant">{item.subtitle}</span>
-                        </span>
-                        <MaterialIcon name="chevron_right" className="text-on-surface-variant" />
-                      </Link>
-                    ))}
-                  </div>
-                </section>
-              ) : null
+    <>
+      <PageIntro title="Search" description="Find companies, opportunities and interactions." />
+      <Stack>
+        <SearchField
+          aria-label="Search results query"
+          onClear={query ? () => setQuery("") : undefined}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search workspace"
+        />
+        <WorkspaceColumns
+          balance="secondary"
+          primary={
+            <ActionGroup>
+              {filters.map((item) => {
+                const count = item.key === "all" ? total : results[item.key].length;
+                return (
+                  <Button
+                    key={item.key}
+                    variant="chip"
+                    aria-pressed={filter === item.key}
+                    onClick={() => setFilter(item.key)}
+                  >
+                    {item.label} · {count}
+                  </Button>
+                );
+              })}
+            </ActionGroup>
+          }
+          secondary={
+            total ? (
+              <Stack>
+                <SupportingText>
+                  {total} {total === 1 ? "result" : "results"} for “{debouncedQuery.trim()}”
+                </SupportingText>
+                {visibleSections.map((key) =>
+                  results[key].length ? (
+                    <WorkspacePanel key={key} title={sectionLabels[key]}>
+                      <RecordList>
+                        {results[key].map((item) => (
+                          <Link key={`${item.type}-${item.id}`} to={item.href}>
+                            <TableIdentity
+                              initials={initials(item.title)}
+                              label={<bdi>{item.title}</bdi>}
+                              detail={<bdi>{item.subtitle}</bdi>}
+                            />
+                          </Link>
+                        ))}
+                      </RecordList>
+                    </WorkspacePanel>
+                  ) : null
+                )}
+                {filter !== "all" && results[filter].length === 0 ? (
+                  <StatusPanel title={`No matches in ${sectionLabels[filter]}`} />
+                ) : null}
+              </Stack>
+            ) : (
+              <StatusPanel
+                title="No results found"
+                description="Try a different company, role or interaction."
+                action={
+                  query ? (
+                    <Button variant="secondary" onClick={() => setQuery("")}>
+                      Clear search
+                    </Button>
+                  ) : undefined
+                }
+              />
             )
-          ) : (
-            <div className="flex min-h-[420px] flex-col items-center justify-center text-center">
-              <div className="mb-5 flex h-24 w-24 items-center justify-center rounded-full bg-primary-container/40 text-primary">
-                <MaterialIcon name="search" />
-              </div>
-              <h3 className="font-title-md text-title-md font-bold">No results found</h3>
-              <p className="mt-2 text-body-md text-on-surface-variant">Try searching for something else</p>
-              <Button variant="secondary" className="mt-6" onClick={() => setQuery("")}>
-                Clear search
-              </Button>
-            </div>
-          )}
-        </main>
-      </div>
-    </div>
+          }
+        />
+      </Stack>
+    </>
   );
 }

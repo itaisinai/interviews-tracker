@@ -37,9 +37,11 @@ export {
   PageLoadingState,
   ProcessStateCard,
 } from "./components/loading-state/index.js";
+export { Icon } from "./components/material-icon/icon.js";
 export { MaterialIcon } from "./components/material-icon/index.js";
 export type { ModalProps } from "./components/modal/modal.js";
 export { Modal } from "./components/modal/modal.js";
+export { useOverlaySnapshot } from "./components/overlay/overlay-motion.js";
 export type { Participant } from "./components/participant-list/index.js";
 export { ParticipantList } from "./components/participant-list/index.js";
 export type { PreparationCardProps } from "./components/preparation-card/index.js";
@@ -51,3 +53,48 @@ export { Select } from "./components/select/index.js";
 export { Spinner } from "./components/spinner/index.js";
 export type { TextareaProps } from "./components/textarea/index.js";
 export { Textarea } from "./components/textarea/index.js";
+export { DisclosurePanel } from "./components/workspace/disclosure-panel.js";
+export { EditableText } from "./components/workspace/editable-text.js";
+export { ProgressBar } from "./components/workspace/progress-bar.js";
+export { CountBadge, RecordIcon, RecordMeta, RecordText, StatusDot } from "./components/workspace/record-content.js";
+export { SearchField } from "./components/workspace/search-field.js";
+export { Surface } from "./components/workspace/surface.js";
+export { Text } from "./components/workspace/text.js";
+export { TimelineItem, TimelineRail } from "./components/workspace/timeline-layout.js";
+export {
+  AlertMessage,
+  DetailList,
+  HighlightBanner,
+  MetricGrid,
+  StatusPanel,
+  SupportingText,
+  TableIdentity,
+} from "./components/workspace/workspace-content.js";
+export { ContentList, ProcessSteps, type ProcessStepState } from "./components/workspace/workspace-content.js";
+export {
+  ActionGroup,
+  DateTimeFieldLayout,
+  FieldAction,
+  Inline,
+  ListToolbar,
+  PageIntro,
+  PanelGrid,
+  RecordList,
+  Stack,
+  WorkspaceColumns,
+  WorkspacePanel,
+} from "./components/workspace/workspace-layout.js";
+export { FlexItem, FormGrid, PanelActions, RangeFields } from "./components/workspace/workspace-layout.js";
+export {
+  AnchoredControl,
+  AnchoredPanel,
+  ChatMessage,
+  ChatMessages,
+} from "./components/workspace/workspace-overlays.js";
+export {
+  AccessPanel,
+  WorkspaceAvatar,
+  WorkspaceBrand,
+  WorkspaceShell,
+} from "./components/workspace/workspace-shell.js";
+export { EnvironmentBanner } from "./components/workspace/workspace-shell.js";

@@ -275,6 +275,9 @@ export function useGmailInteractionPanel({
       state.setSelectedEmail(null);
       state.setSelectedCandidate(null);
       state.setAnalysis(null);
+      state.setError(null);
+      state.setSaveError(null);
+      state.setFlowState("idle");
       state.setMessage("Ready to search Gmail again.");
     },
     onSaveInteraction: (draftOverride?: typeof state.draft) =>

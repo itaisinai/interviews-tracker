@@ -16,6 +16,9 @@ const config: StorybookConfig = {
     return mergeConfig(baseConfig, {
       resolve: {
         alias: {
+          "@interviews-tracker/design-system/styles/web.css": fileURLToPath(
+            new URL("../../../packages/design-system/src/styles/web.css", import.meta.url)
+          ),
           "@interviews-tracker/design-system/styles/tokens.css": fileURLToPath(
             new URL("../../../packages/design-system/src/styles/tokens.css", import.meta.url)
           ),

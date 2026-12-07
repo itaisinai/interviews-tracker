@@ -7,6 +7,11 @@ export function getDetectedJobRows(payload) {
     { label: "Job", value: payload?.title, missingText: "Missing title" },
     { label: "Company", value: payload?.companyName, missingText: "Missing company" },
     { label: "Location", value: payload?.location, missingText: "Missing location" },
+    {
+      label: "Job ID",
+      value: payload?.linkedinJobId ? `ID: ${payload.linkedinJobId}` : null,
+      missingText: "Missing job ID",
+    },
   ];
 }
 

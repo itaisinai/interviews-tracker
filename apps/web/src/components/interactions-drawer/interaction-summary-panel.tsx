@@ -3,7 +3,7 @@ import { type Dispatch, type SetStateAction, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Save } from "lucide-react";
 
-import { Button, MaterialIcon } from "@interviews-tracker/design-system";
+import { Button, FormGrid, Icon, Inline, MaterialIcon, Stack, Surface, Text } from "@interviews-tracker/design-system";
 
 import { api } from "../../lib/api";
 import type { Interaction, InteractionDraft, Person } from "../../lib/types";
@@ -126,7 +126,7 @@ export function InteractionSummaryPanel({
   };
 
   return (
-    <div className="space-y-4">
+    <Stack spacing="comfortable">
       {/* Compact Summary */}
       <InteractionSummaryCompact
         interaction={interaction}
@@ -149,32 +149,28 @@ export function InteractionSummaryPanel({
 
       {/* Edit Form */}
       {isEditing && draft ? (
-        <div className="p-6 rounded-lg border border-neutral-200 bg-neutral-50 space-y-4">
+        <Surface tone="muted" padding="roomy">
           <InteractionDraftFields draft={draft} setDraft={onDraftChange} />
-          <div className="flex gap-3">
+          <Inline alignment="start" spacing="normal">
             <Button
               loading={isSaving}
               loadingLabel="Saving..."
               onClick={onSave}
-              className="p-2 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition-colors inline-flex items-center justify-center"
+              variant="primary"
+              size="icon"
               title="Save changes"
             >
-              <Save className="h-5 w-5" />
+              <Icon glyph={Save} size={20} />
             </Button>
-            <button
-              type="button"
-              onClick={onCancelEditing}
-              className="p-2 rounded-lg border border-neutral-200 text-neutral-700 hover:bg-neutral-50 transition-colors inline-flex items-center justify-center"
-              title="Cancel"
-            >
-              <MaterialIcon name="close" className="text-[20px]" />
-            </button>
-          </div>
-        </div>
+            <Button type="button" onClick={onCancelEditing} variant="secondary" size="icon" title="Cancel">
+              <MaterialIcon name="close" size={20} />
+            </Button>
+          </Inline>
+        </Surface>
       ) : null}
 
       {/* Two-column: Participants + Attached Emails */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <FormGrid>
         <ParticipantsCard
           personNames={personNames}
           personRecords={personRecords}
@@ -187,7 +183,7 @@ export function InteractionSummaryPanel({
           opportunitySlug={opportunitySlug!}
           onEmailsAttached={onToggleEditing}
         />
-      </div>
+      </FormGrid>
 
       {/* Quick Info */}
       <QuickInfoCard interaction={interaction} />
@@ -197,18 +193,26 @@ export function InteractionSummaryPanel({
 
       {/* Outcome */}
       {!isEditing && interaction.outcome && (
-        <div className="bg-white rounded-lg border border-neutral-200 p-4">
-          <h3 className="text-sm font-semibold text-neutral-900 mb-2">Outcome</h3>
-          <p className="text-sm text-neutral-700 whitespace-pre-wrap">{interaction.outcome}</p>
-        </div>
+        <Surface>
+          <Text as="h3" size="detail" weight="strong" after="compact">
+            Outcome
+          </Text>
+          <Text size="detail" preserveWhitespace>
+            {interaction.outcome}
+          </Text>
+        </Surface>
       )}
 
       {/* Follow-up */}
       {!isEditing && interaction.followUp && (
-        <div className="bg-white rounded-lg border border-neutral-200 p-4">
-          <h3 className="text-sm font-semibold text-neutral-900 mb-2">Follow-up</h3>
-          <p className="text-sm text-neutral-700 whitespace-pre-wrap">{interaction.followUp}</p>
-        </div>
+        <Surface>
+          <Text as="h3" size="detail" weight="strong" after="compact">
+            Follow-up
+          </Text>
+          <Text size="detail" preserveWhitespace>
+            {interaction.followUp}
+          </Text>
+        </Surface>
       )}
 
       {/* Add Feedback Modal */}
@@ -220,6 +224,6 @@ export function InteractionSummaryPanel({
 
       {/* Gmail Email States */}
       {opportunitySlug && <GmailEmailStatesSection opportunitySlug={opportunitySlug} />}
-    </div>
+    </Stack>
   );
 }

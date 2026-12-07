@@ -2,11 +2,13 @@ import { type ReactNode, useEffect, useState } from "react";
 
 import { Auth0Provider, useAuth0 } from "@auth0/auth0-react";
 
-import { Button, MaterialIcon } from "@interviews-tracker/design-system";
+import { AccessPanel, Button, DetailList, MaterialIcon, WorkspaceBrand } from "@interviews-tracker/design-system";
 
 import { setAccessTokenGetter } from "../../lib/api";
 
 import { DevModeAuthBypass } from "./dev-mode-bypass";
+
+const brand = <WorkspaceBrand name="Interview Tracker" />;
 
 const devModeBypassAuth = import.meta.env.VITE_DEV_MODE_BYPASS_AUTH === "true";
 const devModeUserEmail = (import.meta.env.VITE_DEV_MODE_USER_EMAIL as string | undefined)?.trim() || "dev@local.test";
@@ -15,21 +17,6 @@ const auth0Domain = import.meta.env.VITE_AUTH0_DOMAIN as string | undefined;
 const auth0ClientId = import.meta.env.VITE_AUTH0_CLIENT_ID as string | undefined;
 const auth0Audience = import.meta.env.VITE_AUTH0_AUDIENCE as string | undefined;
 const allowedEmail = (import.meta.env.VITE_ALLOWED_EMAIL as string | undefined)?.trim().toLowerCase();
-
-function AuthPanel({ title, description, children }: { title: string; description: string; children?: ReactNode }) {
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-6 py-12 text-on-background">
-      <section className="panel w-full max-w-md p-8">
-        <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-lg bg-primary-container text-on-primary-container">
-          <MaterialIcon name="lock" filled />
-        </div>
-        <h1 className="font-headline-md text-headline-md font-bold">{title}</h1>
-        <p className="mt-2 font-body-md text-body-md text-on-surface-variant">{description}</p>
-        {children ? <div className="mt-6">{children}</div> : null}
-      </section>
-    </main>
-  );
-}
 
 function AuthenticatedOnly({ children }: { children: ReactNode }) {
   const { error, getAccessTokenSilently, isAuthenticated, isLoading, loginWithRedirect, user } = useAuth0();
@@ -107,15 +94,14 @@ function AuthenticatedOnly({ children }: { children: ReactNode }) {
   }, [getAccessTokenSilently, hasAllowedEmail, isAuthenticated, loginWithRedirect]);
 
   if (isLoading) {
-    return <AuthPanel title="Loading" description="Checking your session." />;
+    return <AccessPanel brand={brand} title="Loading" description="Checking your session." />;
   }
 
   if (error) {
     return (
-      <AuthPanel title="Login Error" description={error.message}>
+      <AccessPanel brand={brand} title="Login Error" description={error.message}>
         <Button
           variant="primary"
-          className="w-full"
           onClick={() =>
             void loginWithRedirect({
               authorizationParams: { connection: "google-oauth2" },
@@ -125,16 +111,19 @@ function AuthenticatedOnly({ children }: { children: ReactNode }) {
           <MaterialIcon name="login" />
           Try Again
         </Button>
-      </AuthPanel>
+      </AccessPanel>
     );
   }
 
   if (!isAuthenticated) {
     return (
-      <AuthPanel title="Sign in" description="Use your authorized Google account to access CareerFlow.">
+      <AccessPanel
+        brand={brand}
+        title="Sign in"
+        description="Use your authorized Google account to access Interview Tracker."
+      >
         <Button
           variant="primary"
-          className="w-full"
           onClick={() =>
             void loginWithRedirect({
               authorizationParams: { connection: "google-oauth2" },
@@ -144,26 +133,27 @@ function AuthenticatedOnly({ children }: { children: ReactNode }) {
           <MaterialIcon name="login" />
           Continue with Google
         </Button>
-      </AuthPanel>
+      </AccessPanel>
     );
   }
 
   if (!hasAllowedEmail) {
     return (
-      <AuthPanel title="Access Denied" description="This Google account is not allowed to access this workspace.">
-        <p className="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 font-body-md text-body-md text-on-surface-variant">
-          {user?.email ?? "No email returned by Auth0"}
-        </p>
-      </AuthPanel>
+      <AccessPanel
+        brand={brand}
+        title="Access Denied"
+        description="This Google account is not allowed to access this workspace."
+      >
+        <DetailList items={[{ label: "Account", value: user?.email ?? "No email returned by Auth0" }]} />
+      </AccessPanel>
     );
   }
 
   if (tokenError) {
     return (
-      <AuthPanel title="Token Error" description={tokenError}>
+      <AccessPanel brand={brand} title="Token Error" description={tokenError}>
         <Button
           variant="primary"
-          className="w-full"
           onClick={() =>
             void loginWithRedirect({
               authorizationParams: {
@@ -177,12 +167,12 @@ function AuthenticatedOnly({ children }: { children: ReactNode }) {
           <MaterialIcon name="login" />
           Try Again
         </Button>
-      </AuthPanel>
+      </AccessPanel>
     );
   }
 
   if (!isTokenGetterReady) {
-    return <AuthPanel title="Loading" description="Preparing your API session." />;
+    return <AccessPanel brand={brand} title="Loading" description="Preparing your API session." />;
   }
 
   return <>{children}</>;
@@ -196,7 +186,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   if (!auth0Domain || !auth0ClientId || !auth0Audience || !allowedEmail) {
     return (
-      <AuthPanel
+      <AccessPanel
+        brand={brand}
         title="Auth0 Not Configured"
         description="Set VITE_AUTH0_DOMAIN, VITE_AUTH0_CLIENT_ID, VITE_AUTH0_AUDIENCE, and VITE_ALLOWED_EMAIL to use the app."
       />

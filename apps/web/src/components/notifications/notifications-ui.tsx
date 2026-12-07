@@ -1,7 +1,20 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-import { MaterialIcon } from "@interviews-tracker/design-system";
+import {
+  AnchoredControl,
+  AnchoredPanel,
+  Button,
+  CountBadge,
+  MaterialIcon,
+  RecordIcon,
+  RecordList,
+  RecordMeta,
+  RecordText,
+  StatusDot,
+  SupportingText,
+  WorkspacePanel,
+} from "@interviews-tracker/design-system";
 
 import type { AppNotification } from "../../lib/notifications";
 import { notificationTarget } from "../../lib/notifications";
@@ -19,13 +32,13 @@ export function formatRelativeTime(value: string, now = new Date()) {
 
 export function NotificationWarningIcon() {
   return (
-    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white">
-      <MaterialIcon name="priority_high" className="text-[18px]" />
-    </span>
+    <RecordIcon tone="warning">
+      <MaterialIcon name="priority_high" size={18} />
+    </RecordIcon>
   );
 }
 
-export function NotificationsDropdown({ onClose }: { onClose: () => void }) {
+export function NotificationsDropdown({ open = true, onClose }: { open?: boolean; onClose: () => void }) {
   const { active, markAsRead } = useNotifications();
   const navigate = useNavigate();
   const latest = active.slice(0, 4);
@@ -34,89 +47,87 @@ export function NotificationsDropdown({ onClose }: { onClose: () => void }) {
     navigate("/notifications");
   };
   return (
-    <div
-      className="absolute right-0 top-12 z-50 w-[min(92vw,500px)] overflow-hidden rounded-lg border border-outline-variant bg-background shadow-xl"
-      role="dialog"
-      aria-label="Notifications dropdown"
-    >
-      <div className="flex items-center justify-between border-b border-outline-variant px-5 py-4">
-        <h3 className="font-title-md text-title-md font-bold">Notifications</h3>
-        <button type="button" className="text-body-sm text-on-surface-variant hover:text-primary" onClick={goAll}>
-          View all
-        </button>
-      </div>
-      <div className="divide-y divide-outline-variant/70">
-        {latest.length ? (
-          latest.map((item) => (
-            <button
-              type="button"
-              key={item.key}
-              className="flex w-full gap-4 px-5 py-4 text-left transition-colors hover:bg-surface-container-low"
-              onClick={() => {
-                markAsRead(item.key);
-                onClose();
-                navigate(notificationTarget(item));
-              }}
-            >
-              <NotificationWarningIcon />
-              <span className="min-w-0 flex-1">
-                <span className="block font-label-md text-label-md font-bold text-on-background">{item.title}</span>
-                <span className="mt-1 block font-body-sm text-body-sm text-on-surface-variant">{item.message}</span>
-              </span>
-              <span className="shrink-0 font-label-sm text-label-sm text-on-surface-variant">
-                {formatRelativeTime(item.updatedAt)}
-              </span>
-            </button>
-          ))
-        ) : (
-          <p className="px-5 py-8 text-center text-body-md text-on-surface-variant">No more notifications</p>
-        )}
-      </div>
-      <button
-        type="button"
-        className="w-full border-t border-outline-variant px-5 py-4 text-left font-body-md text-body-md text-on-surface-variant hover:bg-surface-container-low hover:text-primary"
-        onClick={goAll}
+    <AnchoredPanel open={open} label="Notifications dropdown" placement="header" onEscape={onClose}>
+      <WorkspacePanel
+        title="Notifications"
+        actions={
+          <Button variant="text" onClick={goAll}>
+            View all
+          </Button>
+        }
       >
-        Go to notifications page
-      </button>
-    </div>
+        <RecordList>
+          {latest.length ? (
+            latest.map((item) => (
+              <Button
+                type="button"
+                key={item.key}
+                variant="list-row"
+                size="content"
+                onClick={() => {
+                  markAsRead(item.key);
+                  onClose();
+                  navigate(notificationTarget(item));
+                }}
+              >
+                <NotificationWarningIcon />
+                <RecordText title={item.title} description={item.message} />
+                <RecordMeta>{formatRelativeTime(item.updatedAt)}</RecordMeta>
+              </Button>
+            ))
+          ) : (
+            <SupportingText>No more notifications</SupportingText>
+          )}
+        </RecordList>
+        <Button variant="list-row" onClick={goAll}>
+          Go to notifications page
+        </Button>
+      </WorkspacePanel>
+    </AnchoredPanel>
   );
 }
 
 export function NotificationRow({ notification, onClick }: { notification: AppNotification; onClick: () => void }) {
   return (
-    <button
-      type="button"
-      className="flex w-full items-center gap-4 px-4 py-4 text-left transition-colors hover:bg-surface-container-low md:px-5"
-      onClick={onClick}
-    >
+    <Button type="button" variant="list-row" size="content" onClick={onClick}>
       <NotificationWarningIcon />
-      <span className="min-w-0 flex-1">
-        <span className="block font-label-md text-label-md font-bold text-on-background">{notification.title}</span>
-        <span className="mt-1 block font-body-sm text-body-sm text-on-surface-variant">{notification.message}</span>
-      </span>
-      <span className="hidden font-label-sm text-label-sm text-on-surface-variant sm:block">
-        {formatRelativeTime(notification.updatedAt)}
-      </span>
-      {notification.status === "unread" ? (
-        <span className="h-2.5 w-2.5 rounded-full bg-primary" aria-label="Unread" />
-      ) : (
-        <span className="h-2.5 w-2.5" />
-      )}
-      <MaterialIcon name="chevron_right" className="text-on-surface-variant" />
-    </button>
+      <RecordText title={notification.title} description={notification.message} />
+      <RecordMeta hideOnCompact>{formatRelativeTime(notification.updatedAt)}</RecordMeta>
+      <StatusDot active={notification.status === "unread"} label="Unread" />
+      <MaterialIcon name="chevron_right" tone="muted" />
+    </Button>
   );
 }
 
 export function NotificationsBell() {
   const { refetchNotifications, unreadCount } = useNotifications();
   const [open, setOpen] = useState(false);
+  const wrapper = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    function dismissOutside(event: PointerEvent) {
+      if (!wrapper.current?.contains(event.target as Node)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", dismissOutside);
+    return () => document.removeEventListener("pointerdown", dismissOutside);
+  }, [open]);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const close = () => {
+    setOpen(false);
+    trigger.current?.focus();
+  };
   return (
-    <div className="relative">
-      <button
+    <AnchoredControl ref={wrapper}>
+      <Button
+        ref={trigger}
         type="button"
         aria-label="Open notifications"
-        className={`relative rounded-full p-2 text-on-surface-variant transition-all hover:bg-surface-variant ${open ? "bg-surface-container-lowest shadow-sm" : ""}`}
+        aria-expanded={open}
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && open) close();
+        }}
+        variant="ghost"
+        size="icon"
         onClick={() =>
           setOpen((value) => {
             if (!value) refetchNotifications();
@@ -125,17 +136,10 @@ export function NotificationsBell() {
         }
       >
         <MaterialIcon name="notifications" />
-        {unreadCount > 0 ? (
-          <span
-            className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 font-label-sm text-[11px] font-bold text-on-primary"
-            aria-label={`${unreadCount} unread notifications`}
-          >
-            {unreadCount}
-          </span>
-        ) : null}
-      </button>
-      {open ? <NotificationsDropdown onClose={() => setOpen(false)} /> : null}
-    </div>
+        {unreadCount > 0 ? <CountBadge count={unreadCount} label={`${unreadCount} unread notifications`} /> : null}
+      </Button>
+      <NotificationsDropdown open={open} onClose={close} />
+    </AnchoredControl>
   );
 }
 

@@ -2,7 +2,19 @@ import { useEffect, useState } from "react";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { Button, MaterialIcon } from "@interviews-tracker/design-system";
+import {
+  AlertMessage,
+  Button,
+  FormGrid,
+  IconLink,
+  Inline,
+  MaterialIcon,
+  PanelActions,
+  ProcessStateCard,
+  Stack,
+  Surface,
+  Text,
+} from "@interviews-tracker/design-system";
 
 import { api } from "../../lib/api";
 import { formatDateTime } from "../../lib/format";
@@ -146,19 +158,13 @@ export function GmailImportFlow({ opportunitySlug, companyName, roleTitle, onSav
 
   if (step === "error") {
     return (
-      <div className="space-y-4 py-6 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
-          <MaterialIcon name="error" className="text-[24px]" />
-        </div>
-        <div>
-          <h3 className="text-lg font-semibold text-neutral-900">Gmail search failed</h3>
-          <p className="mt-2 text-sm text-neutral-600">
-            {searchError instanceof Error
-              ? searchError.message
-              : "Unable to search Gmail. Check your connection and try again."}
-          </p>
-        </div>
-        <div className="flex justify-center gap-2">
+      <Stack spacing="comfortable">
+        <AlertMessage tone="error" title="Gmail search failed">
+          {searchError instanceof Error
+            ? searchError.message
+            : "Unable to search Gmail. Check your connection and try again."}
+        </AlertMessage>
+        <Inline alignment="start" justify="center">
           <Button onClick={onBack} variant="secondary">
             <MaterialIcon name="arrow_back" />
             Back
@@ -173,20 +179,19 @@ export function GmailImportFlow({ opportunitySlug, companyName, roleTitle, onSav
             <MaterialIcon name="refresh" />
             Retry
           </Button>
-        </div>
-      </div>
+        </Inline>
+      </Stack>
     );
   }
 
   if (isSearching || step === "searching") {
     return (
-      <div className="py-12 text-center">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center">
-          <div className="h-12 w-12 animate-spin rounded-full border-4 border-neutral-200 border-t-emerald-600"></div>
-        </div>
-        <h3 className="text-lg font-semibold text-neutral-900">Searching Gmail...</h3>
-        <p className="mt-2 text-sm text-neutral-600">Looking for emails related to {companyName}</p>
-      </div>
+      <ProcessStateCard
+        title="Gmail"
+        message="Searching Gmail..."
+        description={`Looking for emails related to ${companyName}`}
+        tone="busy"
+      />
     );
   }
 
@@ -270,99 +275,98 @@ export function GmailImportFlow({ opportunitySlug, companyName, roleTitle, onSav
     const wasMultipleEmails = emailCount > 1;
 
     return (
-      <div className="space-y-6">
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-4">
-          <div className="mb-2 flex items-center gap-2 text-sm font-medium text-emerald-700">
-            <MaterialIcon name="check_circle" className="text-[18px]" />
-            Interaction extracted from {wasMultipleEmails ? `${emailCount} emails` : "email"}
-          </div>
-          <p className="text-sm text-emerald-900">
-            {wasMultipleEmails
-              ? `Combined data from ${emailCount} related emails into one interaction.`
-              : "Review the changes below and accept to create the interaction."}
-          </p>
-        </div>
+      <Stack spacing="roomy">
+        <AlertMessage
+          tone="success"
+          title={`Interaction extracted from ${wasMultipleEmails ? `${emailCount} emails` : "email"}`}
+        >
+          {wasMultipleEmails
+            ? `Combined data from ${emailCount} related emails into one interaction.`
+            : "Review the changes below and accept to create the interaction."}
+        </AlertMessage>
 
         {/* Clean form-like view for new interactions */}
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="rounded-lg border border-outline-variant bg-surface-container-low p-4">
-              <p className="mb-2 text-label-sm font-medium uppercase tracking-wider text-on-surface-variant">
+        <Stack spacing="comfortable">
+          <FormGrid collapseAt="medium">
+            <Surface tone="muted">
+              <Text size="label" tone="muted" weight="medium" after="compact">
                 {draft.type === "Email" ? "Email received" : "Date"}
-              </p>
-              <p className="text-body-md text-on-surface">{formatDateTime(draft.date)}</p>
-            </div>
+              </Text>
+              <Text>{formatDateTime(draft.date)}</Text>
+            </Surface>
 
             {draft.endDate && (
-              <div className="rounded-lg border border-outline-variant bg-surface-container-low p-4">
-                <p className="mb-2 text-label-sm font-medium uppercase tracking-wider text-on-surface-variant">
+              <Surface tone="muted">
+                <Text size="label" tone="muted" weight="medium" after="compact">
                   End Date
-                </p>
-                <p className="text-body-md text-on-surface">{formatDateTime(draft.endDate)}</p>
-              </div>
+                </Text>
+                <Text>{formatDateTime(draft.endDate)}</Text>
+              </Surface>
             )}
 
-            <div className="rounded-lg border border-outline-variant bg-surface-container-low p-4">
-              <p className="mb-2 text-label-sm font-medium uppercase tracking-wider text-on-surface-variant">Type</p>
-              <p className="text-body-md text-on-surface">{draft.type}</p>
-            </div>
+            <Surface tone="muted">
+              <Text size="label" tone="muted" weight="medium" after="compact">
+                Type
+              </Text>
+              <Text>{draft.type}</Text>
+            </Surface>
 
             {draft.stage && (
-              <div className="rounded-lg border border-outline-variant bg-surface-container-low p-4">
-                <p className="mb-2 text-label-sm font-medium uppercase tracking-wider text-on-surface-variant">Stage</p>
-                <p className="text-body-md text-on-surface">{draft.stage}</p>
-              </div>
+              <Surface tone="muted">
+                <Text size="label" tone="muted" weight="medium" after="compact">
+                  Stage
+                </Text>
+                <Text>{draft.stage}</Text>
+              </Surface>
             )}
-          </div>
+          </FormGrid>
 
           {draft.personName && (
-            <div className="rounded-lg border border-outline-variant bg-surface-container-low p-4">
-              <p className="mb-2 text-label-sm font-medium uppercase tracking-wider text-on-surface-variant">
+            <Surface tone="muted">
+              <Text size="label" tone="muted" weight="medium" after="compact">
                 Participants
-              </p>
-              <p className="text-body-md text-on-surface">{draft.personName}</p>
-            </div>
+              </Text>
+              <Text>{draft.personName}</Text>
+            </Surface>
           )}
 
           {draft.meetingLink && (
-            <div className="rounded-lg border border-outline-variant bg-surface-container-low p-4">
-              <p className="mb-2 text-label-sm font-medium uppercase tracking-wider text-on-surface-variant">
+            <Surface tone="muted">
+              <Text size="label" tone="muted" weight="medium" after="compact">
                 Meeting Link
-              </p>
-              <a
-                href={draft.meetingLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="break-all text-body-md text-primary hover:underline"
-              >
+              </Text>
+              <IconLink href={draft.meetingLink} target="_blank" rel="noopener noreferrer">
                 {draft.meetingLink}
-              </a>
-            </div>
+              </IconLink>
+            </Surface>
           )}
 
           {draft.followUp && (
-            <div className="rounded-lg border border-outline-variant bg-surface-container-low p-4">
-              <p className="mb-2 text-label-sm font-medium uppercase tracking-wider text-on-surface-variant">
+            <Surface tone="muted">
+              <Text size="label" tone="muted" weight="medium" after="compact">
                 Follow-up
-              </p>
-              <p className="break-words text-body-md text-on-surface">{draft.followUp}</p>
-            </div>
+              </Text>
+              <Text>{draft.followUp}</Text>
+            </Surface>
           )}
 
           {draft.agenda && (
-            <div className="rounded-lg border border-outline-variant bg-surface-container-low p-4">
-              <p className="mb-2 text-label-sm font-medium uppercase tracking-wider text-on-surface-variant">Agenda</p>
-              <p className="whitespace-pre-wrap text-body-md text-on-surface">{draft.agenda}</p>
-            </div>
+            <Surface tone="muted">
+              <Text size="label" tone="muted" weight="medium" after="compact">
+                Agenda
+              </Text>
+              <Text preserveWhitespace>{draft.agenda}</Text>
+            </Surface>
           )}
-        </div>
+        </Stack>
 
-        <div className="flex gap-3 border-t border-neutral-200 pt-6">
+        <PanelActions>
           <Button
             loading={createInteraction.isPending}
             loadingLabel="Saving..."
             onClick={() => createInteraction.mutate()}
-            className="btn btn-primary flex-1"
+            variant="primary"
+            layout="fill"
           >
             <MaterialIcon name="check" />
             Accept Changes
@@ -374,8 +378,8 @@ export function GmailImportFlow({ opportunitySlug, companyName, roleTitle, onSav
           >
             Back
           </Button>
-        </div>
-      </div>
+        </PanelActions>
+      </Stack>
     );
   }
 

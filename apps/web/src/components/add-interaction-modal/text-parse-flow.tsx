@@ -2,7 +2,18 @@ import { useState } from "react";
 
 import { useMutation } from "@tanstack/react-query";
 
-import { Button, MaterialIcon } from "@interviews-tracker/design-system";
+import {
+  AlertMessage,
+  Button,
+  FormField,
+  Inline,
+  MaterialIcon,
+  PanelActions,
+  Stack,
+  Surface,
+  Text,
+  Textarea,
+} from "@interviews-tracker/design-system";
 
 import { api } from "../../lib/api";
 import type { InteractionDraft } from "../../lib/types";
@@ -43,37 +54,20 @@ export function TextParseFlow({ opportunitySlug, companyName, roleTitle, onParse
   const canParse = text.trim().length >= 20;
 
   return (
-    <div className="space-y-6">
+    <Stack spacing="roomy">
       {/* Back button */}
-      <button
-        type="button"
-        onClick={onBack}
-        className="flex items-center gap-2 text-sm text-neutral-600 hover:text-neutral-900 transition-colors"
-      >
-        <MaterialIcon name="arrow_back" className="text-[18px]" />
+      <Button type="button" onClick={onBack} variant="ghost">
+        <MaterialIcon name="arrow_back" size={18} />
         Back
-      </button>
+      </Button>
 
       {/* Instructions */}
-      <div className="rounded-lg bg-blue-50 border border-blue-200 p-4">
-        <div className="flex gap-3">
-          <MaterialIcon name="info" className="text-[20px] text-blue-600 flex-shrink-0 mt-0.5" />
-          <div className="text-sm">
-            <p className="font-medium text-blue-900 mb-1">Paste a message about an interview or interaction</p>
-            <p className="text-blue-700">
-              Copy and paste an email, calendar invite, WhatsApp message, or any text containing interview details.
-              We'll extract the date, time, stage, and other information automatically.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Text input */}
-      <div>
-        <label htmlFor="interaction-text" className="block text-sm font-medium text-neutral-900 mb-2">
-          Message Text
-        </label>
-        <textarea
+      <AlertMessage title="Paste a message about an interview or interaction">
+        Copy and paste an email, calendar invite, WhatsApp message, or any text containing interview details. We'll
+        extract the date, time, stage, and other information automatically.
+      </AlertMessage>
+      <FormField label="Message Text">
+        <Textarea
           id="interaction-text"
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -87,33 +81,29 @@ The interview will be with our CTO and will last about 1 hour. We'll send you a 
 
 Looking forward to speaking with you!`}
           rows={12}
-          className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 font-mono"
+          monospace
         />
-        <p className="mt-2 text-xs text-neutral-500">
+        <Text size="caption" tone="muted" before="compact">
           {text.length} characters {canParse ? "✓" : "(minimum 20 required)"}
-        </p>
-      </div>
+        </Text>
+      </FormField>
 
       {/* Actions */}
-      <div className="flex items-center justify-between pt-4 border-t border-neutral-200">
-        <button
-          type="button"
-          onClick={onBack}
-          className="px-4 py-2 text-sm font-medium text-neutral-700 hover:text-neutral-900 transition-colors"
-        >
+      <PanelActions>
+        <Button type="button" onClick={onBack} variant="ghost">
           Cancel
-        </button>
+        </Button>
         <Button
           onClick={handleParse}
           loading={parseMutation.isPending}
           loadingLabel="Parsing..."
           disabled={!canParse}
-          className="px-4 py-2 rounded-lg bg-emerald-600 text-white font-medium text-sm hover:bg-emerald-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2"
+          variant="primary"
         >
-          <MaterialIcon name="auto_awesome" className="text-[18px]" />
+          <MaterialIcon name="auto_awesome" size={18} />
           Parse with AI
         </Button>
-      </div>
-    </div>
+      </PanelActions>
+    </Stack>
   );
 }

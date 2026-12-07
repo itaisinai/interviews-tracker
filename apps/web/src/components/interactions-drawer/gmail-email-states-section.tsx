@@ -2,7 +2,16 @@ import { useState } from "react";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { MaterialIcon } from "@interviews-tracker/design-system";
+import {
+  Button,
+  FlexItem,
+  Inline,
+  MaterialIcon,
+  RecordIcon,
+  Stack,
+  Surface,
+  Text,
+} from "@interviews-tracker/design-system";
 
 import { api } from "../../lib/api";
 
@@ -86,130 +95,129 @@ export function GmailEmailStatesSection({ opportunitySlug }: GmailEmailStatesSec
   }
 
   return (
-    <div className="mb-8">
-      <button
-        type="button"
-        onClick={() => setIsExpanded(!isExpanded)}
-        className="flex items-center justify-between w-full text-sm font-medium text-neutral-900 mb-3 hover:text-neutral-700 transition-colors"
-      >
+    <Stack after="spacious" spacing="tight">
+      <Button type="button" onClick={() => setIsExpanded(!isExpanded)} variant="navigation" size="content">
         <span>Gmail Email States</span>
-        <MaterialIcon name={isExpanded ? "expand_less" : "expand_more"} className="text-[18px] text-neutral-500" />
-      </button>
+        <MaterialIcon name={isExpanded ? "expand_less" : "expand_more"} size={18} tone="muted" />
+      </Button>
 
       {isExpanded && (
         <>
           {/* Removed/Hidden Emails */}
           {hasRemovedEmails && (
-            <div className="mb-4">
-              <button
+            <Stack after="comfortable" spacing="tight">
+              <Button
                 type="button"
                 onClick={() => setHiddenExpanded(!hiddenExpanded)}
-                className="flex items-center justify-between w-full text-xs font-medium text-neutral-600 mb-2 hover:text-neutral-800 transition-colors"
+                variant="navigation"
+                size="content"
               >
                 <span>Hidden Emails ({data.removedEmails.length})</span>
-                <MaterialIcon name={hiddenExpanded ? "expand_less" : "expand_more"} className="text-[16px]" />
-              </button>
+                <MaterialIcon name={hiddenExpanded ? "expand_less" : "expand_more"} size={16} />
+              </Button>
               {hiddenExpanded && (
-                <div className="space-y-1">
+                <Stack spacing="tight">
                   {data.removedEmails.map((email) => (
-                    <div
-                      key={email.id}
-                      className="flex items-start gap-3 p-3 rounded-lg bg-neutral-50 hover:bg-neutral-100 transition-colors group"
-                    >
-                      <MaterialIcon
-                        name="visibility_off"
-                        className="text-[16px] text-neutral-400 mt-0.5 flex-shrink-0"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm text-neutral-700 font-medium truncate">
-                          {email.subject || "No subject"}
-                        </div>
-                        <div className="text-xs text-neutral-500">
-                          {new Date(email.date).toLocaleDateString(undefined, {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          })}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRestore(email.id)}
-                        disabled={restoringId === email.id}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity px-2 py-1 rounded text-xs font-medium text-blue-600 hover:bg-blue-50 flex-shrink-0 flex items-center gap-1"
-                        title="Restore to search results"
-                      >
-                        {restoringId === email.id ? (
-                          <MaterialIcon name="progress_activity" className="text-[14px] animate-spin" />
-                        ) : (
-                          <>
-                            <MaterialIcon name="restore" className="text-[14px]" />
-                            Restore
-                          </>
-                        )}
-                      </button>
-                    </div>
+                    <Surface key={email.id} tone="muted" padding="normal">
+                      <Inline alignment="start" spacing="normal">
+                        <RecordIcon tone="muted">
+                          <MaterialIcon name="visibility_off" size={16} tone="quiet" />
+                        </RecordIcon>
+                        <FlexItem>
+                          <Text as="div" size="detail" weight="medium" lines={1}>
+                            {email.subject || "No subject"}
+                          </Text>
+                          <Text as="div" size="caption" tone="muted">
+                            {new Date(email.date).toLocaleDateString(undefined, {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                            })}
+                          </Text>
+                        </FlexItem>
+                        <Button
+                          type="button"
+                          onClick={() => handleRestore(email.id)}
+                          disabled={restoringId === email.id}
+                          variant="text"
+                          size="sm"
+                          title="Restore to search results"
+                        >
+                          {restoringId === email.id ? (
+                            <MaterialIcon name="progress_activity" size={14} spinning />
+                          ) : (
+                            <>
+                              <MaterialIcon name="restore" size={14} />
+                              Restore
+                            </>
+                          )}
+                        </Button>
+                      </Inline>
+                    </Surface>
                   ))}
-                </div>
+                </Stack>
               )}
-            </div>
+            </Stack>
           )}
 
           {/* Picked Emails */}
           {hasPickedEmails && (
             <div>
-              <button
+              <Button
                 type="button"
                 onClick={() => setPickedExpanded(!pickedExpanded)}
-                className="flex items-center justify-between w-full text-xs font-medium text-neutral-600 mb-2 hover:text-neutral-800 transition-colors"
+                variant="navigation"
+                size="content"
               >
                 <span>Picked Emails ({data.pickedEmails.length})</span>
-                <MaterialIcon name={pickedExpanded ? "expand_less" : "expand_more"} className="text-[16px]" />
-              </button>
+                <MaterialIcon name={pickedExpanded ? "expand_less" : "expand_more"} size={16} />
+              </Button>
               {pickedExpanded && (
-                <div className="space-y-1">
+                <Stack spacing="tight">
                   {data.pickedEmails.map((email) => (
-                    <div
-                      key={email.id}
-                      className="flex items-start gap-3 p-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 transition-colors group"
-                    >
-                      <MaterialIcon name="check_circle" className="text-[16px] text-emerald-600 mt-0.5 flex-shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm text-neutral-900 font-medium truncate">
-                          {email.subject || "No subject"}
-                        </div>
-                        <div className="text-xs text-neutral-600">
-                          {new Date(email.date).toLocaleDateString(undefined, {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          })}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleUnpick(email.id)}
-                        disabled={unpickingId === email.id}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity px-2 py-1 rounded text-xs font-medium text-neutral-600 hover:bg-neutral-100 flex-shrink-0 flex items-center gap-1"
-                        title="Mark as not picked"
-                      >
-                        {unpickingId === email.id ? (
-                          <MaterialIcon name="progress_activity" className="text-[14px] animate-spin" />
-                        ) : (
-                          <>
-                            <MaterialIcon name="undo" className="text-[14px]" />
-                            Unpick
-                          </>
-                        )}
-                      </button>
-                    </div>
+                    <Surface key={email.id} tone="selected" padding="normal">
+                      <Inline alignment="start" spacing="normal">
+                        <RecordIcon tone="brand">
+                          <MaterialIcon name="check_circle" size={16} tone="brand" />
+                        </RecordIcon>
+                        <FlexItem>
+                          <Text as="div" size="detail" weight="medium" lines={1}>
+                            {email.subject || "No subject"}
+                          </Text>
+                          <Text as="div" size="caption" tone="muted">
+                            {new Date(email.date).toLocaleDateString(undefined, {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                            })}
+                          </Text>
+                        </FlexItem>
+                        <Button
+                          type="button"
+                          onClick={() => handleUnpick(email.id)}
+                          disabled={unpickingId === email.id}
+                          variant="ghost"
+                          size="sm"
+                          title="Mark as not picked"
+                        >
+                          {unpickingId === email.id ? (
+                            <MaterialIcon name="progress_activity" size={14} spinning />
+                          ) : (
+                            <>
+                              <MaterialIcon name="undo" size={14} />
+                              Unpick
+                            </>
+                          )}
+                        </Button>
+                      </Inline>
+                    </Surface>
                   ))}
-                </div>
+                </Stack>
               )}
             </div>
           )}
         </>
       )}
-    </div>
+    </Stack>
   );
 }

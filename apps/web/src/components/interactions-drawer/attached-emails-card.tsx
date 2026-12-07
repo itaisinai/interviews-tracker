@@ -2,7 +2,16 @@ import { useState } from "react";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { Button, MaterialIcon } from "@interviews-tracker/design-system";
+import {
+  Badge,
+  Button,
+  Inline,
+  InlineLoadingState,
+  Stack,
+  Surface,
+  Text,
+  WorkspacePanel,
+} from "@interviews-tracker/design-system";
 
 import { api } from "../../lib/api";
 import type { GmailSearchCandidate } from "../../lib/types";
@@ -85,25 +94,23 @@ export function AttachedEmailsCard({ interactionSlug, opportunitySlug, onEmailsA
 
   if (isLoading) {
     return (
-      <div className="bg-white rounded-lg border border-neutral-200 p-4">
-        <div className="flex items-center justify-center py-4 text-neutral-400 text-sm">Loading...</div>
-      </div>
+      <Surface>
+        <InlineLoadingState />
+      </Surface>
     );
   }
 
+  const visibleEmails = isExpanded ? enrichedEmails : enrichedEmails.slice(0, 2);
+
   return (
     <>
-      <div className="bg-white rounded-lg border border-neutral-200 p-4">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <MaterialIcon name="mail" className="text-[18px] text-neutral-600" />
-            <h3 className="text-sm font-semibold text-neutral-900">Attached</h3>
-          </div>
-          <div className="flex items-center gap-2">
-            {emails.length > 0 && (
+      <WorkspacePanel
+        title="Attached"
+        actions={
+          <Inline wrap>
+            {emails.length > 0 ? (
               <Button
                 onClick={handleReparse}
-                disabled={isReparsing}
                 variant="outlined"
                 size="sm"
                 leadingIcon="refresh"
@@ -112,167 +119,81 @@ export function AttachedEmailsCard({ interactionSlug, opportunitySlug, onEmailsA
               >
                 Re-parse
               </Button>
-            )}
+            ) : null}
             <Button onClick={() => setShowAttachModal(true)} variant="outlined" size="sm" leadingIcon="add">
               Attach
             </Button>
-          </div>
-        </div>
-
+          </Inline>
+        }
+      >
         {emails.length === 0 ? (
-          <div className="text-center py-4">
-            <p className="text-sm text-neutral-500 mb-2">No emails attached</p>
-            <button
-              type="button"
-              onClick={() => setShowAttachModal(true)}
-              className="text-xs text-blue-600 hover:text-blue-700 font-medium"
-            >
+          <Stack spacing="compact">
+            <Text size="detail" tone="muted">
+              No emails attached
+            </Text>
+            <Button onClick={() => setShowAttachModal(true)} variant="text" size="sm">
               Attach an email
-            </button>
-          </div>
+            </Button>
+          </Stack>
         ) : (
-          <>
-            <div className="space-y-2">
-              {enrichedEmails.slice(0, 2).map((email) => {
-                const gmailData = email.gmailData;
-                const isRelevant = gmailData?.relevance?.isRelevant;
-
-                return (
-                  <div
-                    key={email.id}
-                    className="flex items-start gap-3 p-3 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 transition-colors"
-                  >
-                    {/* Email info */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-2 mb-1">
-                        <div className="font-medium text-sm text-neutral-900 truncate">
-                          {email.subject || "No subject"}
-                        </div>
-                        {isRelevant && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-medium flex-shrink-0">
-                            <MaterialIcon name="check_circle" className="text-[12px]" />
-                            Relevant
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-xs text-neutral-500 mb-1">From: {email.from || "Unknown sender"}</div>
-                      <div className="text-xs text-neutral-400">
-                        {email.receivedDate
-                          ? new Date(email.receivedDate).toLocaleDateString(undefined, {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })
-                          : "No date"}
-                      </div>
-                      {gmailData?.snippet && (
-                        <div className="text-xs text-neutral-500 mt-2 line-clamp-2">{gmailData.snippet}</div>
-                      )}
-                    </div>
-
-                    {/* Remove button */}
-                    <button
-                      type="button"
-                      onClick={() => detachMutation.mutate(email.id)}
-                      disabled={detachMutation.isPending}
-                      className="flex-shrink-0 p-1.5 rounded-lg hover:bg-red-50 text-neutral-400 hover:text-red-600 transition-colors disabled:opacity-50"
-                      title="Remove email"
-                    >
-                      <MaterialIcon name="close" className="text-[16px]" />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Collapsible additional emails */}
-            {enrichedEmails.length > 2 && (
-              <div
-                className={`overflow-hidden transition-all duration-300 ease-in-out ${
-                  isExpanded ? "max-h-[2000px] opacity-100" : "max-h-0 opacity-0"
-                }`}
+          <Stack spacing="compact">
+            {visibleEmails.map((email) => (
+              <Surface key={email.id} padding="normal">
+                <Inline alignment="start" justify="between">
+                  <Stack spacing="tight">
+                    <Inline wrap>
+                      <Text size="detail" weight="medium" lines={1}>
+                        {email.subject || "No subject"}
+                      </Text>
+                      {email.gmailData?.relevance?.isRelevant ? <Badge tone="active">Relevant</Badge> : null}
+                    </Inline>
+                    <Text size="caption" tone="muted">
+                      From: {email.from || "Unknown sender"}
+                    </Text>
+                    <Text size="caption" tone="muted">
+                      {email.receivedDate
+                        ? new Date(email.receivedDate).toLocaleDateString(undefined, {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })
+                        : "No date"}
+                    </Text>
+                    {email.gmailData?.snippet ? (
+                      <Text size="caption" tone="muted" lines={2}>
+                        {email.gmailData.snippet}
+                      </Text>
+                    ) : null}
+                  </Stack>
+                  <Button
+                    onClick={() => detachMutation.mutate(email.id)}
+                    disabled={detachMutation.isPending}
+                    variant="danger"
+                    size="icon"
+                    aria-label={`Remove email: ${email.subject || "No subject"}`}
+                    title="Remove email"
+                    leadingIcon="close"
+                  />
+                </Inline>
+              </Surface>
+            ))}
+            {enrichedEmails.length > 2 ? (
+              <Button
+                onClick={() => setIsExpanded((expanded) => !expanded)}
+                variant="text"
+                size="sm"
+                layout="full"
+                aria-expanded={isExpanded}
+                trailingIcon={isExpanded ? "expand_less" : "expand_more"}
               >
-                <div className="space-y-2 pt-2">
-                  {enrichedEmails.slice(2).map((email) => {
-                    const gmailData = email.gmailData;
-                    const isRelevant = gmailData?.relevance?.isRelevant;
-
-                    return (
-                      <div
-                        key={email.id}
-                        className="flex items-start gap-3 p-3 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 transition-colors"
-                      >
-                        {/* Email info */}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-start justify-between gap-2 mb-1">
-                            <div className="font-medium text-sm text-neutral-900 truncate">
-                              {email.subject || "No subject"}
-                            </div>
-                            {isRelevant && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-medium flex-shrink-0">
-                                <MaterialIcon name="check_circle" className="text-[12px]" />
-                                Relevant
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-xs text-neutral-500 mb-1">From: {email.from || "Unknown sender"}</div>
-                          <div className="text-xs text-neutral-400">
-                            {email.receivedDate
-                              ? new Date(email.receivedDate).toLocaleDateString(undefined, {
-                                  month: "short",
-                                  day: "numeric",
-                                  year: "numeric",
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                })
-                              : "No date"}
-                          </div>
-                          {gmailData?.snippet && (
-                            <div className="text-xs text-neutral-500 mt-2 line-clamp-2">{gmailData.snippet}</div>
-                          )}
-                        </div>
-
-                        {/* Remove button */}
-                        <button
-                          type="button"
-                          onClick={() => detachMutation.mutate(email.id)}
-                          disabled={detachMutation.isPending}
-                          className="flex-shrink-0 p-1.5 rounded-lg hover:bg-red-50 text-neutral-400 hover:text-red-600 transition-colors disabled:opacity-50"
-                          title="Remove email"
-                        >
-                          <MaterialIcon name="close" className="text-[16px]" />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {enrichedEmails.length > 2 && (
-              <button
-                type="button"
-                onClick={() => setIsExpanded(!isExpanded)}
-                className="w-full mt-2 py-2 text-xs font-medium text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded transition-colors"
-              >
-                {isExpanded ? (
-                  <>
-                    Show less
-                    <MaterialIcon name="expand_less" className="text-[14px] ml-1 inline-block align-text-bottom" />
-                  </>
-                ) : (
-                  <>
-                    Show {enrichedEmails.length - 2} more
-                    <MaterialIcon name="expand_more" className="text-[14px] ml-1 inline-block align-text-bottom" />
-                  </>
-                )}
-              </button>
-            )}
-          </>
+                {isExpanded ? "Show less" : `Show ${enrichedEmails.length - 2} more`}
+              </Button>
+            ) : null}
+          </Stack>
         )}
-      </div>
+      </WorkspacePanel>
 
       <AttachEmailModal
         isOpen={showAttachModal}

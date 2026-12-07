@@ -3,7 +3,14 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { Button, PageErrorState, PageLoadingState } from "@interviews-tracker/design-system";
+import {
+  ActionGroup,
+  Button,
+  PageErrorState,
+  PageLoadingState,
+  Stack,
+  WorkspaceColumns,
+} from "@interviews-tracker/design-system";
 
 import { PageIntro } from "../../components/app-layout";
 import { api } from "../../lib/api";
@@ -40,6 +47,7 @@ export function OpportunityFormPage() {
     parseResult,
     setParseResult,
     runState,
+    runError,
     setRunState,
     statusMessage,
     setStatusMessage,
@@ -240,118 +248,121 @@ export function OpportunityFormPage() {
   return (
     <>
       <PageIntro title="New Opportunity" description="Import a LinkedIn job, paste a description, or search Gmail." />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <SourcePanel
-          linkedinSource={linkedin.source}
-          lockSource={linkedin.saving || create.isPending}
-          sourceMode={sourceMode}
-          setSourceMode={setSourceMode}
-          text={text}
-          setText={setText}
-          gmailStatus={gmailStatus}
-          gmailConnect={gmailConnect}
-          gmailSearch={gmailSearch}
-          gmailCandidates={gmailCandidates}
-          setGmailCandidates={setGmailCandidates}
-          filteredCandidates={filteredCandidates}
-          groupedCandidates={groupedCandidates}
-          groupedEmailIds={groupedEmailIds}
-          emailDateRange={emailDateRange}
-          gmailPageToken={gmailPageToken}
-          expandedCompanies={expandedCompanies}
-          setExpandedCompanies={setExpandedCompanies}
-          selectedEmails={selectedEmails}
-          setSelectedEmails={setSelectedEmails}
-          showAllEmails={showAllEmails}
-          setShowAllEmails={setShowAllEmails}
-          daysBack={daysBack}
-          setDaysBack={setDaysBack}
-          onRefresh={() => {
-            setGmailCandidates(null);
-            gmailSearch.mutate(null);
-          }}
+      <Stack>
+        <WorkspaceColumns
+          primary={
+            <SourcePanel
+              linkedinSource={linkedin.source}
+              lockSource={linkedin.saving || create.isPending}
+              sourceMode={sourceMode}
+              setSourceMode={setSourceMode}
+              text={text}
+              setText={setText}
+              gmailStatus={gmailStatus}
+              gmailConnect={gmailConnect}
+              gmailSearch={gmailSearch}
+              gmailCandidates={gmailCandidates}
+              setGmailCandidates={setGmailCandidates}
+              filteredCandidates={filteredCandidates}
+              groupedCandidates={groupedCandidates}
+              groupedEmailIds={groupedEmailIds}
+              emailDateRange={emailDateRange}
+              gmailPageToken={gmailPageToken}
+              expandedCompanies={expandedCompanies}
+              setExpandedCompanies={setExpandedCompanies}
+              selectedEmails={selectedEmails}
+              setSelectedEmails={setSelectedEmails}
+              showAllEmails={showAllEmails}
+              setShowAllEmails={setShowAllEmails}
+              daysBack={daysBack}
+              setDaysBack={setDaysBack}
+              onRefresh={() => {
+                setGmailCandidates(null);
+                gmailSearch.mutate(null);
+              }}
+            />
+          }
+          secondary={
+            sourceMode === "linkedin" ? (
+              linkedin.review
+            ) : (
+              <ReviewPanel
+                sourceMode={sourceMode}
+                isBusy={isBusy}
+                runState={runState}
+                statusMessage={statusMessage}
+                progress={progress}
+                runError={runError}
+                createError={create.error}
+                parseResult={parseResult}
+                companySizeOption={companySizeOption}
+                companyStageOption={companyStageOption}
+                workModelOption={workModelOption}
+                parsedDomains={parsedDomains}
+                onUpdateParseResult={(updates) => {
+                  if (parseResult) {
+                    setParseResult({ ...parseResult, ...updates });
+                  }
+                }}
+              />
+            )
+          }
         />
 
-        {sourceMode === "linkedin" ? (
-          linkedin.review
-        ) : (
-          <ReviewPanel
-            sourceMode={sourceMode}
-            isBusy={isBusy}
-            runState={runState}
-            statusMessage={statusMessage}
-            progress={progress}
-            runError={null}
-            createError={create.error}
-            parseResult={parseResult}
-            companySizeOption={companySizeOption}
-            companyStageOption={companyStageOption}
-            workModelOption={workModelOption}
-            parsedDomains={parsedDomains}
-            canSave={canSave}
-            onUpdateParseResult={(updates) => {
-              if (parseResult) {
-                setParseResult({ ...parseResult, ...updates });
-              }
-            }}
-          />
-        )}
-      </div>
-
-      {/* Bottom Actions */}
-      <div className="mt-6 flex justify-end gap-3">
-        <button type="button" className="btn btn-secondary" onClick={() => navigate("/opportunities")}>
-          Cancel
-        </button>
-        {sourceMode === "linkedin" ? (
-          linkedin.action
-        ) : sourceMode === "raw-text" ? (
-          <Button
-            className="btn btn-primary"
-            disabled={!text.trim()}
-            loading={isBusy}
-            loadingLabel="Parsing..."
-            leadingIcon="auto_awesome"
-            onClick={() => void runParser(text)}
-          >
-            Parse Content
+        <ActionGroup>
+          <Button type="button" variant="secondary" onClick={() => navigate("/opportunities")}>
+            Cancel
           </Button>
-        ) : (
-          <Button
-            className="btn btn-primary"
-            disabled={selectedEmails.size === 0}
-            loading={gmailParse.isPending}
-            loadingLabel="Adding..."
-            leadingIcon="arrow_forward"
-            onClick={() => {
-              const messageIds = Array.from(selectedEmails);
-              if (messageIds.length > 0) {
-                // If single email, use existing single-message flow
-                if (messageIds.length === 1) {
-                  gmailParse.mutate(messageIds[0]);
-                } else {
-                  // For multiple emails, send array to backend
-                  gmailParse.mutate(messageIds);
+          {sourceMode === "linkedin" ? (
+            linkedin.action
+          ) : sourceMode === "raw-text" ? (
+            <Button
+              variant="primary"
+              disabled={!text.trim()}
+              loading={isBusy}
+              loadingLabel="Parsing..."
+              leadingIcon="auto_awesome"
+              onClick={() => void runParser(text)}
+            >
+              Parse Content
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              disabled={selectedEmails.size === 0}
+              loading={gmailParse.isPending}
+              loadingLabel="Adding..."
+              leadingIcon="arrow_forward"
+              onClick={() => {
+                const messageIds = Array.from(selectedEmails);
+                if (messageIds.length > 0) {
+                  // If single email, use existing single-message flow
+                  if (messageIds.length === 1) {
+                    gmailParse.mutate(messageIds[0]);
+                  } else {
+                    // For multiple emails, send array to backend
+                    gmailParse.mutate(messageIds);
+                  }
                 }
-              }
-            }}
-          >
-            Add to Review ({selectedEmails.size})
-          </Button>
-        )}
-        {sourceMode !== "linkedin" && parseResult ? (
-          <Button
-            className="btn btn-primary"
-            loading={create.isPending}
-            loadingLabel="Saving..."
-            leadingIcon="save"
-            disabled={!canSave}
-            onClick={() => create.mutate()}
-          >
-            Save Opportunity
-          </Button>
-        ) : null}
-      </div>
+              }}
+            >
+              Add to Review ({selectedEmails.size})
+            </Button>
+          )}
+          {sourceMode !== "linkedin" && parseResult ? (
+            <Button
+              variant="primary"
+              loading={create.isPending}
+              loadingLabel="Saving..."
+              leadingIcon="save"
+              disabled={!canSave}
+              onClick={() => create.mutate()}
+            >
+              Save Opportunity
+            </Button>
+          ) : null}
+        </ActionGroup>
+      </Stack>
     </>
   );
 }

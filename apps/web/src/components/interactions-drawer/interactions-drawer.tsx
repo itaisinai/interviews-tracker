@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+import { Button, Drawer, Stack } from "@interviews-tracker/design-system";
 
 import { api } from "../../lib/api";
 import { normalizeInteractionType } from "../../lib/enum-labels";
@@ -9,7 +11,6 @@ import { getInteractionTimelineBadgeMeta, promoteOverdueInteractionsForRead } fr
 import type { Interaction, InteractionDraft, Opportunity } from "../../lib/types";
 
 import { interactionToDraft } from "./interaction-draft";
-import { InteractionDrawerHeader } from "./interaction-drawer-header";
 import { InteractionSummaryPanel } from "./interaction-summary-panel";
 import { InteractionTimelinePanel } from "./interaction-timeline-panel";
 
@@ -17,6 +18,7 @@ type InteractionsDrawerProps = {
   selectedInteraction: Interaction | null;
   selectedOpportunity: Opportunity | null;
   onClose: () => void;
+  fullscreen?: boolean;
   onSelectInteraction?: (interactionSlug: string) => void;
   onOperationStart?: () => void;
   onOperationEnd?: () => void;
@@ -26,6 +28,7 @@ export function InteractionsDrawer({
   selectedInteraction,
   selectedOpportunity,
   onClose,
+  fullscreen = false,
   onSelectInteraction,
   onOperationStart,
   onOperationEnd,
@@ -35,55 +38,19 @@ export function InteractionsDrawer({
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState<InteractionDraft | null>(null);
   const [mountedInteraction, setMountedInteraction] = useState<Interaction | null>(selectedInteraction);
-  const [isVisible, setIsVisible] = useState(false);
-  const closeTimerRef = useRef<number | null>(null);
-  const openFrameRef = useRef<number | null>(null);
-
+  const activeInteraction =
+    selectedInteraction?.slug !== mountedInteraction?.slug
+      ? (selectedInteraction ?? mountedInteraction)
+      : mountedInteraction;
   // Derive opportunity from selectedOpportunity or mountedInteraction
-  const opportunity = selectedOpportunity ?? mountedInteraction?.jobOpportunity ?? null;
+  const opportunity = selectedOpportunity ?? activeInteraction?.jobOpportunity ?? null;
 
   // Use opportunity slug (prefer nested object's slug, fallback to FK for backward compatibility)
   const opportunitySlug = opportunity?.slug ?? mountedInteraction?.jobOpportunityId ?? "";
 
   useEffect(() => {
-    if (closeTimerRef.current) {
-      window.clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
-    if (openFrameRef.current) {
-      window.cancelAnimationFrame(openFrameRef.current);
-      openFrameRef.current = null;
-    }
-
-    if (selectedInteraction) {
-      setMountedInteraction(selectedInteraction);
-      setIsVisible(false);
-      openFrameRef.current = window.requestAnimationFrame(() => {
-        openFrameRef.current = window.requestAnimationFrame(() => {
-          setIsVisible(true);
-          openFrameRef.current = null;
-        });
-      });
-      return;
-    }
-
-    setIsVisible(false);
-    closeTimerRef.current = window.setTimeout(() => {
-      setMountedInteraction(null);
-      closeTimerRef.current = null;
-    }, 620);
+    if (selectedInteraction) setMountedInteraction(selectedInteraction);
   }, [selectedInteraction]);
-
-  useEffect(() => {
-    return () => {
-      if (closeTimerRef.current) {
-        window.clearTimeout(closeTimerRef.current);
-      }
-      if (openFrameRef.current) {
-        window.cancelAnimationFrame(openFrameRef.current);
-      }
-    };
-  }, []);
 
   useEffect(() => {
     setIsEditing(false);
@@ -98,8 +65,8 @@ export function InteractionsDrawer({
   const selectedTimelineInteraction = useMemo(() => {
     // Always prefer mountedInteraction for latest data (gets updated on save)
     // Only use timeline for badge metadata
-    return mountedInteraction;
-  }, [mountedInteraction]);
+    return activeInteraction;
+  }, [activeInteraction]);
 
   const headerBadge = selectedTimelineInteraction
     ? getInteractionTimelineBadgeMeta(selectedTimelineInteraction, timeline)
@@ -163,11 +130,11 @@ export function InteractionsDrawer({
     onSettled: () => onOperationEnd?.(),
   });
 
-  if (!mountedInteraction) {
+  if (!activeInteraction) {
     return null;
   }
 
-  const displayInteraction = selectedTimelineInteraction ?? mountedInteraction;
+  const displayInteraction = selectedTimelineInteraction ?? activeInteraction;
 
   const handleOpenFullscreen = () => {
     if (opportunity) {
@@ -177,79 +144,92 @@ export function InteractionsDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-[60]">
-      <button
-        type="button"
-        className={`absolute inset-0 transition-[opacity,background-color,backdrop-filter] duration-500 ease-out ${isVisible ? "bg-black/20 opacity-100 backdrop-blur-[1px]" : "bg-black/0 opacity-0 backdrop-blur-0"}`}
-        aria-label="Close interaction drawer"
-        onClick={onClose}
-      />
-      <aside
-        className={`absolute right-0 top-0 flex h-full w-full max-w-full flex-col border-l border-outline-variant bg-[#f7f5ef] shadow-2xl will-change-transform transition-[transform,opacity] duration-500 ease-out md:w-[42rem] lg:w-[48rem] ${isVisible ? "translate-x-0 opacity-100" : "translate-x-full opacity-95"}`}
-      >
-        <InteractionDrawerHeader
-          opportunity={opportunity}
+    <Drawer
+      open={Boolean(selectedInteraction)}
+      size={fullscreen ? "full" : "wide"}
+      onClose={onClose}
+      title={fullscreen ? "Focused interview" : "Interaction details"}
+      description={
+        <>
+          <bdi>{opportunity?.company.name ?? "Interaction"}</bdi> ·{" "}
+          <bdi>{opportunity?.roleTitle ?? displayInteraction.type}</bdi>
+        </>
+      }
+      actions={
+        <>
+          {opportunity?.company.name ? (
+            <Button
+              variant="secondary"
+              leadingIcon="business"
+              onClick={() => {
+                navigate(`/companies/${opportunity.company.slug}`);
+                onClose();
+              }}
+            >
+              Company
+            </Button>
+          ) : null}
+          {!fullscreen && opportunity ? (
+            <Button variant="secondary" leadingIcon="open_in_full" onClick={handleOpenFullscreen}>
+              Fullscreen
+            </Button>
+          ) : null}
+        </>
+      }
+    >
+      <Stack>
+        <InteractionSummaryPanel
           interaction={displayInteraction}
-          onClose={onClose}
-          onOpenFullscreen={handleOpenFullscreen}
+          headerBadge={headerBadge}
+          isEditing={isEditing}
+          draft={draft}
+          opportunitySlug={opportunitySlug}
+          onToggleEditing={(aiSuggestion?: any) => {
+            // If AI suggestion provided, use it to create draft
+            if (aiSuggestion) {
+              console.log("[DRAWER] Creating draft from AI suggestion:", aiSuggestion.notes?.slice(0, 100));
+              setDraft({
+                date: aiSuggestion.date || displayInteraction.date,
+                endDate: aiSuggestion.endDate ?? null,
+                type: normalizeInteractionType(aiSuggestion.type || displayInteraction.type),
+                stage: aiSuggestion.stage ?? null,
+                status: aiSuggestion.status || displayInteraction.status,
+                personName: aiSuggestion.personName ?? null,
+                personRole: aiSuggestion.personRole ?? null,
+                agenda: aiSuggestion.agenda ?? null,
+                meetingLink: aiSuggestion.meetingLink ?? null,
+                gmailMessageId: displayInteraction.gmailMessageId ?? null,
+                notes: aiSuggestion.notes ?? null,
+                outcome: aiSuggestion.outcome ?? null,
+                followUp: aiSuggestion.followUp ?? null,
+              });
+            } else {
+              // Normal edit - use current interaction data
+              setDraft(interactionToDraft(displayInteraction));
+            }
+            setIsEditing(true);
+          }}
+          onCancelEditing={() => {
+            setIsEditing(false);
+            setDraft(interactionToDraft(displayInteraction));
+          }}
+          onDraftChange={setDraft}
+          onSave={() => void updateInteraction.mutate()}
+          isSaving={updateInteraction.isPending}
+          onDelete={() => {
+            deleteInteraction.mutate(displayInteraction.slug);
+          }}
+          isDeleting={deleteInteraction.isPending && deleteInteraction.variables === displayInteraction.slug}
+          opportunityCompanyName={opportunity?.company?.name}
         />
 
-        <div className="flex-1 overflow-y-auto px-5 py-5">
-          <div className="space-y-4">
-            <InteractionSummaryPanel
-              interaction={displayInteraction}
-              headerBadge={headerBadge}
-              isEditing={isEditing}
-              draft={draft}
-              opportunitySlug={opportunitySlug}
-              onToggleEditing={(aiSuggestion?: any) => {
-                // If AI suggestion provided, use it to create draft
-                if (aiSuggestion) {
-                  console.log("[DRAWER] Creating draft from AI suggestion:", aiSuggestion.notes?.slice(0, 100));
-                  setDraft({
-                    date: aiSuggestion.date || displayInteraction.date,
-                    endDate: aiSuggestion.endDate ?? null,
-                    type: normalizeInteractionType(aiSuggestion.type || displayInteraction.type),
-                    stage: aiSuggestion.stage ?? null,
-                    status: aiSuggestion.status || displayInteraction.status,
-                    personName: aiSuggestion.personName ?? null,
-                    personRole: aiSuggestion.personRole ?? null,
-                    agenda: aiSuggestion.agenda ?? null,
-                    meetingLink: aiSuggestion.meetingLink ?? null,
-                    gmailMessageId: displayInteraction.gmailMessageId ?? null,
-                    notes: aiSuggestion.notes ?? null,
-                    outcome: aiSuggestion.outcome ?? null,
-                    followUp: aiSuggestion.followUp ?? null,
-                  });
-                } else {
-                  // Normal edit - use current interaction data
-                  setDraft(interactionToDraft(displayInteraction));
-                }
-                setIsEditing(true);
-              }}
-              onCancelEditing={() => {
-                setIsEditing(false);
-                setDraft(interactionToDraft(displayInteraction));
-              }}
-              onDraftChange={setDraft}
-              onSave={() => void updateInteraction.mutate()}
-              isSaving={updateInteraction.isPending}
-              onDelete={() => {
-                deleteInteraction.mutate(displayInteraction.slug);
-              }}
-              isDeleting={deleteInteraction.isPending && deleteInteraction.variables === displayInteraction.slug}
-              opportunityCompanyName={opportunity?.company?.name}
-            />
-
-            <InteractionTimelinePanel
-              companyName={opportunity?.company?.name ?? "Timeline"}
-              interactions={timeline}
-              selectedInteractionSlug={displayInteraction.slug}
-              onSelectInteraction={onSelectInteraction}
-            />
-          </div>
-        </div>
-      </aside>
-    </div>
+        <InteractionTimelinePanel
+          companyName={opportunity?.company?.name ?? "Timeline"}
+          interactions={timeline}
+          selectedInteractionSlug={displayInteraction.slug}
+          onSelectInteraction={onSelectInteraction}
+        />
+      </Stack>
+    </Drawer>
   );
 }

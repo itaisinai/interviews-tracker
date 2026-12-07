@@ -3,7 +3,20 @@ import { useNavigate } from "react-router-dom";
 
 import { useQuery } from "@tanstack/react-query";
 
-import { MaterialIcon } from "@interviews-tracker/design-system";
+import {
+  AnchoredControl,
+  AnchoredPanel,
+  Button,
+  InlineLoadingState,
+  MaterialIcon,
+  RecordIcon,
+  RecordText,
+  SearchField,
+  Stack,
+  StatusPanel,
+  Surface,
+  Text,
+} from "@interviews-tracker/design-system";
 
 import { api } from "../../lib/api";
 import {
@@ -77,13 +90,20 @@ export function GlobalSearchBox({ placeholder = "Search..." }: { placeholder?: s
   }
 
   return (
-    <div ref={wrapperRef} className="relative w-full max-w-md">
-      <MaterialIcon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-      <input
+    <AnchoredControl ref={wrapperRef} width="field">
+      <SearchField
         aria-label="Global search"
-        className="w-full rounded-full border border-transparent bg-surface-container-low py-2 pl-10 pr-9 text-body-md focus:border-primary focus:ring-2 focus:ring-primary/20"
         placeholder={placeholder}
         value={query}
+        clearLabel="Clear global search"
+        onClear={
+          query
+            ? () => {
+                setQuery("");
+                setOpen(false);
+              }
+            : undefined
+        }
         onChange={(event) => {
           setQuery(event.target.value);
           setOpen(true);
@@ -94,72 +114,56 @@ export function GlobalSearchBox({ placeholder = "Search..." }: { placeholder?: s
           if (event.key === "Enter" && query.trim()) goToSearch();
         }}
       />
-      {query ? (
-        <button
-          type="button"
-          aria-label="Clear global search"
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant"
-          onClick={() => {
-            setQuery("");
-            setOpen(false);
-          }}
-        >
-          <MaterialIcon name="close" />
-        </button>
-      ) : null}
-      {shouldShowDropdown ? (
-        <div className="absolute left-0 top-[calc(100%+8px)] z-[9999] w-full overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-xl">
-          <div className="max-h-[420px] overflow-auto py-3">
-            {isLoading ? (
-              <p className="px-5 py-8 text-center text-body-md text-on-surface-variant">Searching...</p>
-            ) : visibleResults.length ? (
-              sections.map((section) => {
-                const items = visibleResults.filter((item) => item.type === section.key);
-                if (!items.length) return null;
-                return (
-                  <div key={section.key} className="mb-2 last:mb-0">
-                    <p className="px-5 pb-2 font-label-md text-label-md text-on-surface-variant">{section.label}</p>
-                    {items.map((item) => (
-                      <button
-                        type="button"
-                        key={`${item.type}-${item.id}`}
-                        className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-surface-container-low"
-                        onClick={() => goToResult(item)}
-                      >
-                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-container text-primary">
-                          <MaterialIcon name={item.icon} />
-                        </span>
-                        <span className="min-w-0">
-                          <span className="block truncate font-label-lg text-label-lg text-on-background">
-                            {item.title}
-                          </span>
-                          <span className="block truncate text-body-sm text-on-surface-variant">{item.subtitle}</span>
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                );
-              })
-            ) : (
-              <div className="px-5 py-12 text-center">
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary-container/40 text-primary">
-                  <MaterialIcon name="search" />
-                </div>
-                <p className="font-title-sm text-title-sm font-bold">No results found</p>
-                <p className="mt-1 text-body-md text-on-surface-variant">Try searching for something else</p>
-              </div>
-            )}
-          </div>
-          <button
-            type="button"
-            className="flex w-full items-center justify-between border-t border-outline-variant bg-surface-container-low px-5 py-4 font-label-lg text-label-lg text-primary"
-            onClick={goToSearch}
-          >
-            <span>View all search results</span>
-            <MaterialIcon name="chevron_right" />
-          </button>
-        </div>
-      ) : null}
-    </div>
+      <AnchoredPanel
+        open={shouldShowDropdown}
+        label="Search suggestions"
+        onEscape={() => {
+          wrapperRef.current?.querySelector("input")?.focus();
+          setOpen(false);
+        }}
+      >
+        <Stack spacing="compact" scroll>
+          {isLoading ? (
+            <Surface border="none">
+              <InlineLoadingState label="Searching..." />
+            </Surface>
+          ) : visibleResults.length ? (
+            sections.map((section) => {
+              const items = visibleResults.filter((item) => item.type === section.key);
+              if (!items.length) return null;
+              return (
+                <section key={section.key} aria-label={section.label}>
+                  <Surface border="none" padding="compact">
+                    <Text size="label" tone="muted">
+                      {section.label}
+                    </Text>
+                  </Surface>
+                  {items.map((item) => (
+                    <Button
+                      type="button"
+                      key={`${item.type}-${item.id}`}
+                      variant="list-row"
+                      size="content"
+                      onClick={() => goToResult(item)}
+                    >
+                      <RecordIcon>
+                        <MaterialIcon name={item.icon} />
+                      </RecordIcon>
+                      <RecordText title={item.title} description={item.subtitle} clamp />
+                    </Button>
+                  ))}
+                </section>
+              );
+            })
+          ) : (
+            <StatusPanel title="No results found" description="Try searching for something else" />
+          )}
+        </Stack>
+        <Button type="button" variant="navigation" size="content" onClick={goToSearch}>
+          <span>View all search results</span>
+          <MaterialIcon name="chevron_right" />
+        </Button>
+      </AnchoredPanel>
+    </AnchoredControl>
   );
 }

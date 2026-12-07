@@ -1,6 +1,6 @@
 # LinkedIn Job Importer - Chrome Extension
 
-Import LinkedIn jobs directly into Interviews Tracker with one click.
+Import LinkedIn jobs directly into Interview Tracker with one click.
 
 ## Quick Start
 
@@ -90,7 +90,7 @@ For local development with the API running on `http://localhost:4000`:
 
 ## Building for Production
 
-No build step is required - the extension runs directly from source files.
+No build step is required - the extension runs directly from source files. The checked-in popup assets mirror the shared design-system styles and native button renderer. To update it after editing the source tokens or popup components, run `node apps/linkedin-extension/scripts/sync-design-system.mjs` from the repository root. Use `--check` to verify the packaged copy.
 
 To package for distribution:
 
