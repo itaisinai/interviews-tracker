@@ -38,6 +38,7 @@ export function hasMeaningfulJobRelatedSubject(subject: string) {
     "position",
     "role",
     "application",
+    "applying",
     "offer",
     "interview",
     "assignment",

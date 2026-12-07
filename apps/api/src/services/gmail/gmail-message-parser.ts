@@ -8,6 +8,8 @@ import type {
   GmailStructuredEmailCalendar,
 } from "@interviews-tracker/integrations";
 
+import { buildCompanySearchTokens, buildCompanySearchVariants } from "./company-search-variants.js";
+
 export type {
   GmailDerivedInteraction,
   GmailMeetingDateSource,
@@ -620,37 +622,7 @@ function parseGmailInternalDate(value: string | undefined) {
   return new Date().toISOString();
 }
 
-export function buildCompanySearchVariants(companyName: string, aliases: Array<string | null | undefined> = []) {
-  const variants = new Set<string>();
-  const names = [companyName, ...aliases].map((name) => name?.trim()).filter((name): name is string => Boolean(name));
-
-  if (names.length === 0) {
-    return [];
-  }
-
-  for (const normalized of names) {
-    variants.add(normalized);
-
-    if (/\.(?:ai|io)\b/i.test(normalized)) {
-      const shortName = normalized
-        .replace(/\.(?:ai|io)\b/gi, "")
-        .replace(/\s+/g, " ")
-        .trim();
-      if (shortName) {
-        variants.add(shortName);
-      }
-    }
-  }
-
-  return [...variants];
-}
-
-function buildCompanySearchTokens(companyName: string, aliases: Array<string | null | undefined> = []) {
-  return buildCompanySearchVariants(companyName, aliases)
-    .flatMap((variant) => variant.toLowerCase().split(/[^a-z0-9]+/i))
-    .map((token) => token.trim())
-    .filter((token) => token.length >= 3 && !["inc", "ltd", "llc", "com", "co", "io", "ai"].includes(token));
-}
+export { buildCompanySearchVariants };
 
 export function buildGmailSearchQueries(
   companyName: string,
@@ -666,7 +638,7 @@ export function buildGmailSearchQueries(
   for (const variant of companyVariants) {
     // Primary: Require company name + job-related keywords (not bare company name)
     queries.add(
-      `"${variant}" {interview recruiter assignment offer rejection application position role hiring} newer_than:365d`
+      `"${variant}" {interview recruiter assignment offer rejection application position role hiring applying} newer_than:365d`
     );
 
     // Subject-scoped search (company must be in subject with job keywords)
@@ -982,9 +954,11 @@ export function classifySearchCandidateFallback(input: {
   searchQuery?: string | null;
 }): GmailSearchCandidateClassification {
   const text = `${input.subject}\n${input.from}\n${input.snippet}`.toLowerCase();
-  const companyNames = [input.companyName, ...(input.companyAliases ?? [])]
-    .map((name) => name?.trim().toLowerCase())
-    .filter((name): name is string => Boolean(name));
+  const companyNames = buildCompanySearchVariants(input.companyName, input.companyAliases).map((name) =>
+    name.toLowerCase()
+  );
+  const wordPhrase = (value: string) => " " + (value.match(/[\p{L}\p{N}]+/gu) ?? []).join(" ") + " ";
+  const messageWords = wordPhrase(text);
   const company = companyNames[0] ?? input.companyName.toLowerCase();
   const role = input.roleTitle?.toLowerCase() ?? "";
   const senderDomain = input.senderDomain?.toLowerCase() ?? "";
@@ -1001,11 +975,14 @@ export function classifySearchCandidateFallback(input: {
 
   // IMPROVED: Don't blindly trust all Gmail matches (removed circular queryRelated logic)
   // BUT do give credit when email matched a strict query with role/keywords
+  const queriedDomain = /^"([^" ]+\.[a-z]+)" newer_than:365d$/.exec(searchQuery)?.[1];
+  const relatedDomainQuery = Boolean(queriedDomain && companyTokens.some((token) => queriedDomain.includes(token)));
   const related =
-    companyNames.some((name) => text.includes(name)) ||
+    companyNames.some((name) => messageWords.includes(wordPhrase(name))) ||
     (role ? text.includes(role) : false) ||
     domainRelated ||
-    (matchedStrictQuery && companyNames.some((name) => searchQuery.includes(name)));
+    relatedDomainQuery ||
+    (matchedStrictQuery && companyNames.some((name) => searchQuery.includes('"' + name + '"')));
 
   const interview =
     /interview|screening|onsite|phone screen|recruiter|assignment|offer|rejection|follow[- ]up|invitation|meeting|calendar/.test(
@@ -1030,7 +1007,7 @@ export function classifySearchCandidateFallback(input: {
   if (relevant) {
     if (domainRelated && interview) {
       reason = `Sender domain matches ${company} and hiring-process language.`;
-    } else if (interview && /^"[^" ]+\.[a-z]+" newer_than:365d$/.test(searchQuery) && related) {
+    } else if (interview && relatedDomainQuery) {
       reason = `Matched a related sender-domain search for ${company} with hiring-process language.`;
     } else if (related && interview) {
       reason = matchedStrictQuery
