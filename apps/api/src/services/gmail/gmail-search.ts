@@ -53,6 +53,28 @@ export function hasMeaningfulJobRelatedSubject(subject: string) {
   return meaningfulKeywords.some((keyword) => normalizedSubject.includes(keyword));
 }
 
+function subjectPhrase(value: string) {
+  return (value.toLowerCase().match(/[\p{L}\p{N}+#]+/gu) ?? []).join(" ");
+}
+
+export function matchesOpportunitySubject(
+  subject: string,
+  opportunity: { companyName: string; companySearchName?: string | null; roleTitle?: string | null }
+) {
+  const rolePhrase = (value: string) =>
+    subjectPhrase(value)
+      .replace(/\bfull stack\b/g, "fullstack")
+      .replace(/\bsoftware engineer\b/g, "engineer");
+  const role = rolePhrase(opportunity.roleTitle ?? "");
+  if (!role || !` ${rolePhrase(subject)} `.includes(` ${role} `)) return false;
+
+  const words = ` ${subjectPhrase(subject)} `;
+  return buildCompanySearchVariants(opportunity.companyName, [opportunity.companySearchName]).some((name) => {
+    const company = subjectPhrase(name);
+    return company.length > 0 && words.includes(` ${company} `);
+  });
+}
+
 export async function searchGmailMessages(input: {
   auth0Email: string;
   jobOpportunityId: string;
@@ -206,10 +228,8 @@ export async function searchGmailMessages(input: {
         // 3. Vendor notification platforms (e.g., comeet-notifications.com)
         // Only filter if it's from the "notifications@" sender AND has no meaningful content
         if (senderDomain.includes("-notifications.com") || senderDomain.includes("-notification.com")) {
-          // Recruiting platforms commonly send real application updates from a
-          // notifications@ address. Only discard those when the subject has no
-          // meaningful job context.
-          if ((from.includes("notifications@") || from.includes("notification@")) && !hasMeaningfulContent()) {
+          const hasJobContext = hasMeaningfulContent() || matchesOpportunitySubject(subject, input);
+          if ((from.includes("notifications@") || from.includes("notification@")) && !hasJobContext) {
             logInfo("gmail", "pre-filtered vendor notification sender", {
               company: input.companyName,
               subject: candidate.subject,
@@ -220,7 +240,7 @@ export async function searchGmailMessages(input: {
           }
           // For other senders on notification domains (like no-reply@), check content
           // If it has meaningful keywords, keep it (it's actual recruiting content)
-          if (hasMeaningfulContent()) {
+          if (hasJobContext) {
             logInfo("gmail", "kept vendor platform email with content", {
               company: input.companyName,
               subject: candidate.subject,

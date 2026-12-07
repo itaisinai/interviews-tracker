@@ -11,7 +11,11 @@ import {
   parseStructuredGmailEmail,
   sortGmailSearchCandidatesByDate,
 } from "./gmail-message-parser.js";
-import { hasMeaningfulJobRelatedSubject, preferExplicitCompanyMatch } from "./gmail-search.js";
+import {
+  hasMeaningfulJobRelatedSubject,
+  matchesOpportunitySubject,
+  preferExplicitCompanyMatch,
+} from "./gmail-search.js";
 
 const fixturePath = new URL("./__fixtures__/gmail-unframe-interview.json", import.meta.url);
 const fixture = JSON.parse(readFileSync(fixturePath, "utf8")) as GmailRawMessageResponse;
@@ -19,6 +23,17 @@ const fixture = JSON.parse(readFileSync(fixturePath, "utf8")) as GmailRawMessage
 test("recognizes recruiting-platform application updates as meaningful", () => {
   assert.equal(hasMeaningfulJobRelatedSubject("Full Stack Engineer opportunity at Imagen"), true);
   assert.equal(hasMeaningfulJobRelatedSubject("Your weekly account notification"), false);
+});
+
+test("admits a vendor subject naming both the opportunity role and company", () => {
+  const opportunity = { companyName: "Silverfort", roleTitle: "Senior Fullstack Engineer" };
+  const subject = "Senior Full Stack Software Engineer at Silverfort";
+  assert.equal(hasMeaningfulJobRelatedSubject(subject), false);
+  assert.equal(matchesOpportunitySubject(subject, opportunity), true);
+  assert.equal(matchesOpportunitySubject(subject, { ...opportunity, companyName: "Silver" }), false);
+  assert.equal(matchesOpportunitySubject(subject, { ...opportunity, roleTitle: "Senior Backend Engineer" }), false);
+  assert.equal(matchesOpportunitySubject("Your Silverfort account update", opportunity), false);
+  assert.equal(matchesOpportunitySubject(subject, { ...opportunity, roleTitle: null }), false);
 });
 
 test("parses Unframe interview email with calendar-safe date and generic interview stage", async () => {
