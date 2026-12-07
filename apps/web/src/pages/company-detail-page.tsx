@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { PageErrorState, PageLoadingState } from "@interviews-tracker/design-system";
+import { PageErrorState, PageLoadingState, TextLink } from "@interviews-tracker/design-system";
 
 import { useBreadcrumbs } from "../components/app-layout";
 import { CompanyDetailView } from "../components/company-detail";
@@ -55,7 +55,11 @@ export function CompanyDetailPage() {
       setBreadcrumbs([
         {
           label: "Companies",
-          element: <Link to="/companies">Companies</Link>,
+          element: (
+            <TextLink as={Link} to="/companies">
+              Companies
+            </TextLink>
+          ),
         },
         { label: data.name },
       ]);

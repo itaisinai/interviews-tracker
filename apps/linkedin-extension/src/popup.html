@@ -7,54 +7,54 @@
     <link rel="stylesheet" href="./design-system.css">
   </head>
   <body>
-    <div class="panel">
-      <div class="content">
-        <header class="header">
-          <div class="app-icon" aria-hidden="true">IT</div>
-          <div class="title-wrap">
-            <div class="title">Interview Tracker</div>
-            <div class="subtitle">LinkedIn Job Importer</div>
+    <div data-ds-layout="panel">
+      <div data-ds-layout="content">
+        <header data-ds-layout="header">
+          <div data-ds-layout="app-icon" aria-hidden="true">IT</div>
+          <div data-ds-layout="title-wrap">
+            <div data-ds-layout="title">Interview Tracker</div>
+            <div data-ds-layout="subtitle">LinkedIn Job Importer</div>
           </div>
           <template aria-expanded="false" aria-controls="settings" id="settings-toggle" data-ds-button data-variant="ghost" data-size="icon" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="8" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg></template>
         </header>
 
-        <section class="section" aria-labelledby="detected-title">
-          <div class="section-title-row">
-            <div id="detected-title" class="section-title">Detected job</div>
+        <section data-ds-layout="section" aria-labelledby="detected-title">
+          <div data-ds-layout="section-title-row">
+            <div id="detected-title" data-ds-layout="section-title">Detected job</div>
             <template id="refetch" data-ds-button data-variant="ghost" data-size="icon" title="Refetch job data" aria-label="Refetch job data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8a8 8 0 0 0-13-2L4 9m0-5v5h5m-5 7a8 8 0 0 0 13 2l3-3m0 5v-5h-5"/></svg></template>
           </div>
-          <div id="detected-card" class="detected-card">
-            <div class="field-row"><span class="value">Detecting LinkedIn job…</span></div>
+          <div id="detected-card" data-ds-layout="detected-card">
+            <div data-ds-layout="small-note">Detecting LinkedIn job…</div>
           </div>
         </section>
 
-        <div class="actions">
+        <div data-ds-layout="actions">
           <template id="import" data-ds-button data-variant="primary" disabled>Import job</template>
           <template aria-expanded="false" aria-controls="preview" id="preview-toggle" data-ds-button data-variant="secondary">Preview extracted data</template>
         </div>
-        <div id="message" class="message" role="status"></div>
-        <pre id="preview" class="preview"></pre>
+        <template id="message" data-ds-control="status" hidden></template>
+        <pre id="preview" data-ds-layout="preview" hidden></pre>
 
 
-        <section class="auth-section" aria-labelledby="auth-title">
-          <div class="auth-header">
-            <div id="auth-title" class="auth-title">Authentication</div>
-            <div id="auth-badge" class="badge missing">Not signed in</div>
+        <section data-ds-layout="auth-section" aria-labelledby="auth-title">
+          <div data-ds-layout="auth-header">
+            <div id="auth-title" data-ds-layout="auth-title">Authentication</div>
+            <template id="auth-badge" data-ds-control="badge" data-tone="warning">Not signed in</template>
           </div>
-          <div id="auth-user-info" class="small-note hidden"></div>
-          <div id="auth-note" class="small-note">Sign in with Auth0 to import jobs.</div>
-          <div id="auth-actions" class="actions">
+          <div id="auth-user-info" data-ds-layout="small-note" hidden></div>
+          <div id="auth-note" data-ds-layout="small-note">Sign in with Auth0 to import jobs.</div>
+          <div id="auth-actions" data-ds-layout="actions">
             <template id="sign-in" data-ds-button data-variant="primary">Sign in</template>
           </div>
-          <div id="auth-signed-in-actions" class="actions hidden">
+          <div id="auth-signed-in-actions" data-ds-layout="actions" hidden>
             <template id="sign-out" data-ds-button data-variant="secondary">Sign out</template>
           </div>
-          <div id="settings" class="settings">
+          <div id="settings" data-ds-layout="settings" hidden>
             <label for="api-base-url">API base URL</label>
-            <input id="api-base-url" type="url" placeholder="http://localhost:4000">
+            <template data-ds-control="input" id="api-base-url" type="url" placeholder="http://localhost:4000"></template>
             <label for="token">Manual auth token (optional)</label>
-            <input id="token" type="password" autocomplete="off" placeholder="For dev/testing only">
-            <div class="settings-actions">
+            <template data-ds-control="input" id="token" type="password" autocomplete="off" placeholder="For dev/testing only"></template>
+            <div data-ds-layout="settings-actions">
               <template id="save-settings" data-ds-button data-variant="primary">Save</template>
               <template id="clear-token" data-ds-button data-variant="secondary">Clear manual token</template>
             </div>
