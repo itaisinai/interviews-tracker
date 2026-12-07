@@ -20,7 +20,7 @@ import {
   searchGmailMessages,
   syncAttachedGmailInteractionData,
   unignoreGmailMessage,
-  unmarkUsedGmailMessageState,
+  unpickGmailMessage,
 } from "../services/gmail/gmail-service.js";
 import { createInteraction as createInteractionRecord } from "../services/interactions/interaction-service.js";
 import {
@@ -352,7 +352,7 @@ export async function unpickOpportunityGmailMessageHandler(request: Authenticate
   }
 
   const { messageId } = z.object({ messageId: z.string().min(1) }).parse(request.params);
-  await unmarkUsedGmailMessageState({
+  await unpickGmailMessage({
     auth0Email: request.auth.email,
     messageId,
     jobOpportunityId: opportunity.id,

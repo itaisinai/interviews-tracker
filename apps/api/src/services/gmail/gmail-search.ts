@@ -22,7 +22,7 @@ import {
   parseStructuredGmailEmail,
   sortGmailSearchCandidatesByDate,
 } from "./gmail-message-parser.js";
-import { buildOpportunityScopedGmailMessageStateWhere } from "./gmail-message-state.js";
+import { getOpportunityMessageStates } from "./gmail-message-state.js";
 import {
   type GmailListResponse,
   type GmailMessageResponse,
@@ -76,18 +76,8 @@ export async function searchGmailMessages(input: {
   );
   try {
     const messageMap = new Map<string, GmailMessageResponse & { query: string }>();
-    const suppressedMessageIds = await (async () => {
-      const states = await prisma.gmailMessageState.findMany({
-        where: {
-          auth0Email: input.auth0Email,
-          status: { in: ["USED", "HIDDEN", "IGNORED"] },
-          ...buildOpportunityScopedGmailMessageStateWhere(input.jobOpportunityId),
-        },
-        select: { messageId: true },
-      });
-
-      return new Set(states.map((state) => state.messageId));
-    })();
+    const states = await getOpportunityMessageStates(input);
+    const suppressedMessageIds = new Set(states.map((state) => state.messageId));
 
     const fetchMessagesForQuery = async (query: string) => {
       const listResponse = await fetchJson<GmailListResponse>(

@@ -35,6 +35,21 @@ test("gmail tracked states are restricted to the requested opportunity", async (
   const gmailConnection = prisma.gmailConnection as any;
   const gmailMessageState = prisma.gmailMessageState as any;
   const originalFindUnique = gmailConnection.findUnique;
+  const interactions = prisma.interaction as any;
+  const originalInteractions = interactions.findMany;
+  interactions.findMany = async ({ where }: { where: unknown }) => {
+    assert.deepEqual(where, { ownerEmail: "user@example.com", jobOpportunityId: "opportunity-1" });
+    return [
+      {
+        gmailMessageId: "legacy-primary",
+        attachedEmails: [
+          { gmailMessageId: "legacy-attachment" },
+          { gmailMessageId: "legacy-used" },
+          { gmailMessageId: "explicitly-unpicked" },
+        ],
+      },
+    ];
+  };
   const originalFindMany = gmailMessageState.findMany;
   const originalDeleteMany = gmailMessageState.deleteMany;
   const secret = "gmail-test-secret";
@@ -61,6 +76,7 @@ test("gmail tracked states are restricted to the requested opportunity", async (
     return [
       { messageId: "legacy-hidden", status: "HIDDEN" },
       { messageId: "legacy-used", status: "USED" },
+      { messageId: "explicitly-unpicked", status: "UNPICKED" },
     ];
   }) as typeof gmailMessageState.findMany;
 
@@ -101,7 +117,7 @@ test("gmail tracked states are restricted to the requested opportunity", async (
 
     return new Response(
       JSON.stringify({
-        id: "legacy-used",
+        id: url.split("/messages/")[1].split("?")[0],
         threadId: "thread-2",
         internalDate: "1750000100000",
         payload: {
@@ -131,10 +147,11 @@ test("gmail tracked states are restricted to the requested opportunity", async (
       tracked.removedEmails.map((email) => email.id),
       ["legacy-hidden"]
     );
-    assert.deepEqual(
-      tracked.pickedEmails.map((email) => email.id),
-      ["legacy-used"]
-    );
+    assert.deepEqual(tracked.pickedEmails.map((email) => email.id).sort(), [
+      "legacy-attachment",
+      "legacy-primary",
+      "legacy-used",
+    ]);
 
     await restoreHiddenGmailMessage({
       auth0Email: "user@example.com",
@@ -156,6 +173,7 @@ test("gmail tracked states are restricted to the requested opportunity", async (
   } finally {
     globalThis.fetch = originalFetch;
     gmailConnection.findUnique = originalFindUnique;
+    interactions.findMany = originalInteractions;
     gmailMessageState.findMany = originalFindMany;
     gmailMessageState.deleteMany = originalDeleteMany;
     process.env.GMAIL_CLIENT_ID = originalEnv.GMAIL_CLIENT_ID;
