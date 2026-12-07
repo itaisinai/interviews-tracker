@@ -59,6 +59,7 @@ enum GmailMessageStateStatus {
   USED
   HIDDEN
   IGNORED
+  UNPICKED
 }
 
 enum OpportunitySource {

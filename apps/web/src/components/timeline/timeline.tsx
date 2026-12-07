@@ -1,6 +1,17 @@
 import { type KeyboardEvent, useMemo } from "react";
 
-import { Ban, CalendarDays, CircleDollarSign, ClipboardList, Mail, PhoneCall, Plus, Reply, Trash2 } from "lucide-react";
+import {
+  Ban,
+  CalendarDays,
+  CircleDollarSign,
+  ClipboardList,
+  ExternalLink,
+  Mail,
+  PhoneCall,
+  Plus,
+  Reply,
+  Trash2,
+} from "lucide-react";
 
 import { displayLabelForEnumValue, normalizeInteractionType } from "../../lib/enum-labels";
 import { formatDateTime } from "../../lib/format";
@@ -149,7 +160,7 @@ export function Timeline({
                     {item.followUp ? (
                       <div className="rounded-xl border border-outline-variant bg-surface-container-low/60 px-3 py-2 text-body-md text-on-background">
                         <span className="font-semibold text-on-surface-variant">Next action: </span>
-                        {item.followUp}
+                        <FollowUpText text={item.followUp} />
                       </div>
                     ) : null}
                     {onDeleteInteraction ? (
@@ -177,6 +188,28 @@ export function Timeline({
         </ol>
       )}
     </section>
+  );
+}
+
+function FollowUpText({ text }: { text: string }) {
+  const booking = /^Select an interview time:\s*(https?:\/\/\S+)$/i.exec(text);
+  const parts = booking ? ["", booking[1]] : text.split(/(https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?])/gi);
+
+  return parts.map((part, index) =>
+    index % 2 === 0 ? (
+      part
+    ) : (
+      <a
+        key={index}
+        href={part}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1 rounded-md border border-outline-variant bg-white px-2 py-1 text-label-md font-medium text-primary hover:bg-primary-container"
+      >
+        {booking ? "Select a time" : "Open link"}
+        <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
+      </a>
+    )
   );
 }
 

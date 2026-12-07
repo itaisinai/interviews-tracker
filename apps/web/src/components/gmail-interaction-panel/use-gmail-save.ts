@@ -57,6 +57,8 @@ export function useGmailSave(handlers: GmailSaveHandlers) {
       return api.createInteraction(opportunitySlug, draftToSave);
     },
     onSuccess: (savedInteraction) => {
+      void queryClient.invalidateQueries({ queryKey: ["gmail-message-states", opportunitySlug] });
+      void queryClient.invalidateQueries({ queryKey: ["gmail-search", opportunitySlug] });
       void queryClient.invalidateQueries({ queryKey: ["opportunity", opportunitySlug] });
       void queryClient.invalidateQueries({ queryKey: ["company", companyName] });
       void queryClient.invalidateQueries({ queryKey: ["companies"] });

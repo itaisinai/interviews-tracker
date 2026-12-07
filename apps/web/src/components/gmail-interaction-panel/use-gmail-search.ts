@@ -5,7 +5,7 @@ import { normalizeInteractionType } from "../../lib/enum-labels";
 import { getErrorMessage } from "../../lib/error";
 import type { GmailSearchCandidate } from "../../lib/types";
 
-import { addPickedEmail, type GmailMessageStates } from "./gmail-interaction-panel-helpers";
+import type { GmailMessageStates } from "./gmail-interaction-panel-helpers";
 
 type GmailSearchHandlers = {
   opportunitySlug: string;
@@ -93,10 +93,6 @@ export function useGmailSearch(handlers: GmailSearchHandlers) {
         setSelectedCandidate(bestCandidate);
         setFlowState("fetching_email");
         setMessage(`Found best match: "${bestCandidate.subject}". Extracting details...`);
-        setPendingPickedEmailIds((current) => new Set(current).add(bestCandidate.id));
-        queryClient.setQueryData<GmailMessageStates>(["gmail-message-states", opportunitySlug], (current) =>
-          addPickedEmail(current, { id: bestCandidate.id, subject: bestCandidate.subject, date: bestCandidate.date })
-        );
 
         await sleep(180);
         setFlowState("parsing_email");
@@ -140,10 +136,6 @@ export function useGmailSearch(handlers: GmailSearchHandlers) {
     setAnalysis(null);
     setFlowState("fetching_email");
     setMessage(`Fetching the full body for "${email.subject}".`);
-    setPendingPickedEmailIds((current) => new Set(current).add(email.id));
-    queryClient.setQueryData<GmailMessageStates>(["gmail-message-states", opportunitySlug], (current) =>
-      addPickedEmail(current, { id: email.id, subject: email.subject, date: email.date })
-    );
 
     try {
       await sleep(180);
@@ -158,10 +150,6 @@ export function useGmailSearch(handlers: GmailSearchHandlers) {
       setSelectedEmail(response.email);
       setAnalysis(response.analysis);
       setDraft({ ...response.interaction, type: normalizeInteractionType(response.interaction.type) });
-      setSearchResults((results) => results.filter((candidate) => candidate.id !== email.id));
-      queryClient.setQueryData<GmailMessageStates>(["gmail-message-states", opportunitySlug], (current) =>
-        addPickedEmail(current, { id: email.id, subject: email.subject, date: email.date })
-      );
       setFlowState("ready_for_review");
       setMessage("Ready for review.");
     } catch (caughtError) {

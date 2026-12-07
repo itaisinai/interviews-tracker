@@ -114,19 +114,13 @@ export function GmailImportFlow({ opportunitySlug, companyName, roleTitle, onSav
     mutationFn: async () => {
       if (!draft) throw new Error("No draft available");
 
-      // Create the interaction
-      const interaction = await api.createInteraction(opportunitySlug, draft);
-
-      // Attach all Gmail messages to the InteractionEmail table
-      if (allGmailMessageIds.length > 0) {
-        await Promise.all(
-          allGmailMessageIds.map((messageId) => api.attachEmailToInteraction(interaction.slug, messageId))
-        );
-      }
-
-      return interaction;
+      return api.createInteraction(opportunitySlug, { ...draft, gmailMessageIds: allGmailMessageIds });
     },
-    onSuccess: onSaved,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["gmail-message-states", opportunitySlug] });
+      void queryClient.invalidateQueries({ queryKey: ["gmail-search", opportunitySlug] });
+      onSaved();
+    },
   });
 
   useEffect(() => {
@@ -210,7 +204,7 @@ export function GmailImportFlow({ opportunitySlug, companyName, roleTitle, onSav
       // Set the single merged draft
       setDraft(result.interaction);
       // Store all message IDs to attach them after creation
-      setAllGmailMessageIds((result as any).allGmailMessageIds || messageIds);
+      setAllGmailMessageIds(messageIds);
       setStep("review-changes");
     } catch (error) {
       console.error("Failed to parse emails:", error);
@@ -293,7 +287,9 @@ export function GmailImportFlow({ opportunitySlug, companyName, roleTitle, onSav
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="rounded-lg border border-outline-variant bg-surface-container-low p-4">
-              <p className="mb-2 text-label-sm font-medium uppercase tracking-wider text-on-surface-variant">Date</p>
+              <p className="mb-2 text-label-sm font-medium uppercase tracking-wider text-on-surface-variant">
+                {draft.type === "Email" ? "Email received" : "Date"}
+              </p>
               <p className="text-body-md text-on-surface">{formatDateTime(draft.date)}</p>
             </div>
 
@@ -341,6 +337,15 @@ export function GmailImportFlow({ opportunitySlug, companyName, roleTitle, onSav
               >
                 {draft.meetingLink}
               </a>
+            </div>
+          )}
+
+          {draft.followUp && (
+            <div className="rounded-lg border border-outline-variant bg-surface-container-low p-4">
+              <p className="mb-2 text-label-sm font-medium uppercase tracking-wider text-on-surface-variant">
+                Follow-up
+              </p>
+              <p className="break-words text-body-md text-on-surface">{draft.followUp}</p>
             </div>
           )}
 

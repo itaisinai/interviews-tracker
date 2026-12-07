@@ -11,7 +11,12 @@ import {
   parseStructuredGmailEmail,
   sortGmailSearchCandidatesByDate,
 } from "./gmail-message-parser.js";
-import { hasMeaningfulJobRelatedSubject, preferExplicitCompanyMatch } from "./gmail-search.js";
+import {
+  belongsToOpportunityCompany,
+  hasMeaningfulJobRelatedSubject,
+  matchesOpportunitySubject,
+  preferExplicitCompanyMatch,
+} from "./gmail-search.js";
 
 const fixturePath = new URL("./__fixtures__/gmail-unframe-interview.json", import.meta.url);
 const fixture = JSON.parse(readFileSync(fixturePath, "utf8")) as GmailRawMessageResponse;
@@ -19,6 +24,17 @@ const fixture = JSON.parse(readFileSync(fixturePath, "utf8")) as GmailRawMessage
 test("recognizes recruiting-platform application updates as meaningful", () => {
   assert.equal(hasMeaningfulJobRelatedSubject("Full Stack Engineer opportunity at Imagen"), true);
   assert.equal(hasMeaningfulJobRelatedSubject("Your weekly account notification"), false);
+});
+
+test("admits a vendor subject naming both the opportunity role and company", () => {
+  const opportunity = { companyName: "Silverfort", roleTitle: "Senior Fullstack Engineer" };
+  const subject = "Senior Full Stack Software Engineer at Silverfort";
+  assert.equal(hasMeaningfulJobRelatedSubject(subject), false);
+  assert.equal(matchesOpportunitySubject(subject, opportunity), true);
+  assert.equal(matchesOpportunitySubject(subject, { ...opportunity, companyName: "Silver" }), false);
+  assert.equal(matchesOpportunitySubject(subject, { ...opportunity, roleTitle: "Senior Backend Engineer" }), false);
+  assert.equal(matchesOpportunitySubject("Your Silverfort account update", opportunity), false);
+  assert.equal(matchesOpportunitySubject(subject, { ...opportunity, roleTitle: null }), false);
 });
 
 test("parses Unframe interview email with calendar-safe date and generic interview stage", async () => {
@@ -297,5 +313,120 @@ test("keeps a Port interview sent via a recruiting platform even when the classi
   assert.equal(
     preferExplicitCompanyMatch({ ...info, subject: "Video interview @ Portland", fallback, ai }).isRelevant,
     false
+  );
+});
+
+test("imports a phone interview booking invitation as an email awaiting follow-up", async () => {
+  const bookingUrl = "https://example.test/pub/scheduling?token=CaseSensitive";
+  const email = {
+    ...(await parseStructuredGmailEmail({ message: fixture })),
+    subject: "Your Phone interview with Example",
+    plainText: "Visit the link below to select your interview time.",
+    htmlText: `<a href="${bookingUrl}">Select a time for your interview</a>`,
+    calendarText: "",
+    calendar: null,
+    dateHeader: "Tue, 1 Dec 2026 12:47:00 +0200",
+  };
+  const draft = deriveInteractionFromStructuredEmail(email);
+  assert.equal(draft.type, "Email");
+  assert.equal(draft.date, "2026-12-01T10:47:00.000Z");
+  assert.equal(draft.status, "NEEDS_FOLLOW_UP");
+  assert.equal(draft.stage, null);
+  assert.equal(draft.endDate, null);
+  assert.equal(draft.meetingLink, null);
+  assert.ok(draft.followUp?.includes(bookingUrl));
+
+  const confirmed = deriveInteractionFromStructuredEmail({
+    ...email,
+    plainText: `Confirmed: Mon 7 Dec 2026 14:00 (GMT+2). Join https://meet.google.com/abc-defg-hij.\n${email.plainText}`,
+  });
+  assert.equal(confirmed.type, "Phone Call");
+  assert.equal(confirmed.date, "2026-12-07T12:00:00.000Z");
+  assert.equal(confirmed.meetingLink, "https://meet.google.com/abc-defg-hij");
+});
+
+test("keeps confirmed interviews with quoted booking requests on the meeting parsing path", async () => {
+  const email = {
+    ...(await parseStructuredGmailEmail({ message: fixture })),
+    subject: "Phone interview",
+    calendar: null,
+    calendarText: "",
+    plainText:
+      "Confirmed for 2026-12-09 at 14:00 UTC. Join https://meet.google.com/abc-defg-hij.\n> Select a time for your interview",
+    htmlText: "<blockquote>Select a time for your interview</blockquote>",
+  };
+  const draft = deriveInteractionFromStructuredEmail(email);
+  assert.equal(draft.type, "Phone Call");
+  assert.equal(draft.meetingLink, "https://meet.google.com/abc-defg-hij");
+  assert.equal(
+    deriveInteractionFromStructuredEmail({ ...email, plainText: "Thanks!\n> Select a time for your interview" }).type,
+    "Phone Call"
+  );
+});
+
+test("uses the link beside the scheduling instruction when the anchor says here", async () => {
+  const email = {
+    ...(await parseStructuredGmailEmail({ message: fixture })),
+    subject: "Phone interview",
+    plainText: "",
+    calendar: null,
+    calendarText: "",
+    htmlText:
+      '<p><a href="https://example.test/about">About us</a></p><p>Select a time for your interview <a href="https://example.test/book?a=A&amp;b=B">here</a></p>',
+  };
+  assert.equal(
+    deriveInteractionFromStructuredEmail(email).followUp,
+    "Select an interview time: https://example.test/book?a=A&b=B"
+  );
+});
+
+test("scopes Microsoft imports to the hiring company before displaying or classifying search hits", () => {
+  const microsoft = { companyName: "Microsoft", roleTitle: "Senior Frontend Software Engineer" };
+  const port = {
+    from: "Port Recruiting <scheduler@comeet-notifications.com>",
+    subject: "Updated: Video interview @ Port",
+    snippet: "Sent on behalf of Port. Join via Microsoft Teams.",
+  };
+  const artlist = {
+    from: "Artlist Recruiting <scheduler@careers.artlist.io>",
+    subject: "Updated: Your phone interview with Artlist",
+    snippet: "We are recruiting a Senior Frontend Software Engineer.",
+  };
+  assert.equal(belongsToOpportunityCompany(port, microsoft), false);
+  assert.equal(belongsToOpportunityCompany(artlist, microsoft), false);
+  assert.equal(belongsToOpportunityCompany(port, { companyName: "Port.io" }), true);
+  assert.equal(
+    belongsToOpportunityCompany(
+      {
+        from: "Microsoft <careers@email.careers.microsoft.com>",
+        subject: "Thank you for your interest in Microsoft",
+        snippet: "Thank you for your interest in the position",
+      },
+      microsoft
+    ),
+    true
+  );
+  assert.equal(
+    belongsToOpportunityCompany(
+      {
+        ...port,
+        from: "Recruiting <scheduler@comeet-notifications.com>",
+        subject: "Your interview",
+        snippet: "Sent on behalf of Microsoft",
+      },
+      microsoft
+    ),
+    true
+  );
+  assert.equal(
+    belongsToOpportunityCompany(
+      {
+        from: "Lena <notifications@silverfort.comeet-notifications.com>",
+        subject: "Senior Full Stack Software Engineer at Silverfort",
+        snippet: "",
+      },
+      { companyName: "Silverfort" }
+    ),
+    true
   );
 });

@@ -4,7 +4,12 @@ import test from "node:test";
 
 import { prisma } from "../../lib/prisma.js";
 
-import { listTrackedGmailMessages, restoreHiddenGmailMessage, unmarkUsedGmailMessageState } from "./gmail-service.js";
+import {
+  listTrackedGmailMessages,
+  parseGmailEmailToInteraction,
+  restoreHiddenGmailMessage,
+  unmarkUsedGmailMessageState,
+} from "./gmail-service.js";
 
 function deriveKey(secret: string) {
   return crypto.createHash("sha256").update(secret).digest();
@@ -30,6 +35,21 @@ test("gmail tracked states are restricted to the requested opportunity", async (
   const gmailConnection = prisma.gmailConnection as any;
   const gmailMessageState = prisma.gmailMessageState as any;
   const originalFindUnique = gmailConnection.findUnique;
+  const interactions = prisma.interaction as any;
+  const originalInteractions = interactions.findMany;
+  interactions.findMany = async ({ where }: { where: unknown }) => {
+    assert.deepEqual(where, { ownerEmail: "user@example.com", jobOpportunityId: "opportunity-1" });
+    return [
+      {
+        gmailMessageId: "legacy-primary",
+        attachedEmails: [
+          { gmailMessageId: "legacy-attachment" },
+          { gmailMessageId: "legacy-used" },
+          { gmailMessageId: "explicitly-unpicked" },
+        ],
+      },
+    ];
+  };
   const originalFindMany = gmailMessageState.findMany;
   const originalDeleteMany = gmailMessageState.deleteMany;
   const secret = "gmail-test-secret";
@@ -56,6 +76,7 @@ test("gmail tracked states are restricted to the requested opportunity", async (
     return [
       { messageId: "legacy-hidden", status: "HIDDEN" },
       { messageId: "legacy-used", status: "USED" },
+      { messageId: "explicitly-unpicked", status: "UNPICKED" },
     ];
   }) as typeof gmailMessageState.findMany;
 
@@ -96,7 +117,7 @@ test("gmail tracked states are restricted to the requested opportunity", async (
 
     return new Response(
       JSON.stringify({
-        id: "legacy-used",
+        id: url.split("/messages/")[1].split("?")[0],
         threadId: "thread-2",
         internalDate: "1750000100000",
         payload: {
@@ -126,10 +147,11 @@ test("gmail tracked states are restricted to the requested opportunity", async (
       tracked.removedEmails.map((email) => email.id),
       ["legacy-hidden"]
     );
-    assert.deepEqual(
-      tracked.pickedEmails.map((email) => email.id),
-      ["legacy-used"]
-    );
+    assert.deepEqual(tracked.pickedEmails.map((email) => email.id).sort(), [
+      "legacy-attachment",
+      "legacy-primary",
+      "legacy-used",
+    ]);
 
     await restoreHiddenGmailMessage({
       auth0Email: "user@example.com",
@@ -151,6 +173,7 @@ test("gmail tracked states are restricted to the requested opportunity", async (
   } finally {
     globalThis.fetch = originalFetch;
     gmailConnection.findUnique = originalFindUnique;
+    interactions.findMany = originalInteractions;
     gmailMessageState.findMany = originalFindMany;
     gmailMessageState.deleteMany = originalDeleteMany;
     process.env.GMAIL_CLIENT_ID = originalEnv.GMAIL_CLIENT_ID;
@@ -443,4 +466,59 @@ test("gmail callback fallback verifies the preserved refresh token before cleari
     globalThis.fetch = originalFetch;
     gmailConnection.update = originalUpdate;
   }
+});
+
+test("previewing a scheduling email twice leaves it available for selection", async (t) => {
+  const secret = "preview-test";
+  const settings = {
+    GMAIL_CLIENT_ID: "test",
+    GMAIL_CLIENT_SECRET: "test",
+    GMAIL_REDIRECT_URI: "http://localhost/callback",
+    GMAIL_TOKEN_ENCRYPTION_KEY: secret,
+  };
+  for (const [key, value] of Object.entries(settings)) {
+    const previous = process.env[key];
+    process.env[key] = value;
+    t.after(() => {
+      if (previous === undefined) delete process.env[key];
+      else process.env[key] = previous;
+    });
+  }
+  const connections = prisma.gmailConnection as any;
+  const states = prisma.gmailMessageState as any;
+  const originalFind = connections.findUnique;
+  const originalUpsert = states.upsert;
+  t.after(() => {
+    connections.findUnique = originalFind;
+    states.upsert = originalUpsert;
+  });
+  connections.findUnique = async () => ({
+    refreshTokenEncrypted: encryptRefreshToken("test-refresh", secret),
+    googleEmail: "candidate@example.test",
+  });
+  const mark = (states.upsert = t.mock.fn(() => {
+    throw new Error("Preview wrote message state");
+  }));
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    if (String(url).includes("oauth2.googleapis.com/token")) return Response.json({ access_token: "test" });
+    return Response.json({
+      id: "booking",
+      internalDate: "1796122020000",
+      payload: {
+        mimeType: "text/plain",
+        headers: [{ name: "Subject", value: "Your phone interview" }],
+        body: { data: Buffer.from("Select a time for your interview").toString("base64url") },
+      },
+    });
+  });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const preview = await parseGmailEmailToInteraction({
+      auth0Email: "candidate@example.test",
+      messageId: "booking",
+      companyName: "Example",
+    });
+    assert.equal(preview.interaction.type, "Email");
+    assert.equal(preview.interaction.meetingLink, null);
+  }
+  assert.equal(mark.mock.callCount(), 0);
 });

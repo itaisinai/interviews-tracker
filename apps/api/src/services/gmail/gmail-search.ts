@@ -18,10 +18,11 @@ import {
   buildRelatedSenderDomainSearchQueries,
   classifySearchCandidateFallback,
   deriveInteractionFromStructuredEmail,
+  isInterviewSchedulingRequest,
   parseStructuredGmailEmail,
   sortGmailSearchCandidatesByDate,
 } from "./gmail-message-parser.js";
-import { buildOpportunityScopedGmailMessageStateWhere } from "./gmail-message-state.js";
+import { getOpportunityMessageStates } from "./gmail-message-state.js";
 import {
   type GmailListResponse,
   type GmailMessageResponse,
@@ -52,6 +53,64 @@ export function hasMeaningfulJobRelatedSubject(subject: string) {
   return meaningfulKeywords.some((keyword) => normalizedSubject.includes(keyword));
 }
 
+function subjectPhrase(value: string) {
+  return (value.toLowerCase().match(/[\p{L}\p{N}+#]+/gu) ?? []).join(" ");
+}
+
+export function matchesOpportunitySubject(
+  subject: string,
+  opportunity: { companyName: string; companySearchName?: string | null; roleTitle?: string | null }
+) {
+  const rolePhrase = (value: string) =>
+    subjectPhrase(value)
+      .replace(/\bfull stack\b/g, "fullstack")
+      .replace(/\bsoftware engineer\b/g, "engineer");
+  const role = rolePhrase(opportunity.roleTitle ?? "");
+  if (!role || !` ${rolePhrase(subject)} `.includes(` ${role} `)) return false;
+
+  const words = ` ${subjectPhrase(subject)} `;
+  return buildCompanySearchVariants(opportunity.companyName, [opportunity.companySearchName]).some((name) => {
+    const company = subjectPhrase(name);
+    return company.length > 0 && words.includes(` ${company} `);
+  });
+}
+
+/** Gmail also searches quoted mail, calendar boilerplate and meeting links. Scope the
+ * results to the employer before handing any candidates to the classifier or UI. */
+export function belongsToOpportunityCompany(
+  candidate: { from: string; subject: string; snippet: string },
+  opportunity: { companyName: string; companySearchName?: string | null; roleTitle?: string | null }
+) {
+  const sender = ` ${subjectPhrase(candidate.from)} `;
+  const stripMeetingTools = (value: string) => value.replace(/\b(?:Microsoft Teams|Google Meet)\b/gi, " ");
+  const subject = stripMeetingTools(candidate.subject);
+  if (matchesOpportunitySubject(subject, opportunity)) return true;
+
+  const fields = [subject, stripMeetingTools(candidate.snippet)].map((value) => ` ${subjectPhrase(value)} `);
+  return buildCompanySearchVariants(opportunity.companyName, [opportunity.companySearchName]).some((name) => {
+    const brand = subjectPhrase(name);
+    if (!brand) return false;
+    if (sender.includes(` ${brand} `)) return true;
+    // Match employer wording in third-party recruiter mail. A product reference
+    // such as "join via Microsoft Teams" does not identify the hiring company.
+    return fields.some((field) =>
+      [
+        ` at ${brand} `,
+        ` interview with ${brand} `,
+        ` ${brand} invitation to interview `,
+        ` interview ${brand} `,
+        ` on behalf of ${brand} `,
+        ` applying to ${brand} `,
+        ` application to ${brand} `,
+        ` interest in ${brand} `,
+        ` ${brand} interview `,
+        ` ${brand} recruiting `,
+        ` ${brand} careers `,
+      ].some((phrase) => field.includes(phrase))
+    );
+  });
+}
+
 export async function searchGmailMessages(input: {
   auth0Email: string;
   jobOpportunityId: string;
@@ -75,18 +134,8 @@ export async function searchGmailMessages(input: {
   );
   try {
     const messageMap = new Map<string, GmailMessageResponse & { query: string }>();
-    const suppressedMessageIds = await (async () => {
-      const states = await prisma.gmailMessageState.findMany({
-        where: {
-          auth0Email: input.auth0Email,
-          status: { in: ["USED", "HIDDEN", "IGNORED"] },
-          ...buildOpportunityScopedGmailMessageStateWhere(input.jobOpportunityId),
-        },
-        select: { messageId: true },
-      });
-
-      return new Set(states.map((state) => state.messageId));
-    })();
+    const states = await getOpportunityMessageStates(input);
+    const suppressedMessageIds = new Set(states.map((state) => state.messageId));
 
     const fetchMessagesForQuery = async (query: string) => {
       const listResponse = await fetchJson<GmailListResponse>(
@@ -170,6 +219,8 @@ export async function searchGmailMessages(input: {
         };
       })
       .filter((candidate) => {
+        if (!belongsToOpportunityCompany(candidate, input)) return false;
+
         // Pre-filter: Remove obvious automated emails before AI classification
         const from = candidate.from.toLowerCase();
         const subject = candidate.subject.toLowerCase();
@@ -215,10 +266,8 @@ export async function searchGmailMessages(input: {
         // 3. Vendor notification platforms (e.g., comeet-notifications.com)
         // Only filter if it's from the "notifications@" sender AND has no meaningful content
         if (senderDomain.includes("-notifications.com") || senderDomain.includes("-notification.com")) {
-          // Recruiting platforms commonly send real application updates from a
-          // notifications@ address. Only discard those when the subject has no
-          // meaningful job context.
-          if ((from.includes("notifications@") || from.includes("notification@")) && !hasMeaningfulContent()) {
+          const hasJobContext = hasMeaningfulContent() || matchesOpportunitySubject(subject, input);
+          if ((from.includes("notifications@") || from.includes("notification@")) && !hasJobContext) {
             logInfo("gmail", "pre-filtered vendor notification sender", {
               company: input.companyName,
               subject: candidate.subject,
@@ -229,7 +278,7 @@ export async function searchGmailMessages(input: {
           }
           // For other senders on notification domains (like no-reply@), check content
           // If it has meaningful keywords, keep it (it's actual recruiting content)
-          if (hasMeaningfulContent()) {
+          if (hasJobContext) {
             logInfo("gmail", "kept vendor platform email with content", {
               company: input.companyName,
               subject: candidate.subject,
@@ -863,21 +912,21 @@ export async function parseGmailEmailToInteraction(input: {
       dateSource: derived.dateSource,
     });
 
-    const aiInteraction = await getAiParserService().parseStructuredGmailEmailToInteraction({
-      companyName: input.companyName,
-      roleTitle: input.roleTitle ?? null,
-      email,
-      derived,
-    });
+    const extracted = isInterviewSchedulingRequest(email, derived.dateSource)
+      ? derived
+      : await getAiParserService().parseStructuredGmailEmailToInteraction({
+          companyName: input.companyName,
+          roleTitle: input.roleTitle ?? null,
+          email,
+          derived,
+        });
 
     const parsedInteraction = gmailInteractionDraftSchema.parse({
-      ...aiInteraction,
-      date: aiInteraction.date?.trim() ? aiInteraction.date : derived.date,
-      endDate: aiInteraction.endDate?.trim() ? aiInteraction.endDate : derived.endDate,
-      meetingLink: aiInteraction.meetingLink ?? derived.meetingLink,
+      ...extracted,
+      date: extracted.date?.trim() ? extracted.date : derived.date,
+      endDate: extracted.endDate?.trim() ? extracted.endDate : derived.endDate,
+      meetingLink: extracted.meetingLink ?? derived.meetingLink,
       gmailMessageId: input.messageId,
-      // Use AI-generated notes directly - derived notes are already in the AI prompt as context
-      notes: aiInteraction.notes || null,
     });
 
     const analysis = gmailEmailExtractionAnalysisSchema.parse({
@@ -893,22 +942,6 @@ export async function parseGmailEmailToInteraction(input: {
         email.calendar?.start ? `Calendar start: ${email.calendar.start}` : null,
         email.calendar?.end ? `Calendar end: ${email.calendar.end}` : null,
       ].filter(Boolean) as string[],
-    });
-
-    await prisma.gmailMessageState.upsert({
-      where: {
-        auth0Email_messageId: {
-          auth0Email: input.auth0Email,
-          messageId: input.messageId,
-        },
-      },
-      create: {
-        auth0Email: input.auth0Email,
-        messageId: input.messageId,
-        jobOpportunityId: input.jobOpportunityId ?? null,
-        status: "USED",
-      },
-      update: { status: "USED", jobOpportunityId: input.jobOpportunityId ?? null },
     });
 
     timer.end({ company: input.companyName });

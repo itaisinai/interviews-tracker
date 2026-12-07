@@ -10,6 +10,7 @@ import {
   listOpportunityInteractionsRecord,
 } from "../repositories/opportunity-repository.js";
 import { getAiParserService } from "../services/ai/ai-parser-service.js";
+import { isInterviewSchedulingRequest } from "../services/gmail/gmail-message-parser.js";
 import {
   hideGmailMessage,
   ignoreGmailMessage,
@@ -19,7 +20,7 @@ import {
   searchGmailMessages,
   syncAttachedGmailInteractionData,
   unignoreGmailMessage,
-  unmarkUsedGmailMessageState,
+  unpickGmailMessage,
 } from "../services/gmail/gmail-service.js";
 import { createInteraction as createInteractionRecord } from "../services/interactions/interaction-service.js";
 import {
@@ -144,7 +145,8 @@ export async function createOpportunityInteractionHandler(request: Authenticated
   const opportunity = await getOpportunitySummaryRecord(request.params.slugOrId, request.auth.email);
   if (!opportunity) return null;
   const input = interactionInputSchema.parse(request.body);
-  return createInteractionRecord({ ...input, jobOpportunityId: opportunity.id }, request.auth.email);
+  const { gmailMessageIds } = z.object({ gmailMessageIds: z.array(z.string().min(1)).optional() }).parse(request.body);
+  return createInteractionRecord({ ...input, jobOpportunityId: opportunity.id }, request.auth.email, gmailMessageIds);
 }
 
 export async function searchOpportunityGmailHandler(request: AuthenticatedRequest) {
@@ -225,9 +227,16 @@ export async function parseOpportunityGmailEmailHandler(request: AuthenticatedRe
   // Merge the parsed interactions into one
   // Strategy: take the most complete data from all emails
   // Collect all Gmail message IDs from all parsed results
-  const allGmailMessageIds = parsedResults.map((r) => r.interaction.gmailMessageId).filter(Boolean) as string[];
+  const isBooking = (result: (typeof parsedResults)[number]) =>
+    isInterviewSchedulingRequest(result.email, result.analysis.dateSource);
 
-  const mergedInteraction = parsedResults.reduce((merged, current) => {
+  // Prefer the actual event when a user selects both a scheduling email and its confirmation.
+  const primaryIndex = parsedResults.findIndex((result) => result.analysis.dateSource !== "header");
+  const orderedResults =
+    primaryIndex > 0 && isBooking(parsedResults[0])
+      ? [parsedResults[primaryIndex], ...parsedResults.filter((_, index) => index !== primaryIndex)]
+      : parsedResults;
+  const mergedInteraction = orderedResults.reduce((merged, current) => {
     // Merge personName lists (comma-separated)
     const mergedPersonNames = new Set(
       [
@@ -265,9 +274,12 @@ export async function parseOpportunityGmailEmailHandler(request: AuthenticatedRe
         agenda: [merged.interaction.agenda, current.interaction.agenda].filter(Boolean).join("\n\n") || null,
         // Keep first non-null outcome/followUp
         outcome: merged.interaction.outcome || current.interaction.outcome,
-        followUp: merged.interaction.followUp || current.interaction.followUp,
+        followUp:
+          primaryIndex >= 0 && isBooking(current)
+            ? merged.interaction.followUp
+            : merged.interaction.followUp || current.interaction.followUp,
         // Use the first Gmail message ID (primary)
-        gmailMessageId: allGmailMessageIds[0] || null,
+        gmailMessageId: orderedResults[0].interaction.gmailMessageId,
       },
       // Also pass through the email metadata from the first result
       email: merged.email || current.email,
@@ -340,7 +352,7 @@ export async function unpickOpportunityGmailMessageHandler(request: Authenticate
   }
 
   const { messageId } = z.object({ messageId: z.string().min(1) }).parse(request.params);
-  await unmarkUsedGmailMessageState({
+  await unpickGmailMessage({
     auth0Email: request.auth.email,
     messageId,
     jobOpportunityId: opportunity.id,

@@ -25,23 +25,36 @@ function buildOpportunityScopedGmailMessageStateWhere(jobOpportunityId?: string 
   return { jobOpportunityId } satisfies Prisma.GmailMessageStateWhereInput;
 }
 
-async function _getSuppressedGmailMessageIds(input: { auth0Email: string; jobOpportunityId: string }) {
-  const states = await prisma.gmailMessageState.findMany({
-    where: {
-      auth0Email: input.auth0Email,
-      status: { in: ["USED", "HIDDEN", "IGNORED"] },
-      ...buildOpportunityScopedGmailMessageStateWhere(input.jobOpportunityId),
-    },
-    select: { messageId: true },
-  });
+export async function getOpportunityMessageStates(input: { auth0Email: string; jobOpportunityId: string }) {
+  const [states, interactions] = await Promise.all([
+    prisma.gmailMessageState.findMany({
+      where: { auth0Email: input.auth0Email, jobOpportunityId: input.jobOpportunityId },
+      select: { messageId: true, status: true },
+    }),
+    prisma.interaction.findMany({
+      where: { ownerEmail: input.auth0Email, jobOpportunityId: input.jobOpportunityId },
+      select: { gmailMessageId: true, attachedEmails: { select: { gmailMessageId: true } } },
+    }),
+  ]);
 
-  return new Set(states.map((state) => state.messageId));
+  const byId = new Map(states.map((state) => [state.messageId, state.status]));
+  for (const interaction of interactions) {
+    const ids = [interaction.gmailMessageId, ...interaction.attachedEmails.map((email) => email.gmailMessageId)];
+    for (const id of ids) {
+      if (id && !byId.has(id)) byId.set(id, "USED");
+    }
+  }
+  return [...byId].filter(([, status]) => status !== "UNPICKED").map(([messageId, status]) => ({ messageId, status }));
+}
+
+export async function unpickGmailMessage(input: { auth0Email: string; jobOpportunityId: string; messageId: string }) {
+  await markGmailMessageState({ ...input, status: "UNPICKED" });
 }
 
 async function markGmailMessageState(input: {
   auth0Email: string;
   messageId: string;
-  status: "USED" | "HIDDEN" | "IGNORED";
+  status: "USED" | "HIDDEN" | "IGNORED" | "UNPICKED";
   jobOpportunityId?: string | null;
 }) {
   return prisma.gmailMessageState.upsert({
@@ -119,15 +132,7 @@ export async function listTrackedGmailMessages(input: { auth0Email: string; jobO
     throw new Error("Gmail is not connected.");
   }
 
-  const states = await prisma.gmailMessageState.findMany({
-    where: {
-      auth0Email: input.auth0Email,
-      status: { in: ["USED", "HIDDEN", "IGNORED"] },
-      ...buildOpportunityScopedGmailMessageStateWhere(input.jobOpportunityId),
-    },
-    orderBy: { updatedAt: "desc" },
-    select: { messageId: true, status: true },
-  });
+  const states = await getOpportunityMessageStates(input);
   const removedEmails: GmailTrackedMessage[] = [];
   const pickedEmails: GmailTrackedMessage[] = [];
   const ignoredEmails: GmailTrackedMessage[] = [];

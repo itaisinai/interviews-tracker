@@ -58,6 +58,7 @@ export {
   restoreHiddenGmailMessage,
   unignoreGmailMessage,
   unmarkUsedGmailMessageState,
+  unpickGmailMessage,
 } from "./gmail-message-state.js";
 export {
   findGmailOpportunityCandidates,
