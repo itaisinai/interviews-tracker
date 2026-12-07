@@ -342,6 +342,7 @@ export function CompanyDetailView({
       <InteractionsDrawer
         selectedInteraction={selectedInteraction}
         selectedOpportunity={selectedOpportunity}
+        currentCompanySlug={company.slug}
         onClose={() => setSelectedInteractionSlug(null)}
         onSelectInteraction={setSelectedInteractionSlug}
       />

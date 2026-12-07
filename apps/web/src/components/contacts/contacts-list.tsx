@@ -71,21 +71,6 @@ export function ContactsList({ opportunitySlug, companyName }: ContactsListProps
     mutationFn: async ({ personSlug, jobDescriptionText }: { personSlug: string; jobDescriptionText: string }) => {
       return await api.parseCurrentJob(personSlug, jobDescriptionText);
     },
-    onSuccess: (data, variables) => {
-      const person = typedContacts.find((c) => c.slug === variables.personSlug);
-      if (person) {
-        setReviewTimeline({
-          person,
-          currentTimeline: data.currentTimeline,
-          updatedTimeline: data.updatedTimeline,
-        });
-      }
-      setManualUpdatePerson(null);
-    },
-    onError: (error: any) => {
-      console.error("Parse job failed:", error);
-      alert(error?.message || "Failed to parse job description. Please try again.");
-    },
   });
 
   const applyJobUpdate = useMutation({
@@ -97,11 +82,6 @@ export function ContactsList({ opportunitySlug, companyName }: ContactsListProps
         queryKey: ["opportunity-contacts", opportunitySlug],
       });
       void queryClient.invalidateQueries({ queryKey: ["people"] });
-      setReviewTimeline(null);
-    },
-    onError: (error: any) => {
-      console.error("Apply job update failed:", error);
-      alert(error?.message || "Failed to apply changes. Please try again.");
     },
   });
 
@@ -254,14 +234,27 @@ export function ContactsList({ opportunitySlug, companyName }: ContactsListProps
       {retainedManualUpdatePerson && (
         <ManualJobUpdateModal
           isOpen={Boolean(manualUpdatePerson)}
-          onClose={() => setManualUpdatePerson(null)}
+          onClose={() => {
+            parseJob.reset();
+            setManualUpdatePerson(null);
+          }}
           person={retainedManualUpdatePerson}
           opportunityCompanyName={companyName}
           onSubmit={(jobDescription) => {
-            parseJob.mutate({
-              personSlug: retainedManualUpdatePerson.slug,
-              jobDescriptionText: jobDescription,
-            });
+            parseJob.mutate(
+              { personSlug: retainedManualUpdatePerson.slug, jobDescriptionText: jobDescription },
+              {
+                onSuccess: (data) => {
+                  setReviewTimeline({
+                    person: retainedManualUpdatePerson,
+                    currentTimeline: data.currentTimeline,
+                    updatedTimeline: data.updatedTimeline,
+                  });
+                  setManualUpdatePerson(null);
+                },
+                onError: (error) => alert(error.message || "Failed to parse job description. Please try again."),
+              }
+            );
           }}
           isLoading={parseJob.isPending}
         />
@@ -270,15 +263,24 @@ export function ContactsList({ opportunitySlug, companyName }: ContactsListProps
       {retainedReviewTimeline && (
         <ReviewJobTimelineModal
           isOpen={Boolean(reviewTimeline)}
-          onClose={() => setReviewTimeline(null)}
+          onClose={() => {
+            applyJobUpdate.reset();
+            setReviewTimeline(null);
+          }}
           personName={retainedReviewTimeline.person.name}
           currentTimeline={retainedReviewTimeline.currentTimeline}
           updatedTimeline={retainedReviewTimeline.updatedTimeline}
           onApply={() => {
-            applyJobUpdate.mutate({
-              personSlug: retainedReviewTimeline.person.slug,
-              updatedTimeline: retainedReviewTimeline.updatedTimeline,
-            });
+            applyJobUpdate.mutate(
+              {
+                personSlug: retainedReviewTimeline.person.slug,
+                updatedTimeline: retainedReviewTimeline.updatedTimeline,
+              },
+              {
+                onSuccess: () => setReviewTimeline(null),
+                onError: (error) => alert(error.message || "Failed to apply changes. Please try again."),
+              }
+            );
           }}
           isApplying={applyJobUpdate.isPending}
         />

@@ -31,6 +31,7 @@ export function Modal({ isOpen, onClose, title, children, footer, size = "md", f
       aria-labelledby={titleId}
       className={`m-auto w-[calc(100%-2rem)] min-w-0 overflow-clip rounded-2xl border border-outline-variant bg-surface-container-lowest p-0 text-on-surface shadow-xl backdrop:bg-black/40 ${sizes[content.size]}`}
       onCancel={(event) => {
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         if (isOpen) onClose();
       }}
