@@ -14,7 +14,7 @@ export function PageIntro({
   compactAction?: boolean;
 }) {
   const heading = (
-    <h1 className="min-w-0 break-words text-2xl font-semibold tracking-tight text-on-background md:text-headline-lg [&_a]:transition-colors [&_a:hover]:text-primary">
+    <h1 className="min-w-0 break-words text-2xl font-semibold tracking-tight text-on-background md:text-headline-lg [&_button]:[font-size:inherit] [&_a]:transition-colors [&_a:hover]:text-primary">
       {title}
     </h1>
   );

@@ -43,3 +43,7 @@ export function TimelineItem({
     </li>
   );
 }
+
+export function TimelineHeader({ children }: { children: ReactNode }) {
+  return <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3">{children}</div>;
+}

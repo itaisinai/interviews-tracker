@@ -31,6 +31,7 @@ export type {
   JobPosition,
 } from "./components/job-history-timeline/index.js";
 export { JobHistoryTimeline } from "./components/job-history-timeline/index.js";
+export { LinkedInLink } from "./components/linkedin-link/linkedin-link";
 export {
   InlineLoadingState,
   PageErrorState,
@@ -60,6 +61,7 @@ export { CountBadge, RecordIcon, RecordMeta, RecordText, StatusDot } from "./com
 export { SearchField } from "./components/workspace/search-field.js";
 export { Surface } from "./components/workspace/surface.js";
 export { Text } from "./components/workspace/text.js";
+export { TimelineHeader } from "./components/workspace/timeline-layout";
 export { TimelineItem, TimelineRail, TimelineSummary } from "./components/workspace/timeline-layout.js";
 export {
   AlertMessage,

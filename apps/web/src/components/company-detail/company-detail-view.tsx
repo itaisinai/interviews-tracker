@@ -7,6 +7,7 @@ import {
   Button,
   EditableText,
   InlineLoadingState,
+  LinkedInLink,
   Modal,
   PageIntro,
   Stack,
@@ -273,8 +274,7 @@ export function CompanyDetailView({
                   { label: "Work Model", value: primary?.workModel?.label ?? "-" },
                   {
                     label: "LinkedIn",
-                    value: company.linkedinUrl ?? "-",
-                    href: company.linkedinUrl,
+                    value: company.linkedinUrl ? <LinkedInLink href={company.linkedinUrl} name={company.name} /> : "-",
                   },
                   { label: "Company", value: company.description ?? "-" },
                 ]}

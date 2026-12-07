@@ -5,6 +5,7 @@ import {
   DetailList,
   DisclosurePanel,
   IconLink,
+  LinkedInLink,
   Stack,
   Text,
   WorkspacePanel,
@@ -26,7 +27,7 @@ export function CompanyDetailsModern({ opportunity }: { opportunity: Opportunity
             <DetailList
               items={[
                 ...(opportunity.linkedinUrl
-                  ? [{ label: "LinkedIn", value: <IconLink href={opportunity.linkedinUrl}>View profile</IconLink> }]
+                  ? [{ label: "LinkedIn", value: <LinkedInLink href={opportunity.linkedinUrl} name={company.name} /> }]
                   : []),
                 { label: "Stage", value: company.companyStage?.label ?? "Not specified" },
                 { label: "Size", value: company.employeesRange?.label ?? "Not specified" },

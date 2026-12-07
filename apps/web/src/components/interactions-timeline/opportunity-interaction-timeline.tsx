@@ -8,6 +8,7 @@ import {
   Stack,
   SupportingText,
   TableIdentity,
+  TimelineHeader,
   TimelineSummary,
   WorkspacePanel,
 } from "@interviews-tracker/design-system";
@@ -67,12 +68,6 @@ export function OpportunityInteractionTimeline({
     [opportunity, orderedInteractions]
   );
   const latestInteraction = orderedInteractions.at(-1) ?? null;
-  const nextStepText =
-    latestInteraction?.followUp?.trim() ||
-    latestInteraction?.stage?.trim() ||
-    latestInteraction?.outcome?.trim() ||
-    latestInteraction?.type?.trim() ||
-    null;
   const summary = (
     <Stack as="span" spacing="compact">
       <TableIdentity
@@ -87,41 +82,39 @@ export function OpportunityInteractionTimeline({
           {orderedInteractions.length} {orderedInteractions.length === 1 ? "interaction" : "interactions"}
         </SupportingText>
       </Inline>
-      {collapsed ? <SupportingText>Next step · {nextStepText ?? "Review"}</SupportingText> : null}
     </Stack>
   );
 
   return (
-    <WorkspacePanel
-      actions={
-        <IconButton
-          icon={collapsed ? "expand_more" : "expand_less"}
-          label={collapsed ? "Expand timeline" : "Collapse timeline"}
-          title={collapsed ? "Expand timeline" : "Collapse timeline"}
-          aria-expanded={!collapsed}
-          onClick={() => setCollapsed((value) => !value)}
-        />
-      }
-    >
+    <WorkspacePanel>
       <Stack>
-        {opportunityHref ? (
-          <TimelineSummary>
-            <Link to={opportunityHref} aria-label={`Open ${companyName} ${roleTitle} opportunity`}>
+        <TimelineHeader>
+          {opportunityHref ? (
+            <TimelineSummary>
+              <Link to={opportunityHref} aria-label={`Open ${companyName} ${roleTitle} opportunity`}>
+                {summary}
+              </Link>
+            </TimelineSummary>
+          ) : latestInteraction ? (
+            <Button
+              variant="record"
+              size="content"
+              aria-label={`Open ${companyName} ${roleTitle} interaction drawer`}
+              onClick={() => onSelectInteraction(latestInteraction.slug)}
+            >
               {summary}
-            </Link>
-          </TimelineSummary>
-        ) : latestInteraction ? (
-          <Button
-            variant="record"
-            size="content"
-            aria-label={`Open ${companyName} ${roleTitle} interaction drawer`}
-            onClick={() => onSelectInteraction(latestInteraction.slug)}
-          >
-            {summary}
-          </Button>
-        ) : (
-          summary
-        )}
+            </Button>
+          ) : (
+            summary
+          )}
+          <IconButton
+            icon={collapsed ? "expand_more" : "expand_less"}
+            label={collapsed ? "Expand timeline" : "Collapse timeline"}
+            title={collapsed ? "Expand timeline" : "Collapse timeline"}
+            aria-expanded={!collapsed}
+            onClick={() => setCollapsed((value) => !value)}
+          />
+        </TimelineHeader>
         {collapsed ? null : (
           <Timeline
             interactions={orderedInteractions}
