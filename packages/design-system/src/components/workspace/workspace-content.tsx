@@ -46,10 +46,10 @@ export function TableIdentity({
   initials: string;
 }) {
   return (
-    <Element className="flex min-w-0 items-center gap-3">
+    <Element className="flex min-w-0 items-start gap-3">
       <span
         aria-hidden="true"
-        className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[rgb(var(--color-action-wash))] text-label-md font-semibold text-primary"
+        className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[rgb(var(--color-action-wash))] text-label-md font-semibold text-primary"
       >
         {initials}
       </span>

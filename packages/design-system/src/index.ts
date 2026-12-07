@@ -54,6 +54,7 @@ export { Select } from "./components/select/index.js";
 export { Spinner } from "./components/spinner/index.js";
 export type { TextareaProps } from "./components/textarea/index.js";
 export { Textarea } from "./components/textarea/index.js";
+export { Collapsible } from "./components/workspace/collapsible";
 export { DisclosurePanel } from "./components/workspace/disclosure-panel.js";
 export { EditableText } from "./components/workspace/editable-text.js";
 export { ProgressBar } from "./components/workspace/progress-bar.js";

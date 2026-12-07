@@ -89,7 +89,7 @@ export default {
         "headline-md": ["24px", { lineHeight: "32px", fontWeight: "600" }],
         "title-md": ["18px", { lineHeight: "28px", fontWeight: "500" }],
         "label-md": ["12px", { lineHeight: "16px", letterSpacing: "0.02em", fontWeight: "500" }],
-        "label-sm": ["11px", { lineHeight: "14px", letterSpacing: "0.05em", fontWeight: "600" }],
+        "label-sm": ["12px", { lineHeight: "16px", letterSpacing: "0.05em", fontWeight: "600" }],
       },
     },
   },

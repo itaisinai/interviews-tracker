@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import {
   Button,
+  Collapsible,
   IconButton,
   Inline,
   Stack,
@@ -46,6 +47,7 @@ export function OpportunityInteractionTimeline({
   defaultCollapsed = true,
   referenceDate = new Date(),
 }: OpportunityInteractionTimelineProps) {
+  const contentId = useId();
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const orderedInteractions = useMemo(() => {
     return [...interactions].sort((left, right) => {
@@ -108,14 +110,15 @@ export function OpportunityInteractionTimeline({
             summary
           )}
           <IconButton
-            icon={collapsed ? "expand_more" : "expand_less"}
+            icon="expand_more"
             label={collapsed ? "Expand timeline" : "Collapse timeline"}
             title={collapsed ? "Expand timeline" : "Collapse timeline"}
             aria-expanded={!collapsed}
+            aria-controls={contentId}
             onClick={() => setCollapsed((value) => !value)}
           />
         </TimelineHeader>
-        {collapsed ? null : (
+        <Collapsible open={!collapsed} id={contentId}>
           <Timeline
             interactions={orderedInteractions}
             showHeader={false}
@@ -125,7 +128,7 @@ export function OpportunityInteractionTimeline({
             isDeletingInteraction={isDeletingInteraction}
             referenceDate={referenceDate}
           />
-        )}
+        </Collapsible>
       </Stack>
     </WorkspacePanel>
   );

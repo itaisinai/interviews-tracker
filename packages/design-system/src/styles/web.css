@@ -239,3 +239,30 @@ dialog[open][data-overlay-motion][data-overlay-state="closing"]::backdrop {
     transition: none;
   }
 }
+
+/* Keep content mounted so both expansion and collapse can animate. */
+.ds-collapsible {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 220ms ease,
+    opacity 220ms ease,
+    visibility 0s 220ms;
+}
+.ds-collapsible[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.ds-collapsible-content {
+  min-height: 0;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-collapsible {
+    transition: none;
+  }
+}
