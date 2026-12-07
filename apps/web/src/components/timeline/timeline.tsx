@@ -75,6 +75,7 @@ export function Timeline({
         return (
           <TimelineItem
             key={item.slug}
+            interactive={Boolean(onSelectInteraction)}
             selected={selected}
             upcoming={upcoming}
             summary={
@@ -83,6 +84,8 @@ export function Timeline({
                   variant="record"
                   size="content"
                   aria-current={selected ? "true" : undefined}
+                  aria-haspopup="dialog"
+                  data-timeline-row-trigger
                   onClick={() => onSelectInteraction(item.slug)}
                 >
                   {summary}

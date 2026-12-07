@@ -60,7 +60,7 @@ export { CountBadge, RecordIcon, RecordMeta, RecordText, StatusDot } from "./com
 export { SearchField } from "./components/workspace/search-field.js";
 export { Surface } from "./components/workspace/surface.js";
 export { Text } from "./components/workspace/text.js";
-export { TimelineItem, TimelineRail } from "./components/workspace/timeline-layout.js";
+export { TimelineItem, TimelineRail, TimelineSummary } from "./components/workspace/timeline-layout.js";
 export {
   AlertMessage,
   DetailList,

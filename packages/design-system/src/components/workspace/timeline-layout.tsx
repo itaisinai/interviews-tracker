@@ -4,13 +4,23 @@ export function TimelineRail({ children }: { children: ReactNode }) {
   return <ol className="relative grid min-w-0 gap-3 border-s border-outline-variant ps-3 sm:ps-4">{children}</ol>;
 }
 
+export function TimelineSummary({ children }: { children: ReactNode }) {
+  return (
+    <div className="[&>a]:block [&>a]:rounded-lg [&>a:hover]:bg-surface-container-low [&>a:focus-visible]:outline [&>a:focus-visible]:outline-2 [&>a:focus-visible]:outline-primary">
+      {children}
+    </div>
+  );
+}
+
 export function TimelineItem({
+  interactive = false,
   selected = false,
   upcoming = false,
   summary,
   actions,
   children,
 }: {
+  interactive?: boolean;
   selected?: boolean;
   upcoming?: boolean;
   summary: ReactNode;
@@ -19,7 +29,7 @@ export function TimelineItem({
 }) {
   return (
     <li
-      className={`relative grid min-w-0 gap-2 rounded-lg p-2 ${selected ? "bg-[rgb(var(--color-action-wash))]" : ""}`}
+      className={`relative grid min-w-0 gap-2 rounded-lg p-2 ${selected ? "bg-[rgb(var(--color-action-wash))]" : ""} ${interactive ? "[&_[data-timeline-row-trigger]]:after:absolute [&_[data-timeline-row-trigger]]:after:inset-0 [&_[data-timeline-row-trigger]]:after:cursor-pointer [&_a]:relative [&_a]:z-10" : ""}`}
     >
       <span
         aria-hidden="true"
@@ -27,7 +37,7 @@ export function TimelineItem({
       />
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1 basis-48">{summary}</div>
-        {actions}
+        {interactive && actions ? <div className="relative z-10">{actions}</div> : actions}
       </div>
       {children}
     </li>

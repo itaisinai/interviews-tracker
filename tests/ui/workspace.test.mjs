@@ -527,6 +527,23 @@ test("a pending company deletion cannot dismiss another company's details", { ti
   })
 );
 
+test("a company timeline links to its opportunity, where the full interaction row opens details", () =>
+  inWorkspace(async (page, go) => {
+    await go("/companies/lumenfold");
+    await page.getByRole("link", { name: "Open Lumenfold Platform Engineer opportunity" }).click();
+    await page.waitForURL("**/opportunities/lumenfold");
+    const button = page.getByRole("main").getByRole("button", { name: /Phone Call/ });
+    assert.equal(await button.getAttribute("aria-haspopup"), "dialog");
+    const row = page.getByRole("main").getByRole("listitem").filter({
+      has: page.getByRole("button", { name: /Phone Call/ }),
+    });
+    await row.click({ position: { x: 3, y: 3 } });
+    const selected = interactionDrawer(page).getByRole("button", { name: /Phone Call/ });
+    await selected.waitFor();
+    assert.equal(await selected.getAttribute("aria-current"), "true");
+  })
+);
+
 test("an empty focus query still allows inline interaction selection", () =>
   inWorkspace(async (page, go) => {
     const path = "/opportunities/lumenfold?interaction=";
