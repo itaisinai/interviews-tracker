@@ -25,14 +25,25 @@ function buildOpportunityScopedGmailMessageStateWhere(jobOpportunityId?: string 
   return { jobOpportunityId } satisfies Prisma.GmailMessageStateWhereInput;
 }
 
-export async function getOpportunityMessageStates(input: { auth0Email: string; jobOpportunityId: string }) {
+type CompanyGmailScope = { auth0Email: string; companyId: string; jobOpportunityId: string };
+
+export async function getOpportunityMessageStates(input: CompanyGmailScope) {
+  const opportunities = await prisma.jobOpportunity.findMany({
+    where: { ownerEmail: input.auth0Email, companyId: input.companyId },
+    select: { id: true },
+  });
+  const jobOpportunityId = { in: opportunities.map((opportunity) => opportunity.id) };
   const [states, interactions] = await Promise.all([
     prisma.gmailMessageState.findMany({
-      where: { auth0Email: input.auth0Email, jobOpportunityId: input.jobOpportunityId },
+      where: {
+        auth0Email: input.auth0Email,
+        jobOpportunityId,
+        OR: [{ status: { not: "HIDDEN" } }, { jobOpportunityId: input.jobOpportunityId }],
+      },
       select: { messageId: true, status: true },
     }),
     prisma.interaction.findMany({
-      where: { ownerEmail: input.auth0Email, jobOpportunityId: input.jobOpportunityId },
+      where: { ownerEmail: input.auth0Email, jobOpportunityId },
       select: { gmailMessageId: true, attachedEmails: { select: { gmailMessageId: true } } },
     }),
   ]);
@@ -125,7 +136,7 @@ export async function unignoreGmailMessage(input: { auth0Email: string; messageI
   });
 }
 
-export async function listTrackedGmailMessages(input: { auth0Email: string; jobOpportunityId: string }) {
+export async function listTrackedGmailMessages(input: CompanyGmailScope) {
   const access = await getAccessTokenForEmail(input.auth0Email);
 
   if (!access) {

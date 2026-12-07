@@ -112,6 +112,7 @@ export function belongsToOpportunityCompany(
 }
 
 export async function searchGmailMessages(input: {
+  companyId: string;
   auth0Email: string;
   jobOpportunityId: string;
   companyName: string;
