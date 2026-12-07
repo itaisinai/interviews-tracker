@@ -15,6 +15,7 @@ import {
   Stack,
   SupportingText,
   TableIdentity,
+  TextLink,
   WorkspaceColumns,
   WorkspacePanel,
 } from "@interviews-tracker/design-system";
@@ -32,7 +33,7 @@ function PipelineRecords({ opportunities }: { opportunities: Opportunity[] }) {
   return (
     <RecordList>
       {opportunities.map((item) => (
-        <Link key={item.slug} to={`/opportunities/${item.slug}`}>
+        <TextLink as={Link} key={item.slug} to={`/opportunities/${item.slug}`}>
           <TableIdentity
             initials={initials(item.company.name)}
             label={<bdi>{item.company.name}</bdi>}
@@ -44,7 +45,7 @@ function PipelineRecords({ opportunities }: { opportunities: Opportunity[] }) {
             }
           />
           {item.nextStep ? <SupportingText>{item.nextStep}</SupportingText> : null}
-        </Link>
+        </TextLink>
       ))}
     </RecordList>
   );

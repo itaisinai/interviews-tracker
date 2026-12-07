@@ -14,6 +14,7 @@ import {
   StatusPanel,
   SupportingText,
   TableIdentity,
+  TextLink,
   WorkspaceColumns,
   WorkspacePanel,
 } from "@interviews-tracker/design-system";
@@ -126,13 +127,13 @@ export function SearchPage() {
                     <WorkspacePanel key={key} title={sectionLabels[key]}>
                       <RecordList>
                         {results[key].map((item) => (
-                          <Link key={`${item.type}-${item.id}`} to={item.href}>
+                          <TextLink as={Link} key={`${item.type}-${item.id}`} to={item.href}>
                             <TableIdentity
                               initials={initials(item.title)}
                               label={<bdi>{item.title}</bdi>}
                               detail={<bdi>{item.subtitle}</bdi>}
                             />
-                          </Link>
+                          </TextLink>
                         ))}
                       </RecordList>
                     </WorkspacePanel>

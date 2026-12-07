@@ -12,6 +12,7 @@ import {
   Stack,
   Text,
   Textarea,
+  TextLink,
   WorkspacePanel,
 } from "@interviews-tracker/design-system";
 
@@ -135,11 +136,11 @@ export function useLinkedinImport() {
             </Stack>
           )}
           {existing && (
-            <Link to={`/opportunities/${existing}`}>
+            <TextLink as={Link} to={`/opportunities/${existing}`}>
               <Text as="span" tone="primary" weight="strong">
                 Open existing opportunity
               </Text>
-            </Link>
+            </TextLink>
           )}
           {preview.error && (
             <Text role="alert" tone="error">

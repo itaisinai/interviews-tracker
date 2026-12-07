@@ -13,6 +13,14 @@ The design system now lives in `packages/design-system`.
 - Each reusable component lives in its own folder and exports through `index.ts`.
 - Component folders and files use `kebab-case`.
 
+## Application styling
+
+`packages/design-system` owns the visual styling of the web app and LinkedIn extension, including layout, spacing, typography, colors, and interaction states. App views choose components and named variants and supply behavior, content, and accessibility attributes. When a design or layout is missing, extend the design system first.
+
+Use design-system controls and links. Keep app-owned stylesheets, styling libraries, inline styles, Tailwind classes, and class overrides out of production app code. Semantic HTML for document structure is fine. The extension uses the generated design-system assets and their native components and layouts.
+
+`yarn lint` enforces these boundaries in CI and checks that the generated extension assets match their design-system sources. Storybook stories and tests may style their own fixtures.
+
 ## Tokens
 
 Semantic tokens live in `packages/design-system/src/styles/tokens.css` and are mapped into Tailwind.

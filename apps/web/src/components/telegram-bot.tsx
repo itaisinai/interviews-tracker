@@ -10,6 +10,7 @@ import {
   Stack,
   SupportingText,
   Textarea,
+  TextLink,
 } from "@interviews-tracker/design-system";
 
 import { useLocalStorage } from "../hooks/use-local-storage";
@@ -90,9 +91,9 @@ function formatMarkdown(text: string): JSX.Element {
       }
       // Add link
       parts.push(
-        <a key={`link-${key++}`} href={markdownLinkMatch[2]} target="_blank" rel="noopener noreferrer">
+        <TextLink key={`link-${key++}`} href={markdownLinkMatch[2]} target="_blank" rel="noopener noreferrer">
           {markdownLinkMatch[1]}
-        </a>
+        </TextLink>
       );
       remaining = remaining.substring(markdownLinkMatch.index + markdownLinkMatch[0].length);
       continue;
@@ -110,9 +111,9 @@ function formatMarkdown(text: string): JSX.Element {
       // Shorten display text for long URLs
       const displayText = url.length > 50 ? `${url.substring(0, 47)}...` : url;
       parts.push(
-        <a key={`url-${key++}`} href={url} target="_blank" rel="noopener noreferrer" title={url}>
+        <TextLink key={`url-${key++}`} href={url} target="_blank" rel="noopener noreferrer" title={url}>
           {displayText}
-        </a>
+        </TextLink>
       );
       remaining = remaining.substring(urlMatch.index + urlMatch[0].length);
       continue;
