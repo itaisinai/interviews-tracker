@@ -71,20 +71,20 @@ export function OpportunityInteractionTimeline({
   );
   const latestInteraction = orderedInteractions.at(-1) ?? null;
   const summary = (
-    <Stack as="span" spacing="compact">
-      <TableIdentity
-        as="span"
-        initials={initials(companyName)}
-        label={<bdi>{companyName}</bdi>}
-        detail={<bdi>{roleTitle}</bdi>}
-      />
-      <Inline as="span" wrap>
-        {opportunityBadge ? <Badge tone={opportunityBadge.tone}>{opportunityBadge.label}</Badge> : null}
-        <SupportingText>
-          {orderedInteractions.length} {orderedInteractions.length === 1 ? "interaction" : "interactions"}
-        </SupportingText>
-      </Inline>
-    </Stack>
+    <TableIdentity
+      as="span"
+      initials={initials(companyName)}
+      label={<bdi>{companyName}</bdi>}
+      detail={<bdi>{roleTitle}</bdi>}
+      metadata={
+        <Inline as="span" wrap>
+          {opportunityBadge ? <Badge tone={opportunityBadge.tone}>{opportunityBadge.label}</Badge> : null}
+          <SupportingText>
+            {orderedInteractions.length} {orderedInteractions.length === 1 ? "interaction" : "interactions"}
+          </SupportingText>
+        </Inline>
+      }
+    />
   );
 
   return (

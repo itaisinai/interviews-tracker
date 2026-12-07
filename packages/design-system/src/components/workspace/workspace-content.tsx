@@ -39,11 +39,13 @@ export function TableIdentity({
   label,
   detail,
   initials,
+  metadata,
 }: {
   as?: "div" | "span";
   label: ReactNode;
   detail: ReactNode;
   initials: string;
+  metadata?: ReactNode;
 }) {
   return (
     <Element className="flex min-w-0 items-start gap-3">
@@ -56,6 +58,7 @@ export function TableIdentity({
       <Element className="min-w-0 break-words [overflow-wrap:anywhere]">
         <Element className="block font-semibold text-on-background [&_a:hover]:underline">{label}</Element>
         <Element className="block text-on-surface-variant">{detail}</Element>
+        {metadata ? <Element className="mt-2 block">{metadata}</Element> : null}
       </Element>
     </Element>
   );
