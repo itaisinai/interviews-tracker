@@ -17,6 +17,7 @@ import { InteractionTimelinePanel } from "./interaction-timeline-panel";
 type InteractionsDrawerProps = {
   selectedInteraction: Interaction | null;
   selectedOpportunity: Opportunity | null;
+  currentCompanySlug?: string;
   onClose: () => void;
   fullscreen?: boolean;
   onSelectInteraction?: (interactionSlug: string) => void;
@@ -27,6 +28,7 @@ type InteractionsDrawerProps = {
 export function InteractionsDrawer({
   selectedInteraction,
   selectedOpportunity,
+  currentCompanySlug,
   onClose,
   fullscreen = false,
   onSelectInteraction,
@@ -136,6 +138,15 @@ export function InteractionsDrawer({
 
   const displayInteraction = selectedTimelineInteraction ?? activeInteraction;
 
+  function handleOpenCompany() {
+    if (!opportunity) return;
+    if (currentCompanySlug && currentCompanySlug === opportunity.company.slug) {
+      onClose();
+      return;
+    }
+    navigate(`/companies/${encodeURIComponent(opportunity.company.slug)}`);
+  }
+
   const handleOpenFullscreen = () => {
     if (opportunity) {
       navigate(`/opportunities/${opportunity.slug}?interaction=${displayInteraction.slug}`);
@@ -158,11 +169,7 @@ export function InteractionsDrawer({
       actions={
         <>
           {opportunity?.company.name ? (
-            <Button
-              variant="secondary"
-              leadingIcon="business"
-              onClick={() => navigate(`/companies/${opportunity.company.slug}`)}
-            >
+            <Button variant="secondary" leadingIcon="business" onClick={handleOpenCompany}>
               Company
             </Button>
           ) : null}

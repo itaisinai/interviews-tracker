@@ -577,6 +577,23 @@ test("the focused interview URL follows the timeline after reload", () =>
   })
 );
 
+test("Company closes its own timeline drawer and preserves the company URL and focus", () =>
+  inWorkspace(async (page, go) => {
+    for (const path of ["/companies/lumenfold", "/companies/company-lumenfold/?source=fixture#timeline"]) {
+      await go(path);
+      const opener = page.getByRole("main").getByRole("button", { name: /Phone Call/ });
+      await opener.press("Enter");
+      const drawer = interactionDrawer(page);
+      const initialHistoryLength = await page.evaluate(() => history.length);
+      await drawer.getByRole("button", { name: "Company", exact: true }).click();
+      await waitForClosed(page.locator("dialog"));
+      assert.ok(page.url().endsWith(path));
+      assert.equal(await page.evaluate(() => history.length), initialHistoryLength);
+      assert.equal(await opener.evaluate((element) => document.activeElement === element), true);
+    }
+  })
+);
+
 test("Company navigation from a focused interview keeps the previous interview in history", () =>
   inWorkspace(async (page, go) => {
     const path = "/opportunities/lumenfold?interaction=round-one&source=fixture";

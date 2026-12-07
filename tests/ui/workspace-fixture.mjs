@@ -11,7 +11,7 @@ function opportunity(slug, name, roleTitle, status) {
     id: slug,
     slug,
     ownerEmail,
-    company: { id: slug, slug, name, ownerEmail, domains: [] },
+    company: { id: `company-${slug}`, slug, name, ownerEmail, domains: [] },
     roleTitle,
     status,
     pipelineType: "ACTIVE_PROCESS",
@@ -55,6 +55,8 @@ function fixtureResponses() {
     updatedAt: item.updatedAt,
   }));
 
+  const companyDetail = { ...companyRows[0], opportunities: [lumen], interactions: lumen.interactions, people: [] };
+
   return new Map([
     ["/api/opportunities", [lumen, pollen]],
     ["/api/opportunities/list", [lumen, pollen]],
@@ -67,7 +69,8 @@ function fixtureResponses() {
     ["/api/interactions", [laterInterview, priorInterview, earlyCall, earlyInterview]],
     ["/api/companies", companyRows],
     ["/api/companies/list", companyRows],
-    ["/api/companies/lumenfold", { ...companyRows[0], opportunities: [lumen], interactions: lumen.interactions, people: [] }],
+    ["/api/companies/lumenfold", companyDetail],
+    ["/api/companies/company-lumenfold", companyDetail],
     ["/api/dashboard", {
       counts: { activeProcesses: 2, potential: 0, upcomingInteractions: 3 },
       upcomingInteractions: [earlyCall, earlyInterview, laterInterview],
