@@ -1,4 +1,4 @@
-import { Badge, Button, MaterialIcon } from "@interviews-tracker/design-system";
+import { Badge, Button, Inline, MaterialIcon, Text, WorkspacePanel } from "@interviews-tracker/design-system";
 
 export type SavedJobSearch = {
   id: string;
@@ -22,46 +22,39 @@ export function SavedSearches({ searches, onSelectSearch, onDeleteSearch }: Save
   }
 
   return (
-    <div className="panel p-4">
-      <div className="flex items-center gap-2 mb-3">
-        <MaterialIcon name="bookmark" className="text-gray-600" />
-        <h3 className="text-sm font-medium text-gray-900">Saved Searches</h3>
-      </div>
-      <div className="flex flex-wrap gap-2">
+    <WorkspacePanel title="Saved Searches" actions={<MaterialIcon name="bookmark" tone="muted" />}>
+      <Inline wrap alignment="start">
         {searches.map((search) => (
-          <div
-            key={search.id}
-            className="group flex items-center gap-2 px-3 py-2 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 transition-colors cursor-pointer"
-            onClick={() => onSelectSearch(search)}
-          >
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-gray-900">{search.name}</span>
+          <Inline key={search.id}>
+            <Button variant="secondary" onClick={() => onSelectSearch(search)}>
+              <Text as="span" size="detail" weight="medium">
+                {search.name}
+              </Text>
               {search.remoteOnly && (
                 <Badge tone="neutral">
-                  <MaterialIcon name="home" className="text-xs" />
+                  <MaterialIcon name="home" size={12} />
                   Remote
                 </Badge>
               )}
               {search.location && (
                 <Badge tone="neutral">
-                  <MaterialIcon name="location_on" className="text-xs" />
+                  <MaterialIcon name="location_on" size={12} />
                   {search.location}
                 </Badge>
               )}
-            </div>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onDeleteSearch(search.id);
-              }}
-              className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-red-100 rounded"
+            </Button>
+            <Button
+              onClick={() => onDeleteSearch(search.id)}
+              aria-label={`Delete search: ${search.name}`}
+              variant="danger"
+              size="icon"
               title="Delete search"
             >
-              <MaterialIcon name="close" className="text-sm text-red-600" />
-            </button>
-          </div>
+              <MaterialIcon name="close" size={14} tone="danger" />
+            </Button>
+          </Inline>
         ))}
-      </div>
-    </div>
+      </Inline>
+    </WorkspacePanel>
   );
 }

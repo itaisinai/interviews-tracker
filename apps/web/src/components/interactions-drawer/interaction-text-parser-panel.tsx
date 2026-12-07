@@ -2,7 +2,19 @@ import { type ReactNode, useMemo, useState } from "react";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { Button, MaterialIcon, ProcessStateCard } from "@interviews-tracker/design-system";
+import {
+  AlertMessage,
+  Button,
+  FormField,
+  IconLink,
+  Inline,
+  MaterialIcon,
+  ProcessStateCard,
+  Stack,
+  Surface,
+  Text,
+  Textarea,
+} from "@interviews-tracker/design-system";
 
 import { api } from "../../lib/api";
 import { getErrorMessage } from "../../lib/error";
@@ -104,33 +116,37 @@ export function InteractionTextParserPanel({
   };
 
   return (
-    <section className="rounded-2xl border border-outline-variant bg-surface-container-low p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-label-md text-label-md uppercase text-on-surface-variant">Free text parser</p>
-          <h4 className="font-title-md text-title-md font-bold">Paste message or notes</h4>
-          <p className="mt-1 text-body-md text-on-surface-variant">
+    <Surface as="section" tone="muted" padding="roomy">
+      <Inline alignment="start" justify="between" spacing="normal">
+        <Stack spacing="tight">
+          <Text size="label" tone="muted">
+            Free text parser
+          </Text>
+          <Text as="h4" size="title" weight="strong">
+            Paste message or notes
+          </Text>
+          <Text tone="muted" before="tight">
             {companyName} · {roleTitle}
-          </p>
-        </div>
+          </Text>
+        </Stack>
         <Button variant="secondary" onClick={resetToDraft}>
           <MaterialIcon name="refresh" />
           Reset
         </Button>
-      </div>
+      </Inline>
 
       <Field label="Text to parse">
-        <textarea
-          className="input min-h-40"
+        <Textarea
+          long
           placeholder="Paste recruiter messages, interview notes, calendar text, email snippets, or WhatsApp messages here..."
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
       </Field>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
+      <Inline before="comfortable" wrap spacing="normal">
         <Button
-          className="btn btn-primary"
+          variant="primary"
           loading={isParsing}
           loadingLabel="Parsing..."
           leadingIcon="auto_awesome"
@@ -141,7 +157,7 @@ export function InteractionTextParserPanel({
         </Button>
         {draft ? (
           <Button
-            className="btn btn-secondary"
+            variant="secondary"
             loading={saveInteraction.isPending}
             loadingLabel="Saving..."
             leadingIcon="save"
@@ -150,9 +166,9 @@ export function InteractionTextParserPanel({
             Save interaction
           </Button>
         ) : null}
-      </div>
+      </Inline>
 
-      <div className="mt-4">
+      <Stack before="comfortable" spacing="tight">
         <ProcessStateCard
           title="Text parsing"
           message={meta.title}
@@ -160,56 +176,54 @@ export function InteractionTextParserPanel({
           tone={meta.tone}
           progress={progress}
         />
-      </div>
+      </Stack>
 
       {error && runState === "failed" ? (
-        <div className="mt-4 rounded-lg border border-error/30 bg-error-container px-4 py-3 text-on-error-container">
-          <p className="font-body-md text-body-md font-semibold">Parsing failed</p>
-          <p className="mt-1 font-body-md text-body-md">{error}</p>
-        </div>
+        <AlertMessage before="comfortable" tone="error">
+          <Text weight="strong">Parsing failed</Text>
+          <Text before="tight">{error}</Text>
+        </AlertMessage>
       ) : null}
 
       {saveError ? (
-        <div className="mt-4 rounded-lg border border-error/30 bg-error-container px-4 py-3 text-on-error-container">
-          <p className="font-body-md text-body-md font-semibold">Save failed</p>
-          <p className="mt-1 font-body-md text-body-md">{saveError}</p>
-        </div>
+        <AlertMessage before="comfortable" tone="error">
+          <Text weight="strong">Save failed</Text>
+          <Text before="tight">{saveError}</Text>
+        </AlertMessage>
       ) : null}
 
       {saveMessage ? (
-        <p className="mt-4 rounded-lg bg-primary-container px-4 py-3 text-body-md text-on-primary-container">
+        <AlertMessage before="comfortable" tone="success">
           {saveMessage}
-        </p>
+        </AlertMessage>
       ) : null}
 
       {draft ? (
-        <div className="mt-5 rounded-2xl border border-outline-variant bg-white p-5">
-          <p className="font-label-md text-label-md uppercase text-on-surface-variant">Review interaction</p>
+        <Surface padding="roomy" before="roomy">
+          <Text size="label" tone="muted">
+            Review interaction
+          </Text>
           {draft.meetingLink ? (
-            <p className="mt-2 rounded-xl border border-outline-variant bg-surface-container-low px-4 py-3 text-body-md text-on-background">
-              <span className="font-semibold text-on-surface-variant">Meeting link: </span>
-              <a
-                className="text-primary hover:underline"
-                href={draft.meetingLink}
-                rel="noreferrer noopener"
-                target="_blank"
-              >
+            <Surface tone="muted" before="compact">
+              <Text as="span" tone="muted" weight="strong">
+                Meeting link:{" "}
+              </Text>
+              <IconLink href={draft.meetingLink} target="_blank" rel="noreferrer noopener">
                 {draft.meetingLink}
-              </a>
-            </p>
+              </IconLink>
+            </Surface>
           ) : null}
           <InteractionDraftFields draft={draft} setDraft={setDraft} />
-        </div>
+        </Surface>
       ) : null}
-    </section>
+    </Surface>
   );
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="mt-4 block space-y-1">
-      <span className="label">{label}</span>
-      {children}
-    </label>
+    <Stack before="comfortable">
+      <FormField label={label}>{children}</FormField>
+    </Stack>
   );
 }

@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { useMutation } from "@tanstack/react-query";
 
-import { Button } from "@interviews-tracker/design-system";
+import { AlertMessage, Button, Inline, PanelActions, Stack, Surface, Text } from "@interviews-tracker/design-system";
 
 import { api } from "../../lib/api";
 import type { InteractionDraft } from "../../lib/types";
@@ -49,39 +49,40 @@ export function ManualInteractionForm({
   });
 
   return (
-    <div className="space-y-6">
+    <Stack spacing="roomy">
       {initialDraft && (
-        <div className="rounded-lg bg-blue-50 border border-blue-200 p-4">
-          <div className="flex items-start gap-2">
-            <span className="text-blue-600 text-sm">✨</span>
-            <p className="text-sm text-blue-900">
-              We've extracted these details from your message. Review and edit as needed before saving.
-            </p>
-          </div>
-        </div>
+        <AlertMessage>
+          We've extracted these details from your message. Review and edit as needed before saving.
+        </AlertMessage>
       )}
 
-      <div className="rounded-lg border border-neutral-200 bg-neutral-50/50 p-4">
-        <div className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-500">Adding to</div>
-        <div className="font-medium text-neutral-900">{companyName}</div>
-        <div className="text-sm text-neutral-600">{roleTitle}</div>
-      </div>
+      <Surface tone="muted">
+        <Text as="div" size="label" tone="muted" weight="medium" after="compact">
+          Adding to
+        </Text>
+        <Text as="div" weight="medium">
+          {companyName}
+        </Text>
+        <Text as="div" size="detail" tone="muted">
+          {roleTitle}
+        </Text>
+      </Surface>
 
       <InteractionDraftFields draft={draft} setDraft={setDraft as any} />
 
-      <div className="flex gap-3 border-t border-neutral-200 pt-6">
+      <PanelActions>
         <Button
           loading={createInteraction.isPending}
           loadingLabel="Saving..."
           onClick={() => createInteraction.mutate()}
-          className="btn btn-primary"
+          variant="primary"
         >
           Save Interaction
         </Button>
         <Button onClick={onCancel} variant="secondary">
           Cancel
         </Button>
-      </div>
-    </div>
+      </PanelActions>
+    </Stack>
   );
 }

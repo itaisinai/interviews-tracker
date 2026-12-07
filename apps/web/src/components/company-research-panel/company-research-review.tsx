@@ -1,6 +1,17 @@
 import { useState } from "react";
 
-import { Button, IconLink, MaterialIcon } from "@interviews-tracker/design-system";
+import {
+  AlertMessage,
+  Badge,
+  Button,
+  FormGrid,
+  IconLink,
+  Inline,
+  MaterialIcon,
+  Stack,
+  Surface,
+  Text,
+} from "@interviews-tracker/design-system";
 
 import type { CompanyResearchExistingData, CompanyResearchResult } from "../../lib/types";
 
@@ -41,42 +52,40 @@ export function CompanyResearchReview({
   const [isSourceUrlsExpanded, setIsSourceUrlsExpanded] = useState(false);
 
   return (
-    <div className="mt-6 rounded-2xl border border-outline-variant bg-surface-container-low p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <Surface tone="muted" padding="roomy" before="spacious">
+      <Inline wrap justify="between" spacing="normal">
         <div>
-          <p className="font-label-md text-label-md uppercase text-on-surface-variant">Review</p>
-          <h4 className="font-title-md text-title-md font-bold">Extracted company research</h4>
+          <Text size="label" tone="muted">
+            Review
+          </Text>
+          <Text as="h4" size="title" weight="strong">
+            Extracted company research
+          </Text>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="secondary" className="text-error hover:bg-error-container" onClick={onCancel}>
+        <Inline>
+          <Button variant="danger" onClick={onCancel}>
             <MaterialIcon name="close" />
             Cancel
           </Button>
-          <span className="rounded-full bg-primary-container px-3 py-1 font-label-md text-label-md text-on-primary-container">
-            {research.confidence} confidence
-          </span>
-          <Button
-            className="btn btn-primary"
-            loading={isSaving}
-            loadingLabel="Saving..."
-            leadingIcon="save"
-            onClick={onSave}
-          >
+          <Badge tone="active">{research.confidence} confidence</Badge>
+          <Button variant="primary" loading={isSaving} loadingLabel="Saving..." leadingIcon="save" onClick={onSave}>
             Save research
           </Button>
-        </div>
-      </div>
+        </Inline>
+      </Inline>
 
       {saveMessage ? (
-        <p className="mt-4 rounded-lg bg-primary-container px-4 py-3 text-body-md text-on-primary-container">
+        <AlertMessage before="comfortable" tone="success">
           {saveMessage}
-        </p>
+        </AlertMessage>
       ) : null}
       {saveError ? (
-        <p className="mt-4 rounded-lg bg-error-container px-4 py-3 text-body-md text-on-error-container">{saveError}</p>
+        <AlertMessage before="comfortable" tone="error">
+          {saveError}
+        </AlertMessage>
       ) : null}
 
-      <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <FormGrid before="roomy">
         <EditableDetail
           label="Company title"
           value={research.companyName}
@@ -218,37 +227,38 @@ export function CompanyResearchReview({
           status={diffStatus(existingCompanyData?.productDescription ?? null, research.productDescription)}
           multiline
         />
-      </div>
+      </FormGrid>
 
       {research.sourceUrls.length > 0 && (
-        <div className="mt-5">
-          <button
+        <Stack before="roomy" spacing="tight">
+          <Button
             type="button"
             onClick={() => setIsSourceUrlsExpanded(!isSourceUrlsExpanded)}
-            className="flex w-full items-center justify-between rounded-lg p-3 transition-colors hover:bg-surface-container-high"
+            variant="navigation"
+            size="content"
           >
-            <div className="flex items-center gap-2">
-              <p className="label">Source URLs</p>
-              <span className="rounded-full bg-surface-container-high px-2 py-0.5 text-label-sm text-on-surface-variant">
-                {research.sourceUrls.length}
-              </span>
-            </div>
-            <MaterialIcon name={isSourceUrlsExpanded ? "expand_less" : "expand_more"} className="text-[20px]" />
-          </button>
+            <Inline>
+              <Text size="label" tone="muted">
+                Source URLs
+              </Text>
+              <Badge>{research.sourceUrls.length}</Badge>
+            </Inline>
+            <MaterialIcon name={isSourceUrlsExpanded ? "expand_less" : "expand_more"} size={20} />
+          </Button>
           {isSourceUrlsExpanded && (
-            <div className="mt-2 flex flex-col gap-1 pl-3">
+            <Stack before="compact" spacing="tight">
               {research.sourceUrls.map((url, index) => (
                 <IconLink key={`${url}-${index.toString()}`} href={url}>
                   {url}
                 </IconLink>
               ))}
-            </div>
+            </Stack>
           )}
-        </div>
+        </Stack>
       )}
 
       {research.rawImportantNotes.length > 0 && (
-        <div className="mt-5">
+        <Stack before="roomy" spacing="tight">
           <EditableDetail
             label="Important notes"
             value={research.rawImportantNotes.join("\n")}
@@ -258,8 +268,8 @@ export function CompanyResearchReview({
             onChange={(value) => onUpdateListField("rawImportantNotes", value ?? "")}
             multiline
           />
-        </div>
+        </Stack>
       )}
-    </div>
+    </Surface>
   );
 }

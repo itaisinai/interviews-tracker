@@ -1,6 +1,16 @@
 import { useState } from "react";
 
-import { IconLink, MaterialIcon, Modal } from "@interviews-tracker/design-system";
+import {
+  AlertMessage,
+  Button,
+  FormField,
+  IconLink,
+  Inline,
+  Modal,
+  Stack,
+  Text,
+  Textarea,
+} from "@interviews-tracker/design-system";
 
 import type { Person } from "../../lib/types";
 
@@ -35,89 +45,53 @@ export function ManualJobUpdateModal({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} size="lg" title="Update Current Job">
-      <div className="flex flex-col">
-        {/* Content */}
-        <div className="max-h-[60vh] overflow-y-auto p-6">
-          <div className="mb-6 space-y-4">
-            <div>
-              <p className="text-body-md text-on-surface-variant">
-                Paste the current job description from their LinkedIn profile. This will be parsed to extract the
-                current position details.
-              </p>
-            </div>
-
-            {person.linkedinUrl && (
-              <div>
-                <label className="label mb-2">LinkedIn Profile</label>
-                <div className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2">
-                  <IconLink href={person.linkedinUrl}>Open LinkedIn Profile</IconLink>
-                </div>
-              </div>
-            )}
-
-            <div className="rounded-lg bg-surface-container-lowest p-4">
-              <div className="flex items-start gap-3">
-                <MaterialIcon name="lightbulb" className="text-[20px] text-tertiary" />
-                <div className="flex-1 text-body-sm text-on-surface-variant">
-                  <p className="font-medium">Tip:</p>
-                  <p className="mt-1">
-                    Copy the current position section from their LinkedIn profile. Include the company name, job title,
-                    start date, and any description.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="job-description" className="label mb-2">
-              Current Job Description *
-            </label>
-            <textarea
-              id="job-description"
-              value={jobDescription}
-              onChange={(e) => setJobDescription(e.target.value)}
-              placeholder={`Example:\n\nSoftware Engineer at ${opportunityCompanyName}\nMar 2024 - Present\n\nBuilding scalable web applications...`}
-              className="h-48 w-full resize-none rounded-lg border border-outline-variant bg-surface px-3 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-              disabled={isLoading}
-            />
-            <p className="mt-2 text-body-xs text-on-surface-variant">
-              The AI will extract the job title, company name, start date, and description from this text.
-            </p>
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="flex items-center justify-between border-t border-outline-variant p-6">
-          <button
-            type="button"
-            onClick={handleClose}
-            className="rounded-lg px-6 py-2 font-medium text-on-surface transition-colors hover:bg-surface-container"
-            disabled={isLoading}
-          >
+    <Modal
+      isOpen={isOpen}
+      onClose={handleClose}
+      size="lg"
+      title="Update Current Job"
+      footer={
+        <Inline wrap justify="end">
+          <Button onClick={handleClose} variant="ghost" disabled={isLoading}>
             Cancel
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             onClick={handleSubmit}
-            disabled={!jobDescription.trim() || isLoading}
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-2 font-medium text-on-primary transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={!jobDescription.trim()}
+            loading={isLoading}
+            loadingLabel="Parsing..."
+            variant="primary"
+            leadingIcon="check"
           >
-            {isLoading ? (
-              <>
-                <div className="h-4 w-4 animate-spin rounded-full border-2 border-on-primary border-t-transparent" />
-                Parsing...
-              </>
-            ) : (
-              <>
-                <MaterialIcon name="check" className="text-[20px]" />
-                Parse & Review
-              </>
-            )}
-          </button>
-        </div>
-      </div>
+            Parse & Review
+          </Button>
+        </Inline>
+      }
+    >
+      <Stack>
+        <Text tone="muted">
+          Paste the current job description from their LinkedIn profile. This will be parsed to extract the current
+          position details.
+        </Text>
+        {person.linkedinUrl ? <IconLink href={person.linkedinUrl}>Open LinkedIn Profile</IconLink> : null}
+        <AlertMessage title="Tip">
+          Copy the current position section from their LinkedIn profile. Include the company name, job title, start
+          date, and any description.
+        </AlertMessage>
+        <FormField
+          label="Current Job Description *"
+          hint="The AI will extract the job title, company name, start date, and description from this text."
+        >
+          <Textarea
+            value={jobDescription}
+            onChange={(event) => setJobDescription(event.target.value)}
+            placeholder={`Example:\n\nSoftware Engineer at ${opportunityCompanyName}\nMar 2024 - Present\n\nBuilding scalable web applications...`}
+            long
+            required
+            disabled={isLoading}
+          />
+        </FormField>
+      </Stack>
     </Modal>
   );
 }

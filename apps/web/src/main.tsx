@@ -10,12 +10,12 @@ import { AppLayout } from "./components/app-layout";
 import { AuthGate } from "./components/auth-gate";
 import { NotificationsProvider } from "./components/notifications";
 import { queryClient } from "./lib/query-client";
+import { initialTheme } from "./lib/workspace-theme";
 
 import "@interviews-tracker/design-system/styles/tokens.css";
-import "./styles.css";
+import "@interviews-tracker/design-system/styles/web.css";
 
-// Initialize dev-banner-height to 0 by default
-document.documentElement.style.setProperty("--dev-banner-height", "0px");
+document.documentElement.dataset.theme = initialTheme();
 
 const DashboardPage = lazy(() =>
   import("./pages/dashboard-page").then((module) => ({

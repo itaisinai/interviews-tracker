@@ -2,7 +2,18 @@ import { useState } from "react";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { MaterialIcon, PageErrorState, PageLoadingState } from "@interviews-tracker/design-system";
+import {
+  ActionGroup,
+  Button,
+  FormField,
+  InlineLoadingState,
+  Input,
+  Modal,
+  PageErrorState,
+  PageLoadingState,
+  Stack,
+  StatusPanel,
+} from "@interviews-tracker/design-system";
 
 import { PageIntro } from "../../components/app-layout";
 import { api } from "../../lib/api";
@@ -52,7 +63,12 @@ export function JobSearcherPage() {
     staleTime: 5 * 60 * 1000,
   });
 
-  const { mutate: createSavedSearch } = useMutation({
+  const {
+    mutate: createSavedSearch,
+    isPending: isSavingSearch,
+    error: saveSearchError,
+    reset: resetSaveSearch,
+  } = useMutation({
     mutationFn: api.createSavedJobSearch,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["saved-job-searches"] });
@@ -75,7 +91,6 @@ export function JobSearcherPage() {
 
   const handleDrawerClose = () => {
     setIsDrawerOpen(false);
-    setSelectedJob(null);
   };
 
   const handleImportSuccess = () => {
@@ -88,7 +103,13 @@ export function JobSearcherPage() {
 
   const handleSaveSearch = () => {
     const defaultName = filters.location ? `${filters.query} in ${filters.location}` : filters.query;
-    const name = prompt("Enter a name for this search:", defaultName);
+    resetSaveSearch();
+    setSaveName(defaultName);
+    setIsSaveDialogOpen(true);
+  };
+
+  const handleConfirmSave = () => {
+    const name = saveName.trim();
     if (name) {
       createSavedSearch({
         name,
@@ -120,10 +141,10 @@ export function JobSearcherPage() {
       <PageIntro
         title="Job Searcher"
         description="Search for job opportunities on LinkedIn and import them to your pipeline"
-        actions={isFetching && <span className="text-sm text-gray-500">Searching...</span>}
+        actions={isFetching ? <InlineLoadingState label="Searching" /> : undefined}
       />
 
-      <div className="space-y-6">
+      <Stack>
         <SearchForm
           filters={filters}
           onFiltersChange={setFilters}
@@ -140,11 +161,7 @@ export function JobSearcherPage() {
         />
 
         {!activeSearch && (
-          <div className="panel p-12 text-center">
-            <MaterialIcon name="search" className="text-6xl text-gray-300 mb-4" />
-            <h3 className="text-lg font-medium mb-2">Start Your Job Search</h3>
-            <p className="text-gray-600">Enter a job title, skills, or company name to find opportunities</p>
-          </div>
+          <StatusPanel title="Start your job search" description="Enter a job title, skills or company name." />
         )}
 
         {isLoading && activeSearch && <PageLoadingState title="" description="Searching LinkedIn..." />}
@@ -153,28 +170,54 @@ export function JobSearcherPage() {
           <PageErrorState
             title="Search Failed"
             description={(error as Error)?.message ?? "Failed to search jobs"}
-            onRetry={() => handleSearch()}
+            onRetry={() => void refetch()}
           />
         )}
 
         {!isLoading && !isError && activeSearch && searchResults.length === 0 && (
-          <div className="panel p-12 text-center">
-            <MaterialIcon name="info" className="text-6xl text-gray-300 mb-4" />
-            <h3 className="text-lg font-medium mb-2">No Results Found</h3>
-            <p className="text-gray-600">Try adjusting your search query or filters</p>
-          </div>
+          <StatusPanel title="No jobs found" description="Try adjusting your search query or filters." />
         )}
 
         {!isLoading && !isError && searchResults.length > 0 && (
           <JobResultsList results={searchResults} onJobClick={handleJobClick} />
         )}
-      </div>
+      </Stack>
+      <Modal
+        isOpen={isSaveDialogOpen}
+        title="Name saved search"
+        size="sm"
+        onClose={() => setIsSaveDialogOpen(false)}
+        footer={
+          <ActionGroup>
+            <Button variant="secondary" onClick={() => setIsSaveDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" form="save-job-search" loading={isSavingSearch} disabled={!saveName.trim()}>
+              Save search
+            </Button>
+          </ActionGroup>
+        }
+      >
+        <form
+          id="save-job-search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            handleConfirmSave();
+          }}
+        >
+          <FormField label="Search name" error={saveSearchError?.message}>
+            <Input value={saveName} onChange={(event) => setSaveName(event.target.value)} required />
+          </FormField>
+        </form>
+      </Modal>
 
       {selectedJob && (
         <JobDetailDrawer
+          key={selectedJob.url}
           job={selectedJob}
           isOpen={isDrawerOpen}
           onClose={handleDrawerClose}
+          onAfterClose={() => setSelectedJob(null)}
           onImportSuccess={handleImportSuccess}
         />
       )}

@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { MaterialIcon, Modal } from "@interviews-tracker/design-system";
+import { Button, FormGrid, MaterialIcon, Modal, RecordIcon, Stack, Text } from "@interviews-tracker/design-system";
 
 import type { InteractionDraft } from "../../lib/types";
 
@@ -59,56 +59,59 @@ export function AddInteractionModal({
 
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title={`${modalAction} — ${companyName}`} size="lg">
-      <div className="p-6">
+      <>
         {mode === "chooser" && (
-          <div className="space-y-4">
-            <p className="text-sm text-neutral-600">
-              Choose how you'd like to add an interaction for <span className="font-medium">{companyName}</span>
-            </p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <button
-                type="button"
-                onClick={() => setMode("gmail")}
-                className="flex flex-col items-start gap-3 rounded-xl border-2 border-neutral-200 bg-white p-6 text-left transition-all hover:border-emerald-500 hover:shadow-md"
-              >
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                  <MaterialIcon name="mail" className="text-[24px]" />
-                </div>
+          <Stack spacing="comfortable">
+            <Text size="detail" tone="muted">
+              Choose how you'd like to add an interaction for{" "}
+              <Text as="span" weight="medium">
+                {companyName}
+              </Text>
+            </Text>
+            <FormGrid collapseAt="compact" columns={3}>
+              <Button type="button" onClick={() => setMode("gmail")} variant="choice" size="content">
+                <RecordIcon tone="brand" size="large">
+                  <MaterialIcon name="mail" size={24} />
+                </RecordIcon>
                 <div>
-                  <h3 className="font-semibold text-neutral-900">Import from Gmail</h3>
-                  <p className="mt-1 text-sm text-neutral-600">Search your emails and auto-extract details</p>
+                  <Text as="h3" weight="strong">
+                    Import from Gmail
+                  </Text>
+                  <Text size="detail" tone="muted" before="tight">
+                    Search your emails and auto-extract details
+                  </Text>
                 </div>
-              </button>
+              </Button>
 
-              <button
-                type="button"
-                onClick={() => setMode("text-parse")}
-                className="flex flex-col items-start gap-3 rounded-xl border-2 border-neutral-200 bg-white p-6 text-left transition-all hover:border-emerald-500 hover:shadow-md"
-              >
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                  <MaterialIcon name="auto_awesome" className="text-[24px]" />
-                </div>
+              <Button type="button" onClick={() => setMode("text-parse")} variant="choice" size="content">
+                <RecordIcon tone="info" size="large">
+                  <MaterialIcon name="auto_awesome" size={24} />
+                </RecordIcon>
                 <div>
-                  <h3 className="font-semibold text-neutral-900">Parse from Text</h3>
-                  <p className="mt-1 text-sm text-neutral-600">Paste a message and extract details</p>
+                  <Text as="h3" weight="strong">
+                    Parse from Text
+                  </Text>
+                  <Text size="detail" tone="muted" before="tight">
+                    Paste a message and extract details
+                  </Text>
                 </div>
-              </button>
+              </Button>
 
-              <button
-                type="button"
-                onClick={() => setMode("manual")}
-                className="flex flex-col items-start gap-3 rounded-xl border-2 border-neutral-200 bg-white p-6 text-left transition-all hover:border-emerald-500 hover:shadow-md"
-              >
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-neutral-100 text-neutral-600">
-                  <MaterialIcon name="edit" className="text-[24px]" />
-                </div>
+              <Button type="button" onClick={() => setMode("manual")} variant="choice" size="content">
+                <RecordIcon tone="muted" size="large">
+                  <MaterialIcon name="edit" size={24} />
+                </RecordIcon>
                 <div>
-                  <h3 className="font-semibold text-neutral-900">Add Manually</h3>
-                  <p className="mt-1 text-sm text-neutral-600">Enter interaction details yourself</p>
+                  <Text as="h3" weight="strong">
+                    Add Manually
+                  </Text>
+                  <Text size="detail" tone="muted" before="tight">
+                    Enter interaction details yourself
+                  </Text>
                 </div>
-              </button>
-            </div>
-          </div>
+              </Button>
+            </FormGrid>
+          </Stack>
         )}
 
         {mode === "gmail" && (
@@ -151,7 +154,7 @@ export function AddInteractionModal({
             onCancel={() => setMode("chooser")}
           />
         )}
-      </div>
+      </>
     </Modal>
   );
 }

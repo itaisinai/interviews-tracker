@@ -1,6 +1,20 @@
 import type { ReactNode } from "react";
 
-import { Button } from "@interviews-tracker/design-system";
+import {
+  AlertMessage,
+  Button,
+  DetailList,
+  FormField,
+  FormGrid,
+  IconLink,
+  Inline,
+  Input,
+  Select,
+  Stack,
+  Surface,
+  Text,
+  Textarea,
+} from "@interviews-tracker/design-system";
 
 import { interactionStatusOptions, interactionTypeOptions } from "../../lib/enum-labels";
 import type {
@@ -11,7 +25,8 @@ import type {
 } from "../../lib/types";
 import { Badge } from "../badge";
 
-import { type InteractionDiffField, toDateValue, toTimeValue } from "./gmail-interaction-panel-helpers";
+import { GmailDateTimeFields } from "./gmail-date-time-fields";
+import { type InteractionDiffField } from "./gmail-interaction-panel-helpers";
 
 type GmailReviewPanelProps = {
   draft: GmailInteractionDraft;
@@ -57,23 +72,29 @@ export function GmailReviewPanel({
   onDraftChange,
 }: GmailReviewPanelProps) {
   return (
-    <div className="mt-6 rounded-2xl border border-outline-variant bg-surface-container-low p-5">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+    <Surface tone="muted" padding="roomy" before="spacious">
+      <Inline wrap justify="between" alignment="start" spacing="roomy">
         <div>
-          <p className="font-label-md text-label-md uppercase text-on-surface-variant">Review interaction</p>
-          <h4 className="font-title-md text-title-md font-bold">{selectedEmail.subject}</h4>
-          <p className="mt-1 text-body-md text-on-surface-variant">{selectedEmail.fromRaw}</p>
-          <p className="mt-2 text-body-sm text-on-surface-variant">
+          <Text size="label" tone="muted">
+            Review interaction
+          </Text>
+          <Text as="h4" size="title" weight="strong">
+            {selectedEmail.subject}
+          </Text>
+          <Text tone="muted" before="tight">
+            {selectedEmail.fromRaw}
+          </Text>
+          <Text size="detail" tone="muted" before="compact">
             {analysis?.dateSource === "calendar"
               ? "Date source: calendar invite"
               : analysis?.dateSource === "text"
                 ? "Date source: email text"
                 : "Date source: email header"}
-          </p>
+          </Text>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <Inline wrap>
           <Button
-            className="btn btn-secondary"
+            variant="secondary"
             disabled={saveInteractionPending}
             leadingIcon="close"
             onClick={onSelectAnotherEmail}
@@ -82,7 +103,7 @@ export function GmailReviewPanel({
           </Button>
           {!isAttachMode ? (
             <Button
-              className="btn btn-primary"
+              variant="primary"
               loading={saveInteractionPending}
               loadingLabel="Saving..."
               leadingIcon="save"
@@ -92,7 +113,7 @@ export function GmailReviewPanel({
             </Button>
           ) : (
             <Button
-              className="btn btn-primary"
+              variant="primary"
               loading={isAttaching}
               loadingLabel={hasParsedInteractionChanges ? "Accepting..." : "Attaching..."}
               leadingIcon="link"
@@ -102,22 +123,20 @@ export function GmailReviewPanel({
               {hasParsedInteractionChanges ? "Accept changes" : "Attach email"}
             </Button>
           )}
-        </div>
-      </div>
+        </Inline>
+      </Inline>
 
-      {saveMessage ? (
-        <p className="mt-4 rounded-lg bg-primary-container px-4 py-3 text-body-md text-on-primary-container">
-          {saveMessage}
-        </p>
-      ) : null}
-      {saveError ? (
-        <p className="mt-4 rounded-lg bg-error-container px-4 py-3 text-body-md text-on-error-container">{saveError}</p>
-      ) : null}
+      <Stack spacing="compact" before="comfortable">
+        {saveMessage ? <AlertMessage tone="success">{saveMessage}</AlertMessage> : null}
+        {saveError ? <AlertMessage tone="error">{saveError}</AlertMessage> : null}
+      </Stack>
 
       {attachTargetInteraction ? (
-        <div className="mt-5 rounded-xl border border-outline-variant bg-white p-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="font-label-md text-label-md uppercase text-on-surface-variant">Parsed changes</p>
+        <Surface before="roomy">
+          <Inline wrap>
+            <Text size="label" tone="muted">
+              Parsed changes
+            </Text>
             {hasParsedInteractionChanges ? (
               <Badge value="Changed" tone="warning">
                 {changedInteractionFields.size} changed
@@ -127,35 +146,39 @@ export function GmailReviewPanel({
                 No field changes
               </Badge>
             )}
-          </div>
-          <p className="mt-2 text-body-md text-on-surface-variant">
+          </Inline>
+          <Text tone="muted" before="compact">
             {hasParsedInteractionChanges
               ? "The parsed email has different details from the selected interaction. Review the changed badges below, then accept changes to update the interaction."
               : "The parsed email matches the selected interaction details. Attaching will only link the source email."}
-          </p>
+          </Text>
           {hasParsedInteractionChanges ? (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {changedFieldLabels.map((label) => (
-                <Badge key={label} value={label} tone="warning">
-                  {label}
-                </Badge>
-              ))}
-            </div>
+            <Stack before="normal">
+              <Inline wrap>
+                {changedFieldLabels.map((label) => (
+                  <Badge key={label} value={label} tone="warning">
+                    {label}
+                  </Badge>
+                ))}
+              </Inline>
+            </Stack>
           ) : null}
-        </div>
+        </Surface>
       ) : null}
 
       {!isAttachMode ? (
-        <div className="mt-5 rounded-xl border border-outline-variant bg-surface-container-low p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <Surface tone="muted" before="roomy">
+          <Inline wrap justify="between" spacing="normal">
             <div>
-              <p className="font-label-md text-label-md uppercase text-on-surface-variant">Attach to existing</p>
-              <p className="mt-1 text-body-md text-on-surface-variant">
+              <Text size="label" tone="muted">
+                Attach to existing
+              </Text>
+              <Text tone="muted" before="tight">
                 Update an existing interaction with this email instead of creating a new one.
-              </p>
+              </Text>
             </div>
             <Button
-              className="btn btn-secondary"
+              variant="secondary"
               loading={isAttaching}
               loadingLabel={hasParsedInteractionChanges ? "Accepting..." : "Attaching..."}
               leadingIcon="link"
@@ -164,138 +187,71 @@ export function GmailReviewPanel({
             >
               {hasParsedInteractionChanges ? "Accept changes" : "Attach email"}
             </Button>
-          </div>
+          </Inline>
           {opportunityInteractions.length ? (
-            <label className="mt-4 block space-y-1">
-              <span className="label">Existing interaction</span>
-              <select
-                className="input"
-                value={attachTargetId}
-                onChange={(event) => onAttachTargetIdChange(event.target.value)}
-              >
-                {opportunityInteractions.map((interaction) => (
-                  <option key={interaction.slug} value={interaction.slug}>
-                    {new Date(interaction.date).toLocaleString()} · {interaction.type}
-                    {interaction.personName ? ` · ${interaction.personName}` : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Stack before="comfortable">
+              <FormField label="Existing interaction">
+                <Select value={attachTargetId} onChange={(event) => onAttachTargetIdChange(event.target.value)}>
+                  {opportunityInteractions.map((interaction) => (
+                    <option key={interaction.slug} value={interaction.slug}>
+                      {new Date(interaction.date).toLocaleString()} · {interaction.type}
+                      {interaction.personName ? ` · ${interaction.personName}` : ""}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+            </Stack>
           ) : (
-            <p className="mt-4 text-body-md text-on-surface-variant">No existing interactions yet.</p>
+            <Text tone="muted" before="comfortable">
+              No existing interactions yet.
+            </Text>
           )}
-        </div>
+        </Surface>
       ) : null}
 
-      <div className="mt-5 rounded-xl border border-outline-variant bg-white p-4 text-body-md text-on-surface-variant">
-        <p>
-          <span className="font-semibold text-on-background">Source email:</span> {selectedEmail.subject}
-        </p>
-        <p className="mt-1">
-          <span className="font-semibold text-on-background">From:</span> {selectedEmail.fromRaw}
-        </p>
-        <p className="mt-1">
-          <span className="font-semibold text-on-background">Message date:</span>{" "}
-          {new Date(selectedEmail.internalDate).toLocaleString()}
-        </p>
-        {selectedEmail.calendar?.start ? (
-          <p className="mt-1">
-            <span className="font-semibold text-on-background">Calendar start:</span>{" "}
-            {new Date(selectedEmail.calendar.start).toLocaleString()}
-          </p>
-        ) : null}
-        {selectedEmail.calendar?.end ? (
-          <p className="mt-1">
-            <span className="font-semibold text-on-background">Calendar end:</span>{" "}
-            {new Date(selectedEmail.calendar.end).toLocaleString()}
-          </p>
-        ) : null}
-        {selectedEmail.calendar?.location ? (
-          <p className="mt-1">
-            <span className="font-semibold text-on-background">Location:</span> {selectedEmail.calendar.location}
-          </p>
-        ) : null}
-        {draft.meetingLink ? (
-          <p className="mt-1">
-            <span className="font-semibold text-on-background">Meeting link:</span>{" "}
-            <a
-              className="text-primary hover:underline"
-              href={draft.meetingLink}
-              rel="noreferrer noopener"
-              target="_blank"
-            >
-              {draft.meetingLink}
-            </a>
-          </p>
-        ) : null}
-      </div>
+      <Surface before="roomy">
+        <DetailList
+          items={[
+            { label: "Source email", value: selectedEmail.subject },
+            { label: "From", value: selectedEmail.fromRaw },
+            { label: "Message date", value: new Date(selectedEmail.internalDate).toLocaleString() },
+            ...(selectedEmail.calendar?.start
+              ? [{ label: "Calendar start", value: new Date(selectedEmail.calendar.start).toLocaleString() }]
+              : []),
+            ...(selectedEmail.calendar?.end
+              ? [{ label: "Calendar end", value: new Date(selectedEmail.calendar.end).toLocaleString() }]
+              : []),
+            ...(selectedEmail.calendar?.location
+              ? [{ label: "Location", value: selectedEmail.calendar.location }]
+              : []),
+            ...(draft.meetingLink
+              ? [
+                  {
+                    label: "Meeting link",
+                    value: (
+                      <IconLink href={draft.meetingLink} target="_blank" rel="noreferrer noopener">
+                        {draft.meetingLink}
+                      </IconLink>
+                    ),
+                  },
+                ]
+              : []),
+          ]}
+        />
+      </Surface>
 
-      <div className="mt-5 space-y-4">
-        <Field label="Date" changed={changedInteractionFields.has("date")}>
-          <div className="flex items-center gap-2">
-            <input
-              className="input flex-1"
-              type="date"
-              aria-label="Date"
-              value={toDateValue(draft.date)}
-              onChange={(event) => {
-                if (!event.target.value) return;
-                const startDate = new Date(draft.date);
-                const [year, month, day] = event.target.value.split("-").map(Number);
-                startDate.setFullYear(year, month - 1, day);
-
-                const updates: Partial<typeof draft> = {
-                  date: startDate.toISOString(),
-                };
-
-                // Update endDate to same day if it exists
-                if (draft.endDate) {
-                  const endDate = new Date(draft.endDate);
-                  endDate.setFullYear(year, month - 1, day);
-                  updates.endDate = endDate.toISOString();
-                }
-
-                onDraftChange({ ...draft, ...updates });
-              }}
-            />
-            <input
-              className="input w-24"
-              type="time"
-              aria-label="Start time"
-              value={toTimeValue(draft.date)}
-              onChange={(event) => {
-                if (!event.target.value) return;
-                const date = new Date(draft.date);
-                const [hours, minutes] = event.target.value.split(":").map(Number);
-                date.setHours(hours, minutes);
-                onDraftChange({ ...draft, date: date.toISOString() });
-              }}
-            />
-            <span className="text-body-md text-on-surface-variant">-</span>
-            <input
-              className="input w-24"
-              type="time"
-              aria-label="End time"
-              value={draft.endDate ? toTimeValue(draft.endDate) : ""}
-              onChange={(event) => {
-                if (!event.target.value) {
-                  onDraftChange({ ...draft, endDate: null });
-                  return;
-                }
-
-                const date = new Date(draft.date);
-                const [hours, minutes] = event.target.value.split(":").map(Number);
-                date.setHours(hours, minutes);
-                onDraftChange({ ...draft, endDate: date.toISOString() });
-              }}
-            />
-          </div>
+      <Stack spacing="comfortable" before="roomy">
+        <Field label="Date and time" changed={changedInteractionFields.has("date")}>
+          <GmailDateTimeFields
+            date={draft.date}
+            endDate={draft.endDate}
+            onChange={(updates) => onDraftChange({ ...draft, ...updates })}
+          />
         </Field>
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <FormGrid>
           <Field label="Type" changed={changedInteractionFields.has("type")}>
-            <select
-              className="input"
+            <Select
               value={draft.type}
               onChange={(event) =>
                 onDraftChange({
@@ -309,18 +265,16 @@ export function GmailReviewPanel({
                   {option.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label="Stage" changed={changedInteractionFields.has("stage")}>
-            <input
-              className="input"
+            <Input
               value={draft.stage ?? ""}
               onChange={(event) => onDraftChange({ ...draft, stage: event.target.value || null })}
             />
           </Field>
           <Field label="Status" changed={changedInteractionFields.has("status")}>
-            <select
-              className="input"
+            <Select
               value={draft.status}
               onChange={(event) =>
                 onDraftChange({
@@ -334,11 +288,10 @@ export function GmailReviewPanel({
                   {option.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label="Person name" changed={changedInteractionFields.has("personName")}>
-            <input
-              className="input"
+            <Input
               value={draft.personName ?? ""}
               onChange={(event) =>
                 onDraftChange({
@@ -349,8 +302,7 @@ export function GmailReviewPanel({
             />
           </Field>
           <Field label="Person role" changed={changedInteractionFields.has("personRole")}>
-            <input
-              className="input"
+            <Input
               value={draft.personRole ?? ""}
               onChange={(event) =>
                 onDraftChange({
@@ -361,15 +313,13 @@ export function GmailReviewPanel({
             />
           </Field>
           <Field label="Agenda" changed={changedInteractionFields.has("agenda")}>
-            <textarea
-              className="input min-h-24"
+            <Textarea
               value={draft.agenda ?? ""}
               onChange={(event) => onDraftChange({ ...draft, agenda: event.target.value || null })}
             />
           </Field>
           <Field label="Meeting link" changed={changedInteractionFields.has("meetingLink")}>
-            <input
-              className="input"
+            <Input
               type="url"
               placeholder="https://meet.google.com/..."
               value={draft.meetingLink ?? ""}
@@ -382,22 +332,19 @@ export function GmailReviewPanel({
             />
           </Field>
           <Field label="Notes" changed={changedInteractionFields.has("notes")}>
-            <textarea
-              className="input min-h-24"
+            <Textarea
               value={draft.notes ?? ""}
               onChange={(event) => onDraftChange({ ...draft, notes: event.target.value || null })}
             />
           </Field>
           <Field label="Outcome" changed={changedInteractionFields.has("outcome")}>
-            <textarea
-              className="input min-h-24"
+            <Textarea
               value={draft.outcome ?? ""}
               onChange={(event) => onDraftChange({ ...draft, outcome: event.target.value || null })}
             />
           </Field>
           <Field label="Follow-up" changed={changedInteractionFields.has("followUp")}>
-            <textarea
-              className="input min-h-24"
+            <Textarea
               value={draft.followUp ?? ""}
               onChange={(event) =>
                 onDraftChange({
@@ -407,24 +354,25 @@ export function GmailReviewPanel({
               }
             />
           </Field>
-        </div>
-      </div>
-    </div>
+        </FormGrid>
+      </Stack>
+    </Surface>
   );
 }
 
 function Field({ label, changed = false, children }: { label: string; changed?: boolean; children: ReactNode }) {
   return (
-    <label className="space-y-1">
-      <span className="flex flex-wrap items-center gap-2">
-        <span className="label">{label}</span>
-        {changed ? (
+    <FormField
+      label={label}
+      indicator={
+        changed ? (
           <Badge value="Changed" tone="warning">
             Changed
           </Badge>
-        ) : null}
-      </span>
+        ) : null
+      }
+    >
       {children}
-    </label>
+    </FormField>
   );
 }

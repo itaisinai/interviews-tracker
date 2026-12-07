@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useAuth0 } from "@auth0/auth0-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { MaterialIcon } from "@interviews-tracker/design-system";
+import { Button, FlexItem, FormGrid, Inline, MaterialIcon, Surface, Text } from "@interviews-tracker/design-system";
 
 import { api } from "../../lib/api";
 import type { Person } from "../../lib/types";
@@ -46,7 +46,6 @@ export function ParticipantsCard({
         });
       }
       setPersonDetailModalOpen(false);
-      setSelectedPerson(null);
     },
     onError: (error) => {
       console.error("Failed to mark person as wrong:", error);
@@ -75,16 +74,18 @@ export function ParticipantsCard({
 
   return (
     <>
-      <div className="bg-white rounded-lg border border-neutral-200 p-4">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <MaterialIcon name="group" className="text-[18px] text-neutral-600" />
-            <h3 className="text-sm font-semibold text-neutral-900">Participants</h3>
-          </div>
-        </div>
+      <Surface>
+        <Inline after="normal" justify="between">
+          <Inline>
+            <MaterialIcon name="group" size={18} tone="muted" />
+            <Text as="h3" size="detail" weight="strong">
+              Participants
+            </Text>
+          </Inline>
+        </Inline>
 
         {/* Participants List */}
-        <div className={columns === 1 ? "space-y-2" : "grid grid-cols-2 gap-2"}>
+        <FormGrid collapseAt={columns === 1 ? "never" : "medium"}>
           {participantsToShow.map(({ name, person, index }) => {
             // Capitalize each word in the name
             const displayName = name
@@ -93,45 +94,46 @@ export function ParticipantsCard({
               .join(" ");
 
             return (
-              <div
-                key={name}
-                className="flex items-center justify-between rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2.5 transition-colors hover:bg-neutral-100"
-                title={person?.title || undefined}
-              >
-                <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                  <MaterialIcon name="person" className="text-[18px] text-neutral-400 flex-shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium text-neutral-900 truncate">{displayName}</div>
-                    {person?.title && (
-                      <div className="text-xs text-neutral-600 truncate mt-0.5">
-                        {person.title.replace(/\s*\(Current\)\s*$/i, "")}
-                      </div>
-                    )}
-                  </div>
-                </div>
+              <Surface key={name} tone="muted" padding="compact" title={person?.title || undefined}>
+                <Inline justify="between">
+                  <Inline>
+                    <MaterialIcon name="person" size={18} tone="quiet" />
+                    <FlexItem>
+                      <Text as="div" size="detail" weight="medium" lines={1}>
+                        {displayName}
+                      </Text>
+                      {person?.title && (
+                        <Text size="caption" tone="muted" lines={1}>
+                          {person.title.replace(/\s*\(Current\)\s*$/i, "")}
+                        </Text>
+                      )}
+                    </FlexItem>
+                  </Inline>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (person?.research) {
-                      setSelectedPerson(person);
-                      setPersonDetailModalOpen(true);
-                    } else {
-                      setSelectedPersonName(name);
-                      setSelectedLinkedinUrl(null); // Clear stale LinkedIn URL for new searches
-                      setResearchModalOpen(true);
-                    }
-                  }}
-                  className="flex-shrink-0 rounded-lg p-1.5 text-neutral-500 transition-colors hover:bg-neutral-200 hover:text-emerald-600"
-                  title={person?.research ? "View details" : "Research person"}
-                >
-                  <MaterialIcon name={person?.research ? "badge" : "search"} className="text-[18px]" />
-                </button>
-              </div>
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      if (person?.research) {
+                        setSelectedPerson(person);
+                        setPersonDetailModalOpen(true);
+                      } else {
+                        setSelectedPersonName(name);
+                        setSelectedLinkedinUrl(null); // Clear stale LinkedIn URL for new searches
+                        setResearchModalOpen(true);
+                      }
+                    }}
+                    variant="ghost"
+                    size="icon"
+                    title={person?.research ? "View details" : "Research person"}
+                  >
+                    <MaterialIcon name={person?.research ? "badge" : "search"} size={18} />
+                  </Button>
+                </Inline>
+              </Surface>
             );
           })}
-        </div>
-      </div>
+        </FormGrid>
+      </Surface>
 
       {/* Research Modal */}
       <PersonResearchFlow
@@ -154,7 +156,6 @@ export function ParticipantsCard({
           isOpen={personDetailModalOpen}
           onClose={() => {
             setPersonDetailModalOpen(false);
-            setSelectedPerson(null);
           }}
           onRefreshResearch={() => {
             setPersonDetailModalOpen(false);
@@ -171,7 +172,6 @@ export function ParticipantsCard({
             ) {
               markAsWrong.mutate(selectedPerson.slug);
               setPersonDetailModalOpen(false);
-              setSelectedPerson(null);
             }
           }}
           onDelete={() => {
@@ -181,7 +181,6 @@ export function ParticipantsCard({
             ) {
               // You would implement delete here if needed
               setPersonDetailModalOpen(false);
-              setSelectedPerson(null);
             }
           }}
           showActions={{

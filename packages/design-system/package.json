@@ -12,11 +12,13 @@
       "types": "./src/index.ts",
       "import": "./src/index.ts"
     },
+    "./styles/web.css": "./src/styles/web.css",
     "./styles/tokens.css": "./src/styles/tokens.css",
     "./src/components/checkbox/checkbox.css": "./src/components/checkbox/checkbox.css"
   },
   "dependencies": {
     "@tanstack/react-table": "^8.21.3",
+    "lucide-react": "^0.468.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   }

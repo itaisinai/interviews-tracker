@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import { Button } from "../button/index.js";
+
 export type JobPosition = {
   title: string;
   employmentType?: string;
@@ -35,13 +37,9 @@ function ExpandableDescription({ text }: DescriptionProps) {
         {text}
       </p>
       {text.length > 150 && (
-        <button
-          type="button"
-          onClick={() => setIsExpanded(!isExpanded)}
-          className="mt-1 text-body-sm font-medium text-on-surface-variant hover:text-primary transition-colors"
-        >
+        <Button type="button" onClick={() => setIsExpanded(!isExpanded)} variant="text">
           ...{isExpanded ? "less" : "more"}
-        </button>
+        </Button>
       )}
     </div>
   );

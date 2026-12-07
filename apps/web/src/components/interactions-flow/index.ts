@@ -1,4 +1,3 @@
-export { DesktopInteractionsFlow } from "./desktop-interactions-flow";
 export type {
   InteractionFilter,
   InteractionOpportunityGroup,
@@ -10,4 +9,4 @@ export {
   countFollowUps,
   filterOpportunityGroup,
 } from "./interaction-flow-helpers";
-export { MobileInteractionsFlow } from "./mobile-interactions-flow";
+export { InteractionsWorkspace } from "./interactions-workspace";

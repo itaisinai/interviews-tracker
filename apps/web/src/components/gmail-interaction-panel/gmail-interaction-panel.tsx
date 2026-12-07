@@ -1,8 +1,8 @@
 import { useState } from "react";
 
-import { ProcessStateCard } from "@interviews-tracker/design-system";
+import { AlertMessage, ProcessStateCard, Stack } from "@interviews-tracker/design-system";
 
-import type { Interaction } from "../../lib/types";
+import type { GmailInteractionDraft, Interaction } from "../../lib/types";
 
 import { GmailAiSearch } from "./gmail-ai-search";
 import { GmailChangesReview } from "./gmail-changes-review";
@@ -10,6 +10,7 @@ import { GmailConnectionPrompt } from "./gmail-connection-prompt";
 import { GmailCreateReview } from "./gmail-create-review";
 import { GmailReviewPanel } from "./gmail-review-panel";
 import { GmailSuccessState } from "./gmail-success-state";
+import { GmailWorkspace } from "./gmail-workspace";
 import { useGmailInteractionPanel } from "./use-gmail-interaction-panel";
 
 type GmailInteractionPanelProps = {
@@ -21,27 +22,32 @@ type GmailInteractionPanelProps = {
 };
 
 export function GmailInteractionPanel(props: GmailInteractionPanelProps) {
-  const panel = useGmailInteractionPanel(props);
   const [showManualEdit, setShowManualEdit] = useState(false);
-  const [savedInteraction, setSavedInteraction] = useState<Interaction | undefined>(undefined);
-  const [showSuccess, setShowSuccess] = useState(false);
+  const [success, setSuccess] = useState<{ interaction?: Interaction; attached: boolean } | null>(null);
+  const panel = useGmailInteractionPanel({
+    ...props,
+    onSaved: (interaction) => setSuccess({ interaction, attached: Boolean(props.attachToInteractionSlug) }),
+  });
 
-  // Loading state
-  if (panel.statusLoading) {
-    return (
-      <section className="rounded-xl border border-neutral-200 bg-white p-6">
-        <ProcessStateCard
-          title="Gmail"
-          message="Checking Gmail connection status."
-          description="This verifies whether the separate Gmail OAuth connection is already available."
-          tone="busy"
-          progress={15}
-        />
-      </section>
-    );
+  function selectAnotherEmail() {
+    setSuccess(null);
+    setShowManualEdit(false);
+    panel.onSelectAnotherEmail();
   }
 
-  // Not connected - show connection UI
+  async function save(updatedDraft?: GmailInteractionDraft) {
+    try {
+      if (panel.isAttachMode) await panel.attachToExistingInteraction();
+      else await panel.onSaveInteraction(updatedDraft);
+    } catch {
+      // The mutation reports the error on the active review, so the draft stays open for retry.
+    }
+  }
+
+  if (panel.statusLoading) {
+    return <ProcessStateCard title="Gmail" message="Checking Gmail connection" tone="busy" />;
+  }
+
   if (!panel.connected) {
     return (
       <GmailConnectionPrompt
@@ -55,24 +61,16 @@ export function GmailInteractionPanel(props: GmailInteractionPanelProps) {
     );
   }
 
-  // Success state
-  if (showSuccess) {
+  if (success) {
     return (
-      <section className="rounded-xl border border-neutral-200 bg-white p-8">
-        <GmailSuccessState
-          interaction={savedInteraction}
-          onViewInteraction={savedInteraction ? () => props.onSaved?.(savedInteraction) : undefined}
-          onImportAnother={() => {
-            setShowSuccess(false);
-            setSavedInteraction(undefined);
-            panel.onSelectAnotherEmail();
-          }}
-        />
-      </section>
+      <GmailSuccessState
+        attached={success.attached}
+        onViewInteraction={props.onSaved ? () => props.onSaved?.(success.interaction) : undefined}
+        onImportAnother={selectAnotherEmail}
+      />
     );
   }
 
-  // AI Search in progress
   if (
     panel.flowState === "searching_emails" ||
     panel.flowState === "fetching_email" ||
@@ -84,88 +82,22 @@ export function GmailInteractionPanel(props: GmailInteractionPanelProps) {
         : panel.flowState === "fetching_email"
           ? "matching"
           : "parsing";
-
-    return (
-      <section className="rounded-xl border border-neutral-200 bg-white p-8">
-        <GmailAiSearch companyName={props.companyName} stage={stage} progress={panel.progress} />
-      </section>
-    );
+    return <GmailAiSearch companyName={props.companyName} stage={stage} progress={panel.progress} />;
   }
 
-  // Review changes (modern UI)
-  if (panel.isReviewingDraft && panel.draft && panel.selectedEmail && !showManualEdit) {
-    const handleAccept = async (updatedDraft?: typeof panel.draft) => {
-      if (panel.isAttachMode) {
-        // For attach mode, update state first
-        if (updatedDraft) {
-          panel.onDraftChange(updatedDraft);
-        }
-        await panel.attachToExistingInteraction();
-      } else {
-        // For new interactions, pass updated draft directly to save
-        await panel.onSaveInteraction(updatedDraft ?? panel.draft);
-      }
-
-      // Show success state
-      setShowSuccess(true);
+  if (panel.isReviewingDraft && panel.draft && panel.selectedEmail) {
+    const review = {
+      draft: panel.draft,
+      selectedEmail: panel.selectedEmail,
+      analysis: panel.analysis,
+      isAttaching: panel.isAttaching,
+      saveInteractionPending: panel.saveInteractionPending,
     };
 
-    // For new interactions (not attach mode), show clean editable review
-    if (!panel.isAttachMode) {
+    if (showManualEdit) {
       return (
-        <section className="rounded-xl border border-neutral-200 bg-white p-8">
-          <GmailCreateReview
-            draft={panel.draft}
-            selectedEmail={panel.selectedEmail}
-            analysis={panel.analysis}
-            isAttaching={panel.isAttaching}
-            saveInteractionPending={false}
-            onAcceptChanges={handleAccept}
-            onEditManually={() => setShowManualEdit(true)}
-            onCancel={panel.onSelectAnotherEmail}
-          />
-        </section>
-      );
-    }
-
-    // For attach mode, show diff view
-    return (
-      <section className="rounded-xl border border-neutral-200 bg-white p-8">
-        <GmailChangesReview
-          draft={panel.draft}
-          selectedEmail={panel.selectedEmail}
-          analysis={panel.analysis}
-          attachTargetInteraction={panel.attachTargetInteraction}
-          changedInteractionFields={panel.changedInteractionFields}
-          isAttachMode={panel.isAttachMode}
-          hasParsedInteractionChanges={panel.hasParsedInteractionChanges}
-          isAttaching={panel.isAttaching}
-          saveInteractionPending={false}
-          onAcceptChanges={() => handleAccept()}
-          onEditManually={() => setShowManualEdit(true)}
-          onCancel={panel.onSelectAnotherEmail}
-        />
-      </section>
-    );
-  }
-
-  // Review panel with manual edit
-  if (showManualEdit && panel.draft && panel.selectedEmail) {
-    const handleSave = async () => {
-      if (panel.isAttachMode) {
-        await panel.attachToExistingInteraction();
-      } else {
-        await panel.onSaveInteraction();
-      }
-      setShowSuccess(true);
-    };
-
-    return (
-      <section className="rounded-xl border border-neutral-200 bg-white p-8">
         <GmailReviewPanel
-          draft={panel.draft}
-          selectedEmail={panel.selectedEmail}
-          analysis={panel.analysis}
+          {...review}
           isAttachMode={panel.isAttachMode}
           attachTargetInteraction={panel.attachTargetInteraction}
           attachTargetId={panel.attachTargetId}
@@ -173,19 +105,58 @@ export function GmailInteractionPanel(props: GmailInteractionPanelProps) {
           changedInteractionFields={panel.changedInteractionFields}
           hasParsedInteractionChanges={panel.hasParsedInteractionChanges}
           changedFieldLabels={panel.changedFieldLabels}
-          saveMessage={null}
+          saveMessage={panel.saveMessage}
           saveError={panel.saveError}
-          saveInteractionPending={false}
-          isAttaching={panel.isAttaching}
           onDraftChange={panel.onDraftChange}
           onAttachTargetIdChange={panel.onAttachTargetIdChange}
-          onSelectAnotherEmail={panel.onSelectAnotherEmail}
-          onSaveInteraction={handleSave}
-          onAttachToExistingInteraction={handleSave}
+          onSelectAnotherEmail={selectAnotherEmail}
+          onSaveInteraction={() => save()}
+          onAttachToExistingInteraction={() => save()}
         />
-      </section>
+      );
+    }
+
+    return (
+      <Stack>
+        {panel.saveError ? (
+          <AlertMessage tone="error" title="Save failed">
+            {panel.saveError}
+          </AlertMessage>
+        ) : null}
+        {panel.isAttachMode ? (
+          <GmailChangesReview
+            {...review}
+            attachTargetInteraction={panel.attachTargetInteraction}
+            changedInteractionFields={panel.changedInteractionFields}
+            isAttachMode={panel.isAttachMode}
+            hasParsedInteractionChanges={panel.hasParsedInteractionChanges}
+            onAcceptChanges={() => void save()}
+            onEditManually={() => setShowManualEdit(true)}
+            onCancel={selectAnotherEmail}
+          />
+        ) : (
+          <GmailCreateReview {...review} onAcceptChanges={(draft) => void save(draft)} onCancel={selectAnotherEmail} />
+        )}
+      </Stack>
     );
   }
 
-  return null;
+  return (
+    <GmailWorkspace
+      {...panel}
+      companyName={props.companyName}
+      roleTitle={props.roleTitle}
+      currentLabel={panel.currentMeta.label}
+      currentTone={panel.currentMeta.tone}
+      onConnect={panel.connectGmail}
+      onSearch={() => void panel.searchEmails()}
+      onRetry={() => void panel.retryLastAction()}
+      onParseEmail={(email) => void panel.parseEmail(email)}
+      onClearEmail={(email) => void panel.clearEmail(email)}
+      onIgnoreEmail={(email) => void panel.ignoreEmail(email)}
+      onRestoreEmail={(email) => void panel.restoreEmail(email)}
+      onUnignoreEmail={(email) => void panel.unignoreEmail(email)}
+      onUnpickEmail={(email) => void panel.unpickEmail(email)}
+    />
+  );
 }

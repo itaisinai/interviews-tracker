@@ -49,6 +49,7 @@ export function useGmailSave(handlers: GmailSaveHandlers) {
 
   const saveInteraction = useMutation({
     mutationFn: async (draftOverride?: GmailInteractionDraft) => {
+      setSaveError(null);
       const draftToSave = draftOverride ?? draft;
       if (!draftToSave) {
         throw new Error("No parsed interaction is ready to save.");

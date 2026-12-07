@@ -2,6 +2,8 @@ import { useState } from "react";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { useOverlaySnapshot } from "@interviews-tracker/design-system";
+
 import { api } from "../../lib/api";
 import type { PersonResearchResult } from "../../lib/types";
 
@@ -222,6 +224,8 @@ export function PersonResearchFlow({
     }
   };
 
+  const retainedResearch = useOverlaySnapshot(Boolean(researchResult), researchResult);
+
   return (
     <>
       <ConfirmResearchModal
@@ -233,11 +237,11 @@ export function PersonResearchFlow({
 
       <LoadingResearchModal isOpen={isOpen && step === "loading"} />
 
-      {researchResult ? (
+      {retainedResearch ? (
         <ReviewResearchModal
           isOpen={isOpen && step === "review"}
           onClose={resetFlow}
-          result={researchResult}
+          result={retainedResearch}
           saveForLater={saveForLater}
           onDiscard={handleDiscard}
           onSave={handleSave}

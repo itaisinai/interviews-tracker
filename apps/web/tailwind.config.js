@@ -1,4 +1,6 @@
 /** @type {import('tailwindcss').Config} */
+const bodyFont = ["Inter", "ui-sans-serif", "system-ui", "sans-serif"];
+const labelFont = ["Geist", ...bodyFont];
 const token = (name) => `rgb(var(${name}) / <alpha-value>)`;
 
 export default {
@@ -41,17 +43,20 @@ export default {
         "on-secondary-fixed": token("--color-text-primary"),
         "on-secondary-fixed-variant": token("--color-text-secondary"),
         tertiary: token("--color-status-info"),
-        "tertiary-container": token("--color-background-muted"),
+        "tertiary-container": token("--color-info-background"),
         "tertiary-fixed": token("--color-background-muted"),
         "tertiary-fixed-dim": token("--color-border-default"),
         "on-tertiary": token("--color-action-primary-foreground"),
-        "on-tertiary-container": token("--color-text-primary"),
+        "on-tertiary-container": token("--color-info-text"),
         "on-tertiary-fixed": token("--color-text-primary"),
         "on-tertiary-fixed-variant": token("--color-text-secondary"),
         error: token("--color-status-danger"),
-        "error-container": token("--color-background-muted"),
+        "error-container": token("--color-danger-background"),
         "on-error": token("--color-action-primary-foreground"),
-        "on-error-container": token("--color-text-primary"),
+        "on-error-container": token("--color-danger-text"),
+        warning: token("--color-status-warning"),
+        "warning-container": token("--color-warning-background"),
+        "on-warning-container": token("--color-warning-text"),
         "inverse-surface": token("--color-text-primary"),
         "inverse-on-surface": token("--color-background-app"),
         "inverse-primary": token("--color-background-muted"),
@@ -67,15 +72,15 @@ export default {
         "max-content-width": "1280px",
       },
       fontFamily: {
-        inter: ["Inter", "ui-sans-serif", "system-ui"],
-        geist: ["Geist", "ui-sans-serif", "system-ui"],
-        "body-md": ["Inter"],
-        "body-lg": ["Inter"],
-        "headline-lg": ["Inter"],
-        "headline-md": ["Inter"],
-        "title-md": ["Inter"],
-        "label-md": ["Geist"],
-        "label-sm": ["Geist"],
+        inter: bodyFont,
+        geist: labelFont,
+        "body-md": bodyFont,
+        "body-lg": bodyFont,
+        "headline-lg": bodyFont,
+        "headline-md": bodyFont,
+        "title-md": bodyFont,
+        "label-md": labelFont,
+        "label-sm": labelFont,
       },
       fontSize: {
         "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }],

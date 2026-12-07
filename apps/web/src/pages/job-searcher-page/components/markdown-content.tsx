@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 
+import { ContentList, Stack, Text } from "@interviews-tracker/design-system";
+
 interface MarkdownContentProps {
   content: string;
 }
@@ -19,9 +21,9 @@ export function MarkdownContent({ content }: MarkdownContentProps) {
         const text = currentParagraph.join(" ").trim();
         if (text) {
           elements.push(
-            <p key={`p-${elements.length}`} className="mb-4 text-gray-700 leading-relaxed">
+            <Text key={`p-${elements.length}`} after="comfortable">
               {text}
-            </p>
+            </Text>
           );
         }
         currentParagraph = [];
@@ -31,13 +33,9 @@ export function MarkdownContent({ content }: MarkdownContentProps) {
     const flushList = () => {
       if (listItems.length > 0) {
         elements.push(
-          <ul key={`ul-${elements.length}`} className="mb-4 ml-6 list-disc space-y-2">
-            {listItems.map((item, idx) => (
-              <li key={idx} className="text-gray-700">
-                {item}
-              </li>
-            ))}
-          </ul>
+          <Stack key={`ul-${elements.length}`} after="comfortable">
+            <ContentList bullets items={listItems} />
+          </Stack>
         );
         listItems = [];
         inList = false;
@@ -52,33 +50,33 @@ export function MarkdownContent({ content }: MarkdownContentProps) {
         flushParagraph();
         flushList();
         elements.push(
-          <h4 key={`h4-${index}`} className="text-base font-semibold text-gray-900 mt-6 mb-3">
+          <Text key={`h4-${index}`} as="h4" weight="strong" before="spacious" after="normal">
             {trimmed.slice(5)}
-          </h4>
+          </Text>
         );
       } else if (trimmed.startsWith("### ")) {
         flushParagraph();
         flushList();
         elements.push(
-          <h3 key={`h3-${index}`} className="text-lg font-semibold text-gray-900 mt-6 mb-3">
+          <Text key={`h3-${index}`} as="h3" size="large" weight="strong" before="spacious" after="normal">
             {trimmed.slice(4)}
-          </h3>
+          </Text>
         );
       } else if (trimmed.startsWith("## ")) {
         flushParagraph();
         flushList();
         elements.push(
-          <h2 key={`h2-${index}`} className="text-xl font-semibold text-gray-900 mt-8 mb-4">
+          <Text key={`h2-${index}`} as="h2" size="heading" weight="strong" before="wide" after="comfortable">
             {trimmed.slice(3)}
-          </h2>
+          </Text>
         );
       } else if (trimmed.startsWith("# ")) {
         flushParagraph();
         flushList();
         elements.push(
-          <h1 key={`h1-${index}`} className="text-2xl font-bold text-gray-900 mt-8 mb-4">
+          <Text as="h2" size="heading" weight="strong" before="wide" after="comfortable" key={`h1-${index}`}>
             {trimmed.slice(2)}
-          </h1>
+          </Text>
         );
       }
       // Bullet points (-, *)
@@ -111,5 +109,5 @@ export function MarkdownContent({ content }: MarkdownContentProps) {
     return elements;
   }, [content]);
 
-  return <div className="space-y-2">{formattedContent}</div>;
+  return <Stack spacing="compact">{formattedContent}</Stack>;
 }

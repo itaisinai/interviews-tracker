@@ -11,11 +11,11 @@ export type CompactInfoRowProps = {
 export function CompactInfoRow({ label, value, icon, href, className = "" }: CompactInfoRowProps) {
   const content = (
     <>
-      <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-neutral-500">
-        {icon && <span className="text-neutral-400">{icon}</span>}
+      <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-on-surface-variant">
+        {icon && <span className="text-on-surface-variant/75">{icon}</span>}
         {label}
       </div>
-      <div className="mt-1 text-sm text-neutral-900">{value}</div>
+      <div className="mt-1 text-sm text-on-surface">{value}</div>
     </>
   );
 
@@ -25,7 +25,7 @@ export function CompactInfoRow({ label, value, icon, href, className = "" }: Com
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className={`block rounded-lg p-3 transition-colors hover:bg-neutral-50 ${className}`}
+        className={`block rounded-lg p-3 transition-colors hover:bg-surface-container-low ${className}`}
       >
         {content}
       </a>

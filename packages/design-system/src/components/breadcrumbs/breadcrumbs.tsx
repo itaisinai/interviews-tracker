@@ -15,7 +15,10 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
   if (items.length === 0) return null;
 
   return (
-    <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm">
+    <nav
+      aria-label="Breadcrumb"
+      className="flex flex-wrap items-center gap-2 text-sm [&_a]:font-medium [&_a]:text-primary [&_a:hover]:underline"
+    >
       {items.map((item, index) => {
         const isLast = index === items.length - 1;
 

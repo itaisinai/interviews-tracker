@@ -10,10 +10,12 @@ export interface IconLinkProps {
   className?: string;
   target?: string;
   rel?: string;
+  title?: string;
+  variant?: "text" | "icon";
 }
 
 /**
- * IconLink - A link with an icon that stays on one line and doesn't wrap
+ * Link with an icon and a label that can wrap when space is limited
  * Perfect for "View X", "Open Y", "Edit Z" type links
  */
 export function IconLink({
@@ -24,17 +26,29 @@ export function IconLink({
   className = "",
   target,
   rel,
+  title,
+  variant = "text",
 }: IconLinkProps) {
+  const iconOnly = variant === "icon";
   return (
     <a
       href={href}
       onClick={onClick}
       target={target}
       rel={rel}
-      className={`inline-flex items-center gap-1 whitespace-nowrap text-primary ${className}`}
+      title={title}
+      className={`inline-flex min-w-0 items-center text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${iconOnly ? "size-11 justify-center rounded-lg hover:bg-surface-container-low md:size-10" : "gap-1"} ${className}`}
     >
-      <MaterialIcon name={icon} className="text-xs" />
-      <span className="border-b border-transparent transition-colors text-sm hover:border-primary">{children}</span>
+      <MaterialIcon name={icon} size={iconOnly ? 20 : 12} />
+      <span
+        className={
+          iconOnly
+            ? "sr-only"
+            : "border-b border-transparent transition-colors text-sm hover:border-primary [overflow-wrap:anywhere]"
+        }
+      >
+        {children}
+      </span>
     </a>
   );
 }

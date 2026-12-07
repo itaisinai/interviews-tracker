@@ -11,8 +11,8 @@ export function SectionHeader({ title, subtitle, action, className = "" }: Secti
   return (
     <div className={`flex items-start justify-between gap-4 ${className}`}>
       <div className="min-w-0 flex-1">
-        <h2 className="text-lg font-semibold tracking-tight text-neutral-900">{title}</h2>
-        {subtitle && <p className="mt-1 text-sm text-neutral-600">{subtitle}</p>}
+        <h2 className="text-lg font-semibold tracking-tight text-on-surface">{title}</h2>
+        {subtitle && <p className="mt-1 text-sm text-on-surface-variant">{subtitle}</p>}
       </div>
       {action && <div className="flex items-center gap-2">{action}</div>}
     </div>

@@ -1,0 +1,240 @@
+import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+
+import { MaterialIcon } from "../material-icon/index.js";
+
+type WorkspaceMenuProps = {
+  id: string;
+  open: boolean;
+  onEscape: () => void;
+};
+
+type WorkspaceShellProps = {
+  brand: ReactNode;
+  mobileBrand?: ReactNode;
+  mobileControls?: ReactNode;
+  sidebarControl: ReactNode;
+  sidebarMenu: WorkspaceMenuProps;
+  mobileMenu: WorkspaceMenuProps & { contents: ReactNode; onOutside: () => void };
+  navigation: ReactNode;
+  mobileNavigation: ReactNode;
+  account: ReactNode;
+  search: ReactNode;
+  headerActions: ReactNode;
+  breadcrumbs?: ReactNode;
+  children: ReactNode;
+};
+
+export function WorkspaceShell({
+  brand,
+  mobileBrand = brand,
+  mobileControls,
+  sidebarControl,
+  sidebarMenu,
+  mobileMenu,
+  navigation,
+  mobileNavigation,
+  account,
+  search,
+  headerActions,
+  breadcrumbs,
+  children,
+}: WorkspaceShellProps) {
+  const workspace = useRef<HTMLDivElement>(null);
+  const header = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const root = workspace.current;
+    const toolbar = header.current;
+    if (!root || !toolbar) return;
+    const measure = () => root.style.setProperty("--workspace-header-height", `${toolbar.offsetHeight}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(toolbar);
+    return () => observer.disconnect();
+  }, []);
+
+  const mobileTrigger = useRef<HTMLDivElement>(null);
+  const mobilePanel = useRef<HTMLDivElement>(null);
+  const mobileMenuOpen = mobileMenu.open;
+  const dismissMobileMenu = mobileMenu.onOutside;
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    function onPointerDown(event: PointerEvent) {
+      const target = event.target as Node;
+      if (!mobileTrigger.current?.contains(target) && !mobilePanel.current?.contains(target)) {
+        dismissMobileMenu();
+      }
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [mobileMenuOpen, dismissMobileMenu]);
+
+  return (
+    <div
+      ref={workspace}
+      data-workspace-layout
+      className="min-h-dvh bg-background pt-[var(--dev-banner-height,0px)] text-on-background"
+    >
+      <header
+        ref={header}
+        className="sticky top-[var(--dev-banner-height,0px)] z-40 border-b border-outline-variant bg-surface-container-lowest"
+      >
+        <div className="mx-auto flex min-h-16 max-w-[1536px] items-center justify-between gap-2 px-4 md:px-6">
+          <div className="hidden min-w-0 items-center gap-2 md:flex">
+            {sidebarControl}
+            {brand}
+          </div>
+          <div className="flex min-w-0 items-center gap-2 md:hidden">
+            {mobileControls ? <div ref={mobileTrigger}>{mobileControls}</div> : null}
+            {mobileBrand}
+          </div>
+          <div className="hidden min-w-0 flex-1 md:block md:max-w-md">{search}</div>
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">{headerActions}</div>
+        </div>
+        {breadcrumbs ? (
+          <div className="mx-auto max-w-[1280px] border-t border-outline-variant px-4 py-2 md:px-6">{breadcrumbs}</div>
+        ) : null}
+        <div className="pointer-events-none absolute inset-x-0 top-full overflow-hidden md:hidden">
+          <div ref={mobilePanel} className="mr-auto w-[min(18rem,calc(100vw-2rem))]">
+            <SlidingWorkspaceMenu
+              id={mobileMenu.id}
+              open={mobileMenuOpen}
+              onEscape={mobileMenu.onEscape}
+              placement="mobile"
+            >
+              {mobileMenu.contents}
+            </SlidingWorkspaceMenu>
+          </div>
+        </div>
+      </header>
+      <div data-workspace-columns data-sidebar-open={sidebarMenu.open}>
+        <aside className="sticky top-[calc(var(--dev-banner-height,0px)+var(--workspace-header-height,4rem))] hidden min-w-0 self-start overflow-hidden md:block">
+          <SlidingWorkspaceMenu {...sidebarMenu} placement="sidebar">
+            <nav
+              aria-label="Workspace"
+              className="grid gap-1 [&_a[aria-current]]:bg-[rgb(var(--color-action-wash))] [&_a[aria-current]]:font-semibold [&_a[aria-current]]:text-primary [&_a]:flex [&_a]:min-h-11 [&_a]:min-w-0 [&_a]:items-center [&_a]:gap-2.5 [&_a]:rounded-lg [&_a]:px-2.5 [&_a]:text-on-surface-variant [&_a:hover]:bg-surface-container"
+            >
+              {navigation}
+            </nav>
+            <div className="mt-3 grid gap-2 border-t border-outline-variant pt-3">{account}</div>
+          </SlidingWorkspaceMenu>
+        </aside>
+        <main className="mx-auto w-full min-w-0 max-w-[1280px] px-4 pb-24 pt-5 sm:px-6 md:pb-10 md:pt-7">
+          {children}
+        </main>
+      </div>
+      <nav
+        aria-label="Mobile workspace"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-outline-variant bg-surface-container-lowest pb-[env(safe-area-inset-bottom)] md:hidden [&_a[aria-current]]:border-primary [&_a[aria-current]]:text-primary [&_a]:flex [&_a]:min-h-14 [&_a]:min-w-0 [&_a]:flex-col [&_a]:items-center [&_a]:justify-center [&_a]:gap-1 [&_a]:border-t-2 [&_a]:border-transparent [&_a]:text-center [&_a]:text-[10px] [&_a]:leading-tight [&_a]:text-on-surface-variant"
+      >
+        {mobileNavigation}
+      </nav>
+    </div>
+  );
+}
+
+function SlidingWorkspaceMenu({
+  id,
+  open,
+  onEscape,
+  placement,
+  children,
+}: WorkspaceMenuProps & { placement: "sidebar" | "mobile"; children: ReactNode }) {
+  const menu = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (menu.current) menu.current.inert = !open;
+  }, [open]);
+
+  return (
+    <div
+      ref={menu}
+      id={id}
+      data-workspace-menu={placement}
+      data-expanded={open}
+      className={
+        placement === "sidebar"
+          ? "max-h-[calc(100dvh-var(--dev-banner-height,0px)-var(--workspace-header-height,4rem))] w-[var(--workspace-sidebar-width)] overflow-y-auto border-b border-e border-outline-variant bg-surface-container-low p-3"
+          : "pointer-events-auto max-h-[min(60dvh,calc(100dvh-var(--workspace-header-height,4rem)-var(--dev-banner-height,0px)))] overflow-y-auto rounded-ee-xl border border-outline-variant bg-surface-container-lowest px-4 py-3 shadow-lg"
+      }
+      onKeyDown={(event) => {
+        if (open && event.key === "Escape") {
+          event.stopPropagation();
+          onEscape();
+        }
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function WorkspaceBrand({ name, compact = false }: { name: string; compact?: boolean }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2 font-semibold">
+      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[rgb(var(--color-action-wash))] text-primary">
+        <MaterialIcon name="work_outline" />
+      </span>
+      {compact ? <span className="sr-only">{name}</span> : <span className="truncate">{name}</span>}
+    </div>
+  );
+}
+
+export function WorkspaceAvatar({
+  name,
+  initials,
+  src,
+  hideOnMobile = false,
+}: {
+  name: string;
+  initials: string;
+  src?: string | null;
+  hideOnMobile?: boolean;
+}) {
+  return (
+    <span
+      title={name}
+      className={`size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-[rgb(var(--color-action-wash))] text-label-md font-semibold text-primary ${hideOnMobile ? "hidden md:grid" : "grid"}`}
+    >
+      {src ? (
+        <img alt={name} src={src} className="size-full object-cover" />
+      ) : (
+        <span aria-label={name}>{initials}</span>
+      )}
+    </span>
+  );
+}
+
+export function AccessPanel({
+  title,
+  description,
+  brand,
+  children,
+}: {
+  title: string;
+  description: string;
+  brand?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <main className="grid min-h-dvh place-items-center bg-background px-4 py-10 text-on-background">
+      <section className="grid w-full max-w-md gap-5 rounded-2xl border border-outline-variant bg-surface-container-lowest p-6 sm:p-8">
+        {brand}
+        <div>
+          <h1 className="text-headline-md font-semibold tracking-tight">{title}</h1>
+          <p className="mt-2 break-words text-body-md text-on-surface-variant">{description}</p>
+        </div>
+        {children}
+      </section>
+    </main>
+  );
+}
+
+export function EnvironmentBanner({ children }: { children: ReactNode }) {
+  return (
+    <div
+      data-environment-banner
+      className="fixed inset-x-0 top-0 z-[9999] flex h-12 items-center justify-center overflow-hidden bg-warning-container px-4 text-center font-semibold text-on-warning-container"
+    >
+      {children}
+    </div>
+  );
+}

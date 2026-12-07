@@ -4,7 +4,16 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { type LinkedinDraft, linkedinJobIdentity } from "@interviews-tracker/core";
-import { Button } from "@interviews-tracker/design-system";
+import {
+  Button,
+  FormField,
+  FormGrid,
+  Input,
+  Stack,
+  Text,
+  Textarea,
+  WorkspacePanel,
+} from "@interviews-tracker/design-system";
 
 import { api } from "../../../lib/api";
 
@@ -73,141 +82,141 @@ export function useLinkedinImport() {
     source: (
       <form
         id="linkedin-source"
-        className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
           if (identity && !busy && !draft && !existing) preview.mutate(false);
         }}
       >
-        <label className="block font-medium">
-          LinkedIn job link
-          <input
-            className="input mt-2 w-full"
-            type="url"
-            autoComplete="off"
-            required
-            value={url}
-            disabled={busy}
-            onChange={(event) => {
-              setUrl(event.target.value);
-              setTechnologyText("");
-              setDraft(null);
-              setDescription("");
-              setEditingDescription(false);
-              preview.reset();
-              save.reset();
-            }}
-          />
-        </label>
-        {url.trim() && !identity && (
-          <p role="alert" className="text-error">
-            Paste a LinkedIn link to a specific job.
-          </p>
-        )}
-        {editingDescription && (
-          <label className="block font-medium">
-            Job description
-            <span className="block text-body-sm font-normal text-on-surface-variant">
-              Paste the job title, company and description from the posting.
-            </span>
-            <textarea
-              className="input mt-2 w-full"
-              rows={7}
+        <Stack>
+          <FormField label="LinkedIn job link">
+            <Input
+              type="url"
+              autoComplete="off"
               required
-              minLength={20}
-              maxLength={60000}
+              value={url}
               disabled={busy}
-              value={description}
               onChange={(event) => {
-                setDescription(event.target.value);
+                setUrl(event.target.value);
+                setTechnologyText("");
                 setDraft(null);
+                setDescription("");
+                setEditingDescription(false);
                 preview.reset();
                 save.reset();
               }}
             />
-          </label>
-        )}
-        {preview.data?.kind === "needs-description" && (
-          <div className="space-y-2">
-            <p role="status">This posting could not be read from its link.</p>
-          </div>
-        )}
-        {existing && (
-          <Link className="font-medium text-primary" to={`/opportunities/${existing}`}>
-            Open existing opportunity
-          </Link>
-        )}
-        {preview.error && (
-          <p role="alert" className="text-error">
-            {preview.error.message}
-          </p>
-        )}
+          </FormField>
+          {url.trim() && !identity && (
+            <Text role="alert" tone="error">
+              Paste a LinkedIn link to a specific job.
+            </Text>
+          )}
+          {editingDescription && (
+            <FormField label="Job description" hint="Paste the job title, company and description from the posting.">
+              <Textarea
+                rows={7}
+                required
+                minLength={20}
+                maxLength={60000}
+                disabled={busy}
+                value={description}
+                onChange={(event) => {
+                  setDescription(event.target.value);
+                  setDraft(null);
+                  preview.reset();
+                  save.reset();
+                }}
+              />
+            </FormField>
+          )}
+          {preview.data?.kind === "needs-description" && (
+            <Stack spacing="compact">
+              <p role="status">This posting could not be read from its link.</p>
+            </Stack>
+          )}
+          {existing && (
+            <Link to={`/opportunities/${existing}`}>
+              <Text as="span" tone="primary" weight="strong">
+                Open existing opportunity
+              </Text>
+            </Link>
+          )}
+          {preview.error && (
+            <Text role="alert" tone="error">
+              {preview.error.message}
+            </Text>
+          )}
+        </Stack>
       </form>
     ),
     review: draft ? (
       <form
         id="linkedin-review"
-        className="panel space-y-5 p-6"
         onSubmit={(event) => {
           event.preventDefault();
           if (!busy) save.mutate();
         }}
       >
-        <h2 className="font-title-lg text-title-lg font-bold">Review job fields</h2>
-        {preview.data?.kind === "draft" && preview.data.evidence && (
-          <p className="text-body-sm text-on-surface-variant">Classification based on “{preview.data.evidence}”</p>
-        )}
-        <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
-          {Object.entries(fields).map(([key, label]) => (
-            <label key={key} className="block">
-              {label}
-              <input
-                className="input mt-1 w-full"
-                required={key === "companyName" || key === "roleTitle"}
-                value={draft[key as keyof typeof fields]}
-                onChange={(event) => setDraft({ ...draft, [key]: event.target.value })}
-              />
-            </label>
-          ))}
-          <label className="block sm:col-span-2">
-            Technologies (comma-separated)
-            <input
-              className="input mt-1 w-full"
-              value={technologyText}
-              onChange={(event) => setTechnologyText(event.target.value)}
-            />
-          </label>
-          <label className="block sm:col-span-2">
-            Notes
-            <textarea
-              className="input mt-1 w-full"
-              rows={5}
-              value={draft.notes}
-              onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
-            />
-          </label>
-        </fieldset>
-        {save.error && (
-          <p role="alert" className="text-error">
-            {save.error.message}
-          </p>
-        )}
+        <WorkspacePanel>
+          <Stack>
+            <Text as="h2" size="title" weight="strong">
+              Review job fields
+            </Text>
+            {preview.data?.kind === "draft" && preview.data.evidence && (
+              <Text size="detail" tone="muted">
+                Classification based on “{preview.data.evidence}”
+              </Text>
+            )}
+            <fieldset disabled={busy}>
+              <Stack>
+                <FormGrid collapseAt="compact">
+                  {Object.entries(fields).map(([key, label]) => (
+                    <FormField key={key} label={label}>
+                      <Input
+                        required={key === "companyName" || key === "roleTitle"}
+                        value={draft[key as keyof typeof fields]}
+                        onChange={(event) => setDraft({ ...draft, [key]: event.target.value })}
+                      />
+                    </FormField>
+                  ))}
+                </FormGrid>
+                <FormField label="Technologies (comma-separated)">
+                  <Input value={technologyText} onChange={(event) => setTechnologyText(event.target.value)} />
+                </FormField>
+                <FormField label="Notes">
+                  <Textarea
+                    rows={5}
+                    value={draft.notes}
+                    onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
+                  />
+                </FormField>
+              </Stack>
+            </fieldset>
+            {save.error && (
+              <Text role="alert" tone="error">
+                {save.error.message}
+              </Text>
+            )}
+          </Stack>
+        </WorkspacePanel>
       </form>
     ) : (
-      <section className="panel p-6">
-        <h3 className="font-title-lg text-title-lg font-bold">Review &amp; Parse</h3>
-        <p className="mt-1 text-body-sm text-on-surface-variant" aria-live="polite">
+      <WorkspacePanel>
+        <Text as="h3" size="title" weight="strong">
+          Review &amp; Parse
+        </Text>
+        <Text size="detail" tone="muted" before="tight" aria-live="polite">
           {preview.isPending
             ? "Reading the job posting…"
             : editingDescription
               ? "Paste the posting in Job description, then select Extract job fields."
               : "Extract the job fields to review them here."}
-        </p>
-      </section>
+        </Text>
+      </WorkspacePanel>
     ),
     action: draft ? (
       <Button
-        className="btn btn-primary"
+        variant="primary"
         type="submit"
         form="linkedin-review"
         loading={save.isPending}
@@ -220,7 +229,7 @@ export function useLinkedinImport() {
       <Button
         type="submit"
         form="linkedin-source"
-        className="btn btn-primary"
+        variant="primary"
         loading={preview.isPending}
         loadingLabel="Reading job…"
         disabled={!identity || busy || (editingDescription && description.trim().length < 20)}

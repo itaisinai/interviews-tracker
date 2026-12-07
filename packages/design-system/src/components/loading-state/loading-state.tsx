@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Button } from "../button/index.js";
 import { MaterialIcon } from "../material-icon/index.js";
 import { Spinner } from "../spinner/index.js";
+import { ProgressBar } from "../workspace/progress-bar.js";
 
 export function InlineLoadingState({ label = "Loading..." }: { label?: string }) {
   return (
@@ -116,14 +117,11 @@ export function ProcessStateCard({
         </div>
       </div>
       {typeof progress === "number" ? (
-        <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface-container-high">
-          <div
-            className={`h-full rounded-full transition-[width,background-color] duration-300 ease-out ${
-              tone === "danger" ? "bg-error" : tone === "success" ? "bg-primary" : "bg-secondary"
-            }`}
-            style={{
-              width: `${Math.max(4, Math.min(100, progress))}%`,
-            }}
+        <div className="mt-4">
+          <ProgressBar
+            label={title}
+            value={progress}
+            tone={tone === "danger" ? "danger" : tone === "success" ? "primary" : "secondary"}
           />
         </div>
       ) : null}

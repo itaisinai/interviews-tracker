@@ -16,7 +16,7 @@ export function CompanyDetailPage() {
   const queryClient = useQueryClient();
   const { setBreadcrumbs } = useBreadcrumbs();
 
-  const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
+  const { data, isError, error, refetch, isFetching } = useQuery({
     queryKey: ["company", decodedSlugOrId],
     queryFn: () => api.company(decodedSlugOrId),
     enabled: Boolean(decodedSlugOrId),
@@ -55,21 +55,13 @@ export function CompanyDetailPage() {
       setBreadcrumbs([
         {
           label: "Companies",
-          element: (
-            <Link to="/companies" className="font-medium text-primary transition-colors hover:text-primary/80">
-              Companies
-            </Link>
-          ),
+          element: <Link to="/companies">Companies</Link>,
         },
         { label: data.name },
       ]);
     }
     return () => setBreadcrumbs([]);
   }, [data, setBreadcrumbs]);
-
-  if (isLoading || !data) {
-    return <PageLoadingState title="Company" description="Loading company details, opportunities, and interactions." />;
-  }
 
   if (isError) {
     return (
@@ -81,13 +73,19 @@ export function CompanyDetailPage() {
     );
   }
 
+  if (!data) {
+    return <PageLoadingState title="Company" description="Loading company details, opportunities, and interactions." />;
+  }
+
   return (
     <CompanyDetailView
       company={data}
       isRefreshing={isFetching}
       isSavingName={updateCompanyName.isPending}
+      saveNameError={updateCompanyName.error?.message}
       onSaveName={(name) => updateCompanyName.mutate(name)}
       isDeletingCompany={deleteCompany.isPending}
+      deleteError={deleteCompany.error?.message}
       onDeleteCompany={() => deleteCompany.mutate()}
       onDeleteInteraction={(interactionSlug) => deleteInteraction.mutate(interactionSlug)}
       isDeletingInteraction={(interactionSlug) =>

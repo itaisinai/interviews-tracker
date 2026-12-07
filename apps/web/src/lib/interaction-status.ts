@@ -141,27 +141,27 @@ export function getInteractionBadgeMeta(
   const promoted = promoteOverdueInteractionStatusForRead(interaction);
 
   if (promoted.status === "SCHEDULED") {
-    return { label: "scheduled", tone: "blue" as const };
+    return { label: "Scheduled", tone: "blue" as const };
   }
 
   if (promoted.status === "REJECTED") {
-    return { label: "rejected", tone: "red" as const };
+    return { label: "Rejected", tone: "red" as const };
   }
 
   if (promoted.status === "DONE") {
     const text = interactionContextText(promoted);
     if (hasAny(text, rejectionPatterns)) {
-      return { label: "rejected", tone: "red" as const };
+      return { label: "Rejected", tone: "red" as const };
     }
 
-    return { label: "passed", tone: "green" as const };
+    return { label: "Passed", tone: "green" as const };
   }
 
   if (promoted.status === "CANCELLED") {
-    return { label: "cancelled", tone: "muted" as const };
+    return { label: "Cancelled", tone: "muted" as const };
   }
 
-  return { label: "waiting for response", tone: "warning" as const };
+  return { label: "Waiting for response", tone: "warning" as const };
 }
 
 export function getInteractionTimelineBadgeMeta(
@@ -206,7 +206,7 @@ export function getOpportunityProcessBadgeMeta(
       interactionText
     )
   ) {
-    return { label: "rejected", tone: "red" as const };
+    return { label: "Rejected", tone: "red" as const };
   }
 
   const hasOfferSignal =
@@ -220,19 +220,19 @@ export function getOpportunityProcessBadgeMeta(
     );
 
   if (hasOfferSignal) {
-    return { label: "contract", tone: "violet" as const };
+    return { label: "Contract", tone: "violet" as const };
   }
 
   if (opportunity?.pipelineType === "ACTIVE_PROCESS" || interactions.length > 0) {
-    return { label: "in process", tone: "green" as const };
+    return { label: "In process", tone: "green" as const };
   }
 
   if (opportunity?.pipelineType === "POTENTIAL") {
-    return { label: "potential", tone: "blue" as const };
+    return { label: "Potential", tone: "blue" as const };
   }
 
   if (opportunity?.pipelineType === "ARCHIVED") {
-    return { label: "archived", tone: "muted" as const };
+    return { label: "Archived", tone: "muted" as const };
   }
 
   return null;

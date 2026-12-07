@@ -1,0 +1,241 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root:has([data-environment-banner]) {
+  --dev-banner-height: 3rem;
+}
+
+body {
+  margin: 0;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: rgb(var(--color-background-app));
+  color: rgb(var(--color-text-primary));
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+.page-title {
+  @apply font-headline-lg text-headline-lg text-on-background;
+}
+
+.panel {
+  @apply rounded-xl border border-outline-variant bg-surface-container-lowest shadow-none;
+}
+
+.input {
+  @apply w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-body-md outline-none focus:border-primary focus:ring-2 focus:ring-primary/15;
+}
+
+.label {
+  @apply font-label-sm text-label-sm uppercase text-on-surface-variant;
+}
+
+.btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 font-body-md text-body-md font-semibold transition-all active:scale-95;
+}
+
+.btn-primary {
+  @apply bg-primary text-on-primary hover:brightness-110 shadow-none;
+}
+
+.btn-secondary {
+  @apply border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgb(var(--color-border-default));
+  border-radius: 9999px;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.timeline-track::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 19px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background-color: rgb(var(--color-border-default));
+  z-index: 0;
+}
+
+[data-overlay-motion="modal"] {
+  --overlay-enter: 240ms;
+  --overlay-exit: 190ms;
+}
+
+dialog[data-overlay-motion] {
+  --dialog-travel: 100dvw;
+}
+
+dialog[data-overlay-motion]:dir(rtl) {
+  --dialog-travel: -100dvw;
+}
+
+[data-overlay-motion="drawer"] {
+  --overlay-enter: 260ms;
+  --overlay-exit: 200ms;
+}
+
+[data-overlay-motion="popover"] {
+  --overlay-offset: translateY(-0.25rem);
+  --overlay-enter: 150ms;
+  --overlay-exit: 110ms;
+}
+
+[data-overlay-motion="popover"][data-overlay-state="open"] {
+  animation: ds-overlay-enter var(--overlay-enter) cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+[data-overlay-motion="popover"][data-overlay-state="closing"] {
+  animation: ds-overlay-exit var(--overlay-exit) ease-in both;
+  pointer-events: none;
+}
+
+dialog[open][data-overlay-motion][data-overlay-state="open"] {
+  animation: ds-dialog-slide-enter var(--overlay-enter) cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+dialog[open][data-overlay-motion][data-overlay-state="closing"] {
+  animation: ds-dialog-slide-exit var(--overlay-exit) ease-in both;
+  pointer-events: none;
+}
+
+dialog[open][data-overlay-motion][data-overlay-state="open"]::backdrop {
+  animation: ds-backdrop-enter var(--overlay-enter) ease-out both;
+}
+
+dialog[open][data-overlay-motion][data-overlay-state="closing"]::backdrop {
+  animation: ds-backdrop-exit var(--overlay-exit) ease-in both;
+}
+
+@keyframes ds-overlay-enter {
+  from {
+    opacity: 0;
+    transform: var(--overlay-offset);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ds-overlay-exit {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: var(--overlay-offset);
+  }
+}
+
+@keyframes ds-dialog-slide-enter {
+  from {
+    transform: translateX(var(--dialog-travel));
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes ds-dialog-slide-exit {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateX(var(--dialog-travel));
+  }
+}
+
+@keyframes ds-backdrop-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ds-backdrop-exit {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-overlay-motion][data-overlay-state],
+  dialog[open][data-overlay-motion][data-overlay-state],
+  dialog[open][data-overlay-motion][data-overlay-state]::backdrop {
+    animation: none !important;
+  }
+}
+
+[data-workspace-layout] {
+  --workspace-sidebar-width: 15.5rem;
+  --workspace-menu-motion: 220ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+[data-workspace-menu] {
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition:
+    transform var(--workspace-menu-motion),
+    visibility 0s 220ms;
+}
+
+[data-workspace-menu][data-expanded="true"] {
+  transform: translateX(0);
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+@media (min-width: 768px) {
+  [data-workspace-columns] {
+    display: grid;
+    grid-template-columns: 0px minmax(0, 1fr);
+    transition: grid-template-columns var(--workspace-menu-motion);
+  }
+
+  [data-workspace-columns][data-sidebar-open="true"] {
+    grid-template-columns: var(--workspace-sidebar-width) minmax(0, 1fr);
+  }
+
+  [data-workspace-menu="sidebar"]:dir(rtl):not([data-expanded="true"]) {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-workspace-menu],
+  [data-workspace-columns] {
+    transition: none;
+  }
+}

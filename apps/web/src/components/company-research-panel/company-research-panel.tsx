@@ -2,7 +2,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useQueryClient } from "@tanstack/react-query";
 
-import { Button, MaterialIcon } from "@interviews-tracker/design-system";
+import {
+  Button,
+  Inline,
+  Input,
+  MaterialIcon,
+  RecordIcon,
+  Stack,
+  Text,
+  WorkspacePanel,
+} from "@interviews-tracker/design-system";
 
 import { api } from "../../lib/api";
 import { type CompanyResearchRunState, companyResearchStepMessages } from "../../lib/company-research";
@@ -237,75 +246,78 @@ export function CompanyResearchPanel({
   }
 
   return (
-    <section className="panel border border-outline-variant p-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="min-w-0">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-tertiary/10 text-tertiary">
-              <MaterialIcon name="travel_explore" />
-            </div>
-            <div>
-              <p className="font-label-md text-label-md uppercase text-on-surface-variant">Company research</p>
-              <h3 className="font-title-md text-title-md font-bold">{companyName}</h3>
-            </div>
-          </div>
-          <p className="mt-3 max-w-3xl text-body-md text-on-surface-variant">
-            {research
-              ? "Review the extracted company research before saving it to the CRM."
-              : "Searches public sources to fill in missing company facts such as funding, investors, size, location, and traction."}
-          </p>
-          <div className="mt-4 max-w-2xl">
+    <WorkspacePanel>
+      <Stack>
+        <Inline wrap alignment="start" justify="between" spacing="roomy">
+          <Stack spacing="normal">
+            <Inline spacing="normal">
+              <RecordIcon tone="info">
+                <MaterialIcon name="travel_explore" />
+              </RecordIcon>
+              <div>
+                <Text size="label" tone="muted">
+                  Company research
+                </Text>
+                <Text as="h3" size="title" weight="strong">
+                  {companyName}
+                </Text>
+              </div>
+            </Inline>
+            <Text tone="muted">
+              {research
+                ? "Review the extracted company research before saving it to the CRM."
+                : "Searches public sources to fill in missing company facts such as funding, investors, size, location, and traction."}
+            </Text>
             <Field label="LinkedIn URL">
-              <input
-                className="input"
+              <Input
                 value={linkedinUrl}
                 onChange={(event) => setLinkedinUrl(event.target.value)}
                 placeholder="https://www.linkedin.com/company/..."
               />
             </Field>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button variant="primary" onClick={() => void runResearch()} disabled={isRunning || isSaving}>
-            <MaterialIcon name="travel_explore" />
-            {isRunning ? "Researching..." : actionLabel}
-          </Button>
-          {research ? (
-            <Button variant="secondary" onClick={() => void runResearch()} disabled={isRunning || isSaving}>
-              <MaterialIcon name="refresh" />
-              Research again
+          </Stack>
+          <Inline wrap spacing="normal">
+            <Button variant="primary" onClick={() => void runResearch()} disabled={isRunning || isSaving}>
+              <MaterialIcon name="travel_explore" />
+              {isRunning ? "Researching..." : actionLabel}
             </Button>
-          ) : null}
-        </div>
-      </div>
+            {research ? (
+              <Button variant="secondary" onClick={() => void runResearch()} disabled={isRunning || isSaving}>
+                <MaterialIcon name="refresh" />
+                Research again
+              </Button>
+            ) : null}
+          </Inline>
+        </Inline>
 
-      {runState !== "idle" ? (
-        <CompanyResearchProgress
-          runState={runState}
-          stageIndex={stageIndex}
-          progress={progress}
-          currentStep={currentStep}
-          error={error}
-        />
-      ) : null}
+        {runState !== "idle" ? (
+          <CompanyResearchProgress
+            runState={runState}
+            stageIndex={stageIndex}
+            progress={progress}
+            currentStep={currentStep}
+            error={error}
+          />
+        ) : null}
 
-      {research ? (
-        <CompanyResearchReview
-          companyName={companyName}
-          existingCompanyData={existingCompanyData}
-          research={research}
-          editingField={editingField}
-          isSaving={isSaving}
-          saveMessage={saveMessage}
-          saveError={saveError}
-          onCancel={cancelResearch}
-          onSave={() => void saveResearch()}
-          onEditField={setEditingField}
-          onUpdateField={updateResearchField}
-          onUpdateListField={updateResearchListField}
-          onUpdateRoundsCount={updateResearchRoundsCount}
-        />
-      ) : null}
-    </section>
+        {research ? (
+          <CompanyResearchReview
+            companyName={companyName}
+            existingCompanyData={existingCompanyData}
+            research={research}
+            editingField={editingField}
+            isSaving={isSaving}
+            saveMessage={saveMessage}
+            saveError={saveError}
+            onCancel={cancelResearch}
+            onSave={() => void saveResearch()}
+            onEditField={setEditingField}
+            onUpdateField={updateResearchField}
+            onUpdateListField={updateResearchListField}
+            onUpdateRoundsCount={updateResearchRoundsCount}
+          />
+        ) : null}
+      </Stack>
+    </WorkspacePanel>
   );
 }

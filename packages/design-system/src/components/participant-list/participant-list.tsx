@@ -1,3 +1,4 @@
+import { Button } from "../button/index.js";
 import { MaterialIcon } from "../material-icon/material-icon";
 
 export type Participant = {
@@ -61,7 +62,7 @@ export function ParticipantList({
               </div>
 
               {(participant.onResearch || participant.onViewDetails) && (
-                <button
+                <Button
                   type="button"
                   onClick={() => {
                     if (participant.hasResearch && participant.onViewDetails) {
@@ -70,11 +71,12 @@ export function ParticipantList({
                       participant.onResearch();
                     }
                   }}
-                  className="flex-shrink-0 rounded-lg p-1.5 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-primary"
+                  variant="text"
+                  size="icon"
                   title={participant.hasResearch ? "View details" : "Research person"}
                 >
                   <MaterialIcon name={participant.hasResearch ? "badge" : "search"} className="text-[18px]" />
-                </button>
+                </Button>
               )}
             </div>
           ))

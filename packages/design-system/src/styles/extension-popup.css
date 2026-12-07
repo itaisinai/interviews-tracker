@@ -1,0 +1,226 @@
+/* Direction A popup components for consumers without a React runtime. */
+* {
+  box-sizing: border-box;
+}
+body {
+  width: min(390px, 100vw);
+  min-width: min(320px, 100vw);
+  margin: 0;
+  background: rgb(var(--color-background-app));
+  color: rgb(var(--color-text-primary));
+  font:
+    14px / 1.45 Inter,
+    system-ui,
+    sans-serif;
+}
+.panel {
+  padding: 16px;
+}
+.content {
+  display: grid;
+  gap: 16px;
+}
+.header,
+.auth-header,
+.section-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.title-wrap {
+  flex: 1;
+  min-width: 0;
+}
+.app-icon {
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: rgb(var(--color-action-wash));
+  color: rgb(var(--color-action-primary));
+}
+.title {
+  font-size: 17px;
+  font-weight: 700;
+}
+.subtitle,
+.small-note {
+  color: rgb(var(--color-text-secondary));
+}
+.section,
+.auth-section {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid rgb(var(--color-border-default));
+  border-radius: var(--radius-lg);
+  background: rgb(var(--color-background-elevated));
+}
+.section-title-row,
+.auth-header {
+  justify-content: space-between;
+}
+.section-title,
+.auth-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+.detected-card {
+  display: grid;
+  gap: 6px;
+}
+.field-row {
+  display: grid;
+  grid-template-columns: 16px 75px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+}
+.field-row .status {
+  text-align: center;
+}
+.field-row .label {
+  color: rgb(var(--color-text-secondary));
+}
+.field-row .value {
+  overflow-wrap: anywhere;
+}
+.field-row.missing .status {
+  color: rgb(var(--color-warning-text));
+}
+.actions,
+.settings-actions {
+  display: grid;
+  gap: 8px;
+}
+.settings-actions {
+  grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
+}
+.ds-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-inline: 12px;
+  border: 1px solid rgb(var(--color-border-default));
+  border-radius: var(--radius-md);
+  background: rgb(var(--color-background-elevated));
+  color: rgb(var(--color-text-primary));
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+.ds-button:hover {
+  background: rgb(var(--color-background-muted));
+}
+.ds-button:focus-visible,
+.settings input:focus-visible {
+  outline: 2px solid rgb(var(--color-action-primary));
+  outline-offset: 2px;
+}
+.ds-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ds-button[data-variant="primary"] {
+  border-color: transparent;
+  background: rgb(var(--color-action-primary));
+  color: rgb(var(--color-action-primary-foreground));
+}
+.ds-button[data-variant="primary"]:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.ds-button[data-variant="ghost"] {
+  border-color: transparent;
+  background: transparent;
+  color: rgb(var(--color-action-primary));
+}
+.ds-button[data-variant="ghost"]:hover {
+  background: rgb(var(--color-action-wash));
+}
+.ds-button[data-size="icon"] {
+  width: 44px;
+  padding-inline: 0;
+  flex: none;
+}
+.ds-button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.message,
+.preview,
+.settings {
+  display: none;
+}
+.message.show {
+  display: block;
+}
+.message,
+.preview,
+.badge {
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
+}
+.message.info {
+  background: rgb(var(--color-info-background));
+  color: rgb(var(--color-info-text));
+}
+.message.success,
+.badge.authenticated {
+  background: rgb(var(--color-action-wash));
+  color: rgb(var(--color-action-primary));
+}
+.message.warning,
+.badge.missing {
+  background: rgb(var(--color-warning-background));
+  color: rgb(var(--color-warning-text));
+}
+.message.error {
+  background: rgb(var(--color-danger-background));
+  color: rgb(var(--color-danger-text));
+}
+.preview.show {
+  display: block;
+}
+.preview {
+  max-height: 180px;
+  margin: 0;
+  overflow: auto;
+  background: rgb(var(--color-background-muted));
+  color: rgb(var(--color-text-primary));
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.badge,
+.small-note {
+  font-size: 12px;
+}
+.badge {
+  font-weight: 600;
+}
+.settings.show {
+  display: grid;
+  gap: 8px;
+}
+.settings label {
+  font-weight: 600;
+}
+.settings input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid rgb(var(--color-border-default));
+  border-radius: var(--radius-sm);
+  background: rgb(var(--color-background-elevated));
+  color: rgb(var(--color-text-primary));
+  font: inherit;
+}
+.hidden {
+  display: none !important;
+}
