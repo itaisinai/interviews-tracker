@@ -31,6 +31,13 @@ VITE_DEV_MODE_BYPASS_AUTH=false
 
 For preview deployments, you can use the same values or point to a staging API if available.
 
+## Company logos (optional)
+
+Set `VITE_LOGO_DEV_PUBLISHABLE_KEY` to a publishable key (`pk_...`) from [Logo.dev](https://www.logo.dev/products/logo-api)
+and redeploy the frontend. For local development, set it in the repository-root `.env.local`.
+The browser sends the company hostname to Logo.dev. The Companies list and company detail page show
+initials when the key, a usable hostname, or a logo is unavailable.
+
 ## Quick Setup via Vercel CLI
 
 ```bash

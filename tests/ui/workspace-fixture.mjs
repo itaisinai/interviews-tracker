@@ -48,6 +48,8 @@ function fixtureResponses() {
   pollen.interactions = [priorInterview, laterInterview];
   const companyRows = [lumen, pollen].map((item) => ({
     ...item.company,
+    websiteUrl: item === lumen ? "https://www.lumenfold.com/about" : null,
+    domains: item === lumen ? ["Fintech", "old-lumenfold.com"] : ["Design", "pollenquay.com"],
     rolesCount: 1,
     interactionsCount: item.interactions.length,
     activeProcesses: 1,
@@ -55,7 +57,13 @@ function fixtureResponses() {
     updatedAt: item.updatedAt,
   }));
 
-  const companyDetail = { ...companyRows[0], opportunities: [lumen], interactions: lumen.interactions, people: [] };
+  const companyDetail = {
+    ...companyRows[0],
+    domains: companyRows[0].domains.map((label) => ({ domain: { label } })),
+    opportunities: [lumen],
+    interactions: lumen.interactions,
+    people: [],
+  };
 
   return new Map([
     ["/api/opportunities", [lumen, pollen]],
@@ -102,6 +110,7 @@ export async function startWorkspaceFixture() {
         "import.meta.env.VITE_DEV_MODE_BYPASS_AUTH": JSON.stringify("true"),
         "import.meta.env.VITE_DEV_MODE_USER_EMAIL": JSON.stringify("fixture@example.test"),
         "import.meta.env.VITE_API_BASE_URL": JSON.stringify("/api"),
+        "import.meta.env.VITE_LOGO_DEV_PUBLISHABLE_KEY": JSON.stringify("pk_fixture"),
       },
       build: { outDir: output },
     });

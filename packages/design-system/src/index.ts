@@ -56,6 +56,7 @@ export type { TextareaProps } from "./components/textarea/index.js";
 export { Textarea } from "./components/textarea/index.js";
 export { DisclosurePanel } from "./components/workspace/disclosure-panel.js";
 export { EditableText } from "./components/workspace/editable-text.js";
+export { IdentityAvatar } from "./components/workspace/identity-avatar.js";
 export { ProgressBar } from "./components/workspace/progress-bar.js";
 export { CountBadge, RecordIcon, RecordMeta, RecordText, StatusDot } from "./components/workspace/record-content.js";
 export { SearchField } from "./components/workspace/search-field.js";

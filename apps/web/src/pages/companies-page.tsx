@@ -21,6 +21,8 @@ import {
   TableIdentity,
 } from "@interviews-tracker/design-system";
 
+import { CompanyLogoAttribution } from "../components/company-logo/company-logo-attribution";
+import { companyLogoSrc } from "../components/company-logo/company-logo-src";
 import { api } from "../lib/api";
 import { formatDateTime, initials } from "../lib/format";
 
@@ -58,6 +60,7 @@ export function CompaniesPage() {
         cell: ({ row: { original: item } }) => (
           <TableIdentity
             initials={initials(item.name)}
+            avatarSrc={companyLogoSrc(item.websiteUrl, item.domains)}
             label={
               <Link to={`/companies/${item.slug}`}>
                 <bdi>{item.name}</bdi>
@@ -124,14 +127,17 @@ export function CompaniesPage() {
           />
         ) : null}
         {rows.length ? (
-          <DataTable
-            variant="records"
-            data={rows}
-            getRowId={(row) => row.slug}
-            columns={columns}
-            enableColumnResizing={false}
-            mobileLabels={{ roles: "Roles", interactions: "Interactions", next: "Next interaction" }}
-          />
+          <>
+            <DataTable
+              variant="records"
+              data={rows}
+              getRowId={(row) => row.slug}
+              columns={columns}
+              enableColumnResizing={false}
+              mobileLabels={{ roles: "Roles", interactions: "Interactions", next: "Next interaction" }}
+            />
+            {rows.some((row) => companyLogoSrc(row.websiteUrl, row.domains)) ? <CompanyLogoAttribution /> : null}
+          </>
         ) : !companies.isLoading && !companies.isError ? (
           <StatusPanel
             title="No companies found"

@@ -6,6 +6,7 @@ import {
   AlertMessage,
   Button,
   EditableText,
+  IdentityAvatar,
   InlineLoadingState,
   LinkedInLink,
   Modal,
@@ -15,11 +16,14 @@ import {
   WorkspacePanel,
 } from "@interviews-tracker/design-system";
 
+import { initials } from "../../lib/format";
 import { getOpportunityProcessBadgeMeta, promoteOverdueInteractionsForRead } from "../../lib/interaction-status";
 import type { CompanyDetail } from "../../lib/types";
 import type { CompanyResearchResult } from "../../lib/types";
 import { buildSelectedOpportunityForInteraction } from "../../pages/interactions-page-selection";
 import { Badge } from "../badge";
+import { CompanyLogoAttribution } from "../company-logo/company-logo-attribution";
+import { companyLogoSrc } from "../company-logo/company-logo-src";
 import { CompanyResearchPanel } from "../company-research-panel";
 import { InteractionsDrawer } from "../interactions-drawer";
 import { OpportunityInteractionTimeline } from "../interactions-timeline";
@@ -126,6 +130,10 @@ export function CompanyDetailView({
   }, [displayInteractions, selectedInteractionSlug]);
 
   const primary = company.opportunities[0];
+  const logoSrc = companyLogoSrc(
+    company.websiteUrl,
+    company.domains.map(({ domain }) => domain.label)
+  );
   const domains = [
     ...new Set([
       ...company.domains.map(({ domain }) => domain.label),
@@ -181,6 +189,7 @@ export function CompanyDetailView({
   return (
     <>
       <PageIntro
+        avatar={<IdentityAvatar initials={initials(company.name)} src={logoSrc} />}
         title={
           onSaveName ? (
             <EditableText label="Company name" value={company.name} saving={isSavingName} onSave={onSaveName} />
@@ -188,7 +197,12 @@ export function CompanyDetailView({
             <bdi>{company.name}</bdi>
           )
         }
-        description={`${company.opportunities.length} ${company.opportunities.length === 1 ? "role" : "roles"} · ${allInteractions.length} ${allInteractions.length === 1 ? "interaction" : "interactions"}`}
+        description={
+          <>
+            {`${company.opportunities.length} ${company.opportunities.length === 1 ? "role" : "roles"} · ${allInteractions.length} ${allInteractions.length === 1 ? "interaction" : "interactions"}`}
+            {logoSrc ? <CompanyLogoAttribution /> : null}
+          </>
+        }
         actions={
           <>
             {isRefreshing ? <InlineLoadingState label="Refreshing" /> : null}

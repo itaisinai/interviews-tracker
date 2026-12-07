@@ -4,19 +4,29 @@ import { spaceAfter, spaceBefore, type Spacing } from "./spacing.js";
 
 export function PageIntro({
   title,
+  avatar,
   description,
   actions,
   compactAction = false,
 }: {
   title: ReactNode;
+  avatar?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   compactAction?: boolean;
 }) {
-  const heading = (
+  const titleHeading = (
     <h1 className="min-w-0 break-words text-2xl font-semibold tracking-tight text-on-background md:text-headline-lg [&_button]:[font-size:inherit] [&_a]:transition-colors [&_a:hover]:text-primary">
       {title}
     </h1>
+  );
+  const heading = avatar ? (
+    <Inline spacing="normal">
+      {avatar}
+      {titleHeading}
+    </Inline>
+  ) : (
+    titleHeading
   );
   const details = description ? <div className="text-body-md text-on-surface-variant">{description}</div> : null;
 

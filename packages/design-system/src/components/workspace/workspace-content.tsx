@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { IdentityAvatar } from "./identity-avatar.js";
 import { spaceBefore, type Spacing } from "./spacing.js";
 import { ActionGroup, WorkspacePanel } from "./workspace-layout.js";
 
@@ -39,20 +40,17 @@ export function TableIdentity({
   label,
   detail,
   initials,
+  avatarSrc,
 }: {
   as?: "div" | "span";
   label: ReactNode;
   detail: ReactNode;
   initials: string;
+  avatarSrc?: string;
 }) {
   return (
     <Element className="flex min-w-0 items-center gap-3">
-      <span
-        aria-hidden="true"
-        className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[rgb(var(--color-action-wash))] text-label-md font-semibold text-primary"
-      >
-        {initials}
-      </span>
+      <IdentityAvatar initials={initials} src={avatarSrc} />
       <Element className="min-w-0 break-words [overflow-wrap:anywhere]">
         <Element className="block font-semibold text-on-background [&_a:hover]:underline">{label}</Element>
         <Element className="block text-on-surface-variant">{detail}</Element>
