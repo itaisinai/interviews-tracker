@@ -11,8 +11,9 @@ import {
 } from "../../repositories/interaction-repository.js";
 import { syncOpportunityStatusRecord } from "../../repositories/opportunity-repository.js";
 import { getAccessTokenForEmail } from "../gmail/gmail-auth.js";
-import { createExtractedData, fetchAndParseGmailMessage } from "./email-fetch-utils.js";
 import { unmarkUsedGmailMessageState } from "../gmail/gmail-service.js";
+
+import { createExtractedData, fetchAndParseGmailMessage } from "./email-fetch-utils.js";
 
 type InteractionInput = z.infer<typeof interactionInputSchema>;
 

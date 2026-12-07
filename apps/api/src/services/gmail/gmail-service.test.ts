@@ -5,8 +5,8 @@ import test from "node:test";
 import { prisma } from "../../lib/prisma.js";
 
 import {
-  parseGmailEmailToInteraction,
   listTrackedGmailMessages,
+  parseGmailEmailToInteraction,
   restoreHiddenGmailMessage,
   unmarkUsedGmailMessageState,
 } from "./gmail-service.js";

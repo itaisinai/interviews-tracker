@@ -10,6 +10,7 @@ import {
   listOpportunityInteractionsRecord,
 } from "../repositories/opportunity-repository.js";
 import { getAiParserService } from "../services/ai/ai-parser-service.js";
+import { isInterviewSchedulingRequest } from "../services/gmail/gmail-message-parser.js";
 import {
   hideGmailMessage,
   ignoreGmailMessage,
@@ -21,7 +22,6 @@ import {
   unignoreGmailMessage,
   unmarkUsedGmailMessageState,
 } from "../services/gmail/gmail-service.js";
-import { isInterviewSchedulingRequest } from "../services/gmail/gmail-message-parser.js";
 import { createInteraction as createInteractionRecord } from "../services/interactions/interaction-service.js";
 import {
   createOpportunity,
