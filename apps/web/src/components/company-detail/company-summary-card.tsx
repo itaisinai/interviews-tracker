@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { Button, DetailList, IconLink, WorkspacePanel } from "@interviews-tracker/design-system";
 
 type SummaryRow = {
   label: string;
-  value: string;
+  value: ReactNode;
   href?: string | null;
 };
 

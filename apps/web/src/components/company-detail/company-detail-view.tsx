@@ -23,6 +23,8 @@ import { CompanyResearchPanel } from "../company-research-panel";
 import { InteractionsDrawer } from "../interactions-drawer";
 import { OpportunityInteractionTimeline } from "../interactions-timeline";
 
+import { LinkedInLink } from "../linkedin-link/linkedin-link";
+
 import { CompanyFactsStrip } from "./company-facts-strip";
 import { CompanySummaryCard } from "./company-summary-card";
 
@@ -273,8 +275,7 @@ export function CompanyDetailView({
                   { label: "Work Model", value: primary?.workModel?.label ?? "-" },
                   {
                     label: "LinkedIn",
-                    value: company.linkedinUrl ?? "-",
-                    href: company.linkedinUrl,
+                    value: company.linkedinUrl ? <LinkedInLink href={company.linkedinUrl} name={company.name} /> : "-",
                   },
                   { label: "Company", value: company.description ?? "-" },
                 ]}

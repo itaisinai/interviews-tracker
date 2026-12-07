@@ -66,12 +66,6 @@ export function OpportunityInteractionTimeline({
     [opportunity, orderedInteractions]
   );
   const latestInteraction = orderedInteractions.at(-1) ?? null;
-  const nextStepText =
-    latestInteraction?.followUp?.trim() ||
-    latestInteraction?.stage?.trim() ||
-    latestInteraction?.outcome?.trim() ||
-    latestInteraction?.type?.trim() ||
-    null;
   const summary = (
     <Stack as="span" spacing="compact">
       <TableIdentity
@@ -86,43 +80,41 @@ export function OpportunityInteractionTimeline({
           {orderedInteractions.length} {orderedInteractions.length === 1 ? "interaction" : "interactions"}
         </SupportingText>
       </Inline>
-      {collapsed ? <SupportingText>Next step · {nextStepText ?? "Review"}</SupportingText> : null}
     </Stack>
   );
 
   return (
-    <WorkspacePanel
-      actions={
-        <IconButton
-          icon={collapsed ? "expand_more" : "expand_less"}
-          label={collapsed ? "Expand timeline" : "Collapse timeline"}
-          title={collapsed ? "Expand timeline" : "Collapse timeline"}
-          aria-expanded={!collapsed}
-          onClick={() => setCollapsed((value) => !value)}
-        />
-      }
-    >
+    <WorkspacePanel>
       <Stack>
-        {opportunityHref ? (
-          <Link
-            to={opportunityHref}
-            aria-label={`Open ${companyName} ${roleTitle} opportunity`}
-            className="block rounded-lg hover:bg-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-          >
-            {summary}
-          </Link>
-        ) : latestInteraction ? (
-          <Button
-            variant="record"
-            size="content"
-            aria-label={`Open ${companyName} ${roleTitle} interaction drawer`}
-            onClick={() => onSelectInteraction(latestInteraction.slug)}
-          >
-            {summary}
-          </Button>
-        ) : (
-          summary
-        )}
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+          {opportunityHref ? (
+            <Link
+              to={opportunityHref}
+              aria-label={`Open ${companyName} ${roleTitle} opportunity`}
+              className="block rounded-lg hover:bg-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              {summary}
+            </Link>
+          ) : latestInteraction ? (
+            <Button
+              variant="record"
+              size="content"
+              aria-label={`Open ${companyName} ${roleTitle} interaction drawer`}
+              onClick={() => onSelectInteraction(latestInteraction.slug)}
+            >
+              {summary}
+            </Button>
+          ) : (
+            summary
+          )}
+          <IconButton
+            icon={collapsed ? "expand_more" : "expand_less"}
+            label={collapsed ? "Expand timeline" : "Collapse timeline"}
+            title={collapsed ? "Expand timeline" : "Collapse timeline"}
+            aria-expanded={!collapsed}
+            onClick={() => setCollapsed((value) => !value)}
+          />
+        </div>
         {collapsed ? null : (
           <Timeline
             interactions={orderedInteractions}
