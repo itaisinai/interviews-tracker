@@ -2,10 +2,10 @@
  * Telegram query answering with AI using function calling
  * AI chooses which tools to call to answer user questions
  */
-
 import { z } from "zod";
 
 import { createTimer, logInfo } from "../../lib/logger.js";
+import { llmModel, requestLlm } from "../ai/llm-request.js";
 
 import {
   allTools as telegramQueryTools,
@@ -155,12 +155,6 @@ export async function answerOpportunityQuery(input: {
   ownerEmail: string;
   webAppBaseUrl: string;
 }): Promise<QueryResponse> {
-  const apiKey = process.env.OPENAI_API_KEY;
-
-  if (!apiKey) {
-    throw new Error("OPENAI_API_KEY is required for query answering");
-  }
-
   const timer = createTimer("llm", "answer opportunity query with function calling", {});
 
   const currentDateTime = new Date().toISOString();
@@ -194,18 +188,11 @@ export async function answerOpportunityQuery(input: {
 
     logInfo("telegram", `Query answering iteration ${iterationCount}`, {});
 
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: process.env.OPENAI_MODEL ?? "gpt-4o-mini",
-        messages,
-        tools: telegramQueryTools,
-        tool_choice: iterationCount === 1 ? "auto" : "none", // First call can use tools, subsequent calls should respond
-      }),
+    const response = await requestLlm("chat/completions", {
+      model: llmModel(),
+      messages,
+      tools: telegramQueryTools,
+      tool_choice: iterationCount === 1 ? "auto" : "none", // First call can use tools, subsequent calls should respond
     });
 
     if (!response.ok) {
@@ -287,34 +274,27 @@ export async function answerOpportunityQuery(input: {
     // AI provided final answer (no more tool calls)
     if (message.content) {
       // Parse the final structured response
-      const finalResponse = await fetch("https://api.openai.com/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: process.env.OPENAI_MODEL ?? "gpt-4o-mini",
-          messages: [
-            ...messages,
-            {
-              role: "assistant",
-              content: message.content,
-            },
-            {
-              role: "user",
-              content: "Format your answer as JSON according to the schema.",
-            },
-          ],
-          response_format: {
-            type: "json_schema",
-            json_schema: {
-              name: "answer_opportunity_query",
-              strict: true,
-              schema: queryResponseJsonSchema,
-            },
+      const finalResponse = await requestLlm("chat/completions", {
+        model: llmModel(),
+        messages: [
+          ...messages,
+          {
+            role: "assistant",
+            content: message.content,
           },
-        }),
+          {
+            role: "user",
+            content: "Format your answer as JSON according to the schema.",
+          },
+        ],
+        response_format: {
+          type: "json_schema",
+          json_schema: {
+            name: "answer_opportunity_query",
+            strict: true,
+            schema: queryResponseJsonSchema,
+          },
+        },
       });
 
       if (!finalResponse.ok) {

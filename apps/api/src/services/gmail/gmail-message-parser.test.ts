@@ -44,11 +44,9 @@ test("builds Gmail queries for .ai company names with both full and stripped var
 
   // Should include both "Unframe.ai" and "Unframe" variants with job keywords
   assert.ok(
-    queries.some((query) => query.includes('"Unframe.ai"') && query.includes("interview OR recruiter OR assignment"))
+    queries.some((query) => query.includes('"Unframe.ai"') && query.includes("{interview recruiter assignment"))
   );
-  assert.ok(
-    queries.some((query) => query.includes('"Unframe"') && query.includes("interview OR recruiter OR assignment"))
-  );
+  assert.ok(queries.some((query) => query.includes('"Unframe"') && query.includes("{interview recruiter assignment")));
   assert.ok(queries.some((query) => query.includes('"Unframe.ai" "Software Engineer" newer_than:365d')));
   assert.ok(queries.some((query) => query.includes('"Unframe" "Software Engineer" newer_than:365d')));
 });
@@ -57,8 +55,8 @@ test("builds Gmail queries with an English search alias for Hebrew company names
   const queries = buildGmailSearchQueries("טוקו", "Software Engineer", ["Toko"]);
 
   // Should include both Hebrew and English variants with job context
-  assert.ok(queries.some((query) => query.includes("טוקו") && query.includes("interview OR recruiter")));
-  assert.ok(queries.some((query) => query.includes("Toko") && query.includes("interview OR recruiter")));
+  assert.ok(queries.some((query) => query.includes("טוקו") && query.includes("{interview recruiter")));
+  assert.ok(queries.some((query) => query.includes("Toko") && query.includes("{interview recruiter")));
   assert.ok(queries.some((query) => query.includes('"Toko" "Software Engineer" newer_than:365d')));
 });
 
@@ -273,4 +271,31 @@ test("marks explicit rejection emails as rejected", () => {
 
   assert.equal(derived.status, "REJECTED");
   assert.equal(derived.type, "Rejection");
+});
+
+test("Port.io searches the short brand as well as the full name with recruiting context", () => {
+  const queries = buildGmailSearchQueries("Port.io", "Senior Full Stack Engineer");
+  for (const brand of ["Port.io", "Port"]) {
+    assert.ok(
+      queries.includes(`subject:"${brand}" {interview recruiter assessment coding "next steps"} newer_than:365d`)
+    );
+  }
+});
+
+test("keeps a Port interview sent via a recruiting platform even when the classifier rejects it", () => {
+  const info = {
+    messageId: "test",
+    subject: "Updated: Video interview @ Port",
+    companyName: "Port.io",
+    from: "Port Recruiting <notifications@port.comeet-notifications.com>",
+    snippet: "",
+    date: "2026-12-06",
+  };
+  const fallback = classifySearchCandidateFallback(info);
+  const ai = { ...fallback, isRelevant: false };
+  assert.equal(preferExplicitCompanyMatch({ ...info, fallback, ai }).isRelevant, true);
+  assert.equal(
+    preferExplicitCompanyMatch({ ...info, subject: "Video interview @ Portland", fallback, ai }).isRelevant,
+    false
+  );
 });

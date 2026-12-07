@@ -2,10 +2,10 @@
  * Telegram message intent classification
  * Determines if a message is a query or opportunity creation request
  */
-
 import { z } from "zod";
 
 import { createTimer } from "../../lib/logger.js";
+import { llmModel, requestLlm } from "../ai/llm-request.js";
 
 export const messageIntentSchema = z.object({
   intent: z.enum(["QUERY", "CREATE_OPPORTUNITY"]),
@@ -86,41 +86,28 @@ If uncertain between QUERY and CREATE_OPPORTUNITY:
 Return JSON with intent, confidence (0-1), and reasoning.`;
 
 export async function classifyMessageIntent(message: string): Promise<MessageIntent> {
-  const apiKey = process.env.OPENAI_API_KEY;
-
-  if (!apiKey) {
-    throw new Error("OPENAI_API_KEY is required for intent classification");
-  }
-
   const timer = createTimer("llm", "classify telegram message intent", {});
 
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: process.env.OPENAI_MODEL ?? "gpt-4o-mini",
-      messages: [
-        {
-          role: "system",
-          content: INTENT_CLASSIFICATION_PROMPT,
-        },
-        {
-          role: "user",
-          content: message,
-        },
-      ],
-      response_format: {
-        type: "json_schema",
-        json_schema: {
-          name: "classify_message_intent",
-          strict: true,
-          schema: intentClassificationSchema,
-        },
+  const response = await requestLlm("chat/completions", {
+    model: llmModel(),
+    messages: [
+      {
+        role: "system",
+        content: INTENT_CLASSIFICATION_PROMPT,
       },
-    }),
+      {
+        role: "user",
+        content: message,
+      },
+    ],
+    response_format: {
+      type: "json_schema",
+      json_schema: {
+        name: "classify_message_intent",
+        strict: true,
+        schema: intentClassificationSchema,
+      },
+    },
   });
 
   if (!response.ok) {

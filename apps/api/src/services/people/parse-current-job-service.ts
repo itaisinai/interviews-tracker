@@ -1,8 +1,9 @@
 /**
  * Service for parsing current job description text and updating experience timeline
  */
-
 import { z } from "zod";
+
+import { llmModel, requestLlm, usesBedrock } from "../ai/llm-request.js";
 
 const parsedJobSchema = z.object({
   currentJob: z.object({
@@ -39,11 +40,6 @@ export async function parseCurrentJobDescription(
     }>;
   }>
 ): Promise<ParsedJob> {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    throw new Error("OPENAI_API_KEY environment variable is required");
-  }
-
   // Log the current experience data for debugging
   console.log("[PARSE JOB] Current experience data:", JSON.stringify(currentExperience, null, 2));
 
@@ -109,27 +105,20 @@ ${jobDescriptionText}
 Extract the current job details and determine if any previous job needs its end date adjusted.`;
 
   try {
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: "gpt-4o",
-        temperature: 0,
-        messages: [
-          {
-            role: "system",
-            content: systemPrompt,
-          },
-          {
-            role: "user",
-            content: userPrompt,
-          },
-        ],
-        response_format: { type: "json_object" },
-      }),
+    const response = await requestLlm("chat/completions", {
+      model: usesBedrock() ? llmModel() : "gpt-4o",
+      ...(!usesBedrock() && { temperature: 0 }),
+      messages: [
+        {
+          role: "system",
+          content: systemPrompt,
+        },
+        {
+          role: "user",
+          content: userPrompt,
+        },
+      ],
+      response_format: { type: "json_object" },
     });
 
     if (!response.ok) {

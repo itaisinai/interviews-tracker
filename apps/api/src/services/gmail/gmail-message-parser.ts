@@ -620,7 +620,7 @@ function parseGmailInternalDate(value: string | undefined) {
   return new Date().toISOString();
 }
 
-function buildCompanySearchVariants(companyName: string, aliases: Array<string | null | undefined> = []) {
+export function buildCompanySearchVariants(companyName: string, aliases: Array<string | null | undefined> = []) {
   const variants = new Set<string>();
   const names = [companyName, ...aliases].map((name) => name?.trim()).filter((name): name is string => Boolean(name));
 
@@ -631,13 +631,13 @@ function buildCompanySearchVariants(companyName: string, aliases: Array<string |
   for (const normalized of names) {
     variants.add(normalized);
 
-    if (/\.ai\b/i.test(normalized)) {
-      const withoutAiSuffix = normalized
-        .replace(/\.ai\b/gi, "")
+    if (/\.(?:ai|io)\b/i.test(normalized)) {
+      const shortName = normalized
+        .replace(/\.(?:ai|io)\b/gi, "")
         .replace(/\s+/g, " ")
         .trim();
-      if (withoutAiSuffix) {
-        variants.add(withoutAiSuffix);
+      if (shortName) {
+        variants.add(shortName);
       }
     }
   }
@@ -666,18 +666,18 @@ export function buildGmailSearchQueries(
   for (const variant of companyVariants) {
     // Primary: Require company name + job-related keywords (not bare company name)
     queries.add(
-      `"${variant}" (interview OR recruiter OR assignment OR offer OR rejection OR application OR position OR role OR hiring) newer_than:365d`
+      `"${variant}" {interview recruiter assignment offer rejection application position role hiring} newer_than:365d`
     );
 
     // Subject-scoped search (company must be in subject with job keywords)
-    queries.add(`subject:"${variant}" (interview OR recruiter OR assessment OR coding OR next steps) newer_than:365d`);
+    queries.add(`subject:"${variant}" {interview recruiter assessment coding "next steps"} newer_than:365d`);
 
     // Fallback: Company in subject with minimal job context
     // Removed pure subject-only query as it caused too many false positives for common company names
     // (e.g., "subject:Microsoft" matches account notifications, product emails, etc.)
     // Instead, require at least one minimal job-related indicator:
     queries.add(
-      `subject:"${variant}" (interview OR recruiter OR position OR role OR opportunity OR application OR assessment OR team OR join OR career) newer_than:365d`
+      `subject:"${variant}" {interview recruiter position role opportunity application assessment team join career} newer_than:365d`
     );
 
     if (roleTitle?.trim()) {
@@ -967,6 +967,8 @@ export function classifySearchCandidateFallback(input: {
   if (relevant) {
     if (domainRelated && interview) {
       reason = `Sender domain matches ${company} and hiring-process language.`;
+    } else if (interview && /^"[^" ]+\.[a-z]+" newer_than:365d$/.test(searchQuery) && related) {
+      reason = `Matched a related sender-domain search for ${company} with hiring-process language.`;
     } else if (related && interview) {
       reason = matchedStrictQuery
         ? `Matched strict search for ${company} with job keywords and contains hiring-process language.`

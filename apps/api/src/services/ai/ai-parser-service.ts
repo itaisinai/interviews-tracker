@@ -17,6 +17,8 @@ import { interactionStatusSchema, interactionTypeSchema } from "@interviews-trac
 import { createTimer } from "../../lib/logger.js";
 import { promoteOverdueInteractionStatusForRead } from "../../repositories/interaction-read-normalizer.js";
 
+import { llmModel, requestLlm } from "./llm-request.js";
+
 export type ParsedJobDescription = typeof aiParseResponseSchema._type;
 export type CompanyEnrichment = typeof companyEnrichmentSchema._type;
 export type SmartMergeFeedbackResult = {
@@ -31,6 +33,7 @@ export interface AiParserService {
   parseCompanyEnrichment(text: string): Promise<CompanyEnrichment>;
   classifyGmailEmails(input: {
     companyName: string;
+    aliases?: string[];
     roleTitle?: string | null;
     candidates: Array<{
       messageId: string;
@@ -269,8 +272,8 @@ const interactionDraftJsonSchema = {
 
 export class OpenAiParserService implements AiParserService {
   constructor(
-    private readonly apiKey: string,
-    private readonly model = process.env.OPENAI_MODEL ?? "gpt-4o-mini"
+    private readonly apiKey?: string,
+    private readonly model = llmModel()
   ) {}
 
   async parseJobDescription(text: string): Promise<ParsedJobDescription> {
@@ -331,6 +334,7 @@ export class OpenAiParserService implements AiParserService {
 
   async classifyGmailEmails(input: {
     companyName: string;
+    aliases?: string[];
     roleTitle?: string | null;
     candidates: Array<{
       messageId: string;
@@ -354,8 +358,8 @@ export class OpenAiParserService implements AiParserService {
         "1. Automated notifications:",
         "   - Google Calendar notifications/reminders (from calendar-notification@google.com, calendar@google.com)",
         "   - System error notifications (PrismaClientValidationError, alerts, exceptions)",
-        "   - Automated system emails (from noreply@, no-reply@, donotreply@, notifications@)",
-        "   - Vendor platform notifications (e.g., *-notifications.com domains)",
+        "   - Generic system or vendor alerts without substantive hiring content",
+        "Recruiting platforms may send genuine invitations, reschedules, and application confirmations from automated addresses. Classify these by the subject and snippet.",
         "",
         "2. Pure reminder emails with no content:",
         "   - Subject starting with 'Notification:', 'Reminder:', 'Alert:'",
@@ -385,6 +389,7 @@ export class OpenAiParserService implements AiParserService {
             ].join("\n")
           : [
               `Target company: ${input.companyName}`,
+              input.aliases?.length ? `Also known as: ${input.aliases.join(", ")}` : null,
               input.roleTitle ? `Target role: ${input.roleTitle}` : null,
               "",
               "For company-specific searches:",
@@ -619,13 +624,9 @@ export class OpenAiParserService implements AiParserService {
 
   async createStructuredOutput(input: { name: string; schema: unknown; systemPrompt: string; text: string }) {
     const timer = createTimer("llm", `openai ${input.name}`, { model: this.model });
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${this.apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
+    const response = await requestLlm(
+      "chat/completions",
+      {
         model: this.model,
         messages: [
           {
@@ -645,8 +646,9 @@ export class OpenAiParserService implements AiParserService {
             schema: input.schema,
           },
         },
-      }),
-    });
+      },
+      this.apiKey
+    );
 
     if (!response.ok) {
       timer.fail(new Error(`OpenAI parser failed: ${response.status}`), { name: input.name });
@@ -776,13 +778,7 @@ Merge them into one concise note:`;
 }
 
 export function createAiParserService(): AiParserService {
-  const apiKey = process.env.OPENAI_API_KEY;
-
-  if (apiKey) {
-    return new OpenAiParserService(apiKey);
-  }
-
-  throw new Error("OPENAI_API_KEY is required. This parser now always uses OpenAI.");
+  return new OpenAiParserService();
 }
 
 let aiParserServiceInstance: AiParserService | undefined;
