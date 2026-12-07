@@ -22,7 +22,6 @@ import { Badge } from "../badge";
 import { CompanyResearchPanel } from "../company-research-panel";
 import { InteractionsDrawer } from "../interactions-drawer";
 import { OpportunityInteractionTimeline } from "../interactions-timeline";
-
 import { LinkedInLink } from "../linkedin-link/linkedin-link";
 
 import { CompanyFactsStrip } from "./company-facts-strip";
