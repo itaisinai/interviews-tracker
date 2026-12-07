@@ -48,15 +48,21 @@ const nav = [
   { to: "/opportunities/new", label: "New Opportunity", icon: "add_circle" },
 ];
 
-function WorkspaceNavigation({ mobile = false }: { mobile?: boolean }) {
+function WorkspaceNavigation({ mobile = false, compact = false }: { mobile?: boolean; compact?: boolean }) {
   return nav
     .filter((item) => !mobile || item.mobile)
     .map((item) => (
-      <NavLink key={item.to} to={item.to} end={item.to === "/"}>
+      <NavLink
+        key={item.to}
+        to={item.to}
+        end={item.to === "/"}
+        aria-label={item.label}
+        title={compact ? item.label : undefined}
+      >
         {({ isActive }) => (
           <>
             <MaterialIcon name={item.icon} filled={isActive} />
-            {item.label}
+            {!compact && item.label}
           </>
         )}
       </NavLink>
@@ -152,7 +158,7 @@ export function AppLayout() {
             sidebarToggle.current?.focus({ preventScroll: true });
           },
         }}
-        navigation={<WorkspaceNavigation />}
+        navigation={<WorkspaceNavigation compact={sidebarCollapsed} />}
         mobileNavigation={<WorkspaceNavigation mobile />}
         account={
           <Button
@@ -162,7 +168,7 @@ export function AppLayout() {
             title="Sign out"
             onClick={() => void logout({ logoutParams: { returnTo: window.location.origin } })}
           >
-            Sign out
+            {!sidebarCollapsed && "Sign out"}
           </Button>
         }
         search={<GlobalSearchBox placeholder="Search workspace" key={location.pathname} />}

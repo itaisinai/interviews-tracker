@@ -220,7 +220,7 @@ dialog[open][data-overlay-motion][data-overlay-state="closing"]::backdrop {
 @media (min-width: 768px) {
   [data-workspace-columns] {
     display: grid;
-    grid-template-columns: 0px minmax(0, 1fr);
+    grid-template-columns: 4.5rem minmax(0, 1fr);
     transition: grid-template-columns var(--workspace-menu-motion);
   }
 
@@ -228,8 +228,8 @@ dialog[open][data-overlay-motion][data-overlay-state="closing"]::backdrop {
     grid-template-columns: var(--workspace-sidebar-width) minmax(0, 1fr);
   }
 
-  [data-workspace-menu="sidebar"]:dir(rtl):not([data-expanded="true"]) {
-    transform: translateX(100%);
+  [data-workspace-columns][data-sidebar-open="false"] aside nav a {
+    justify-content: center;
   }
 }
 
