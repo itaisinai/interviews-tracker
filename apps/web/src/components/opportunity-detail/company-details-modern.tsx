@@ -10,9 +10,8 @@ import {
   WorkspacePanel,
 } from "@interviews-tracker/design-system";
 
-import { LinkedInLink } from "../linkedin-link/linkedin-link";
-
 import type { Opportunity } from "../../lib/types";
+import { LinkedInLink } from "../linkedin-link/linkedin-link";
 
 export function CompanyDetailsModern({ opportunity }: { opportunity: Opportunity }) {
   const company = opportunity.company;
