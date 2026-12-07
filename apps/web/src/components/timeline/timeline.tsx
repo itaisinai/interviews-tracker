@@ -78,7 +78,13 @@ export function Timeline({
             upcoming={upcoming}
             summary={
               onSelectInteraction ? (
-                <Button variant="record" size="content" onClick={() => onSelectInteraction(item.slug)}>
+                <Button
+                  variant="record"
+                  size="content"
+                  className="after:absolute after:inset-0 after:cursor-pointer"
+                  aria-haspopup="dialog"
+                  onClick={() => onSelectInteraction(item.slug)}
+                >
                   {summary}
                 </Button>
               ) : (
@@ -90,6 +96,7 @@ export function Timeline({
                 <Button
                   size="icon"
                   variant="danger"
+                  className="relative z-10"
                   leadingIcon="delete"
                   aria-label="Delete interaction"
                   loading={isDeletingInteraction?.(item.slug)}
@@ -138,7 +145,7 @@ function FollowUpText({ text }: { text: string }) {
     index % 2 === 0 ? (
       <SupportingText key={index}>{part}</SupportingText>
     ) : (
-      <IconLink key={index} href={part} target="_blank" rel="noopener noreferrer">
+      <IconLink key={index} className="relative z-10" href={part} target="_blank" rel="noopener noreferrer">
         {booking ? "Select a time" : "Open link"}
       </IconLink>
     )

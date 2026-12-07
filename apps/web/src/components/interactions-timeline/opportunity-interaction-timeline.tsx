@@ -1,10 +1,9 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 
 import {
-  ActionGroup,
   Button,
   IconButton,
-  IconLink,
   Inline,
   Stack,
   SupportingText,
@@ -94,24 +93,25 @@ export function OpportunityInteractionTimeline({
   return (
     <WorkspacePanel
       actions={
-        <ActionGroup>
-          {opportunityHref ? (
-            <IconLink variant="icon" href={opportunityHref} title={`Open ${companyName} opportunity page`}>
-              Open {companyName} opportunity page
-            </IconLink>
-          ) : null}
-          <IconButton
-            icon={collapsed ? "expand_more" : "expand_less"}
-            label={collapsed ? "Expand timeline" : "Collapse timeline"}
-            title={collapsed ? "Expand timeline" : "Collapse timeline"}
-            aria-expanded={!collapsed}
-            onClick={() => setCollapsed((value) => !value)}
-          />
-        </ActionGroup>
+        <IconButton
+          icon={collapsed ? "expand_more" : "expand_less"}
+          label={collapsed ? "Expand timeline" : "Collapse timeline"}
+          title={collapsed ? "Expand timeline" : "Collapse timeline"}
+          aria-expanded={!collapsed}
+          onClick={() => setCollapsed((value) => !value)}
+        />
       }
     >
       <Stack>
-        {latestInteraction ? (
+        {opportunityHref ? (
+          <Link
+            to={opportunityHref}
+            aria-label={`Open ${companyName} ${roleTitle} opportunity`}
+            className="block rounded-lg hover:bg-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            {summary}
+          </Link>
+        ) : latestInteraction ? (
           <Button
             variant="record"
             size="content"
