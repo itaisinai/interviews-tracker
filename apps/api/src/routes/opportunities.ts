@@ -4,6 +4,7 @@ import {
   createOpportunityHandler,
   createOpportunityInteractionHandler,
   deleteOpportunityHandler,
+  getOpportunityCollection,
   getOpportunityHandler,
   hideOpportunityGmailMessageHandler,
   ignoreOpportunityGmailMessageHandler,
@@ -21,11 +22,23 @@ import {
 } from "../controllers/opportunities-controller.js";
 import { asyncHandler } from "../lib/http.js";
 import { prisma } from "../lib/prisma.js";
-import { serializeInteractions, serializeOpportunity, serializePerson } from "../lib/serializers.js";
+import {
+  serializeInteractions,
+  serializeOpportunities,
+  serializeOpportunity,
+  serializePerson,
+} from "../lib/serializers.js";
 
 type AuthenticatedRequest = Request & { auth: { email: string } };
 
 export const opportunitiesRouter = Router();
+
+opportunitiesRouter.get(
+  "/",
+  asyncHandler<AuthenticatedRequest>(async (request, response) => {
+    response.json(serializeOpportunities(await getOpportunityCollection(request)));
+  })
+);
 
 opportunitiesRouter.get(
   "/list",

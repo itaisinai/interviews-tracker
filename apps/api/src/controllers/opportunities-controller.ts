@@ -6,6 +6,7 @@ import { interactionInputSchema, jobStatusSchema, opportunitySourceSchema } from
 import {
   getOpportunityRecord,
   getOpportunitySummaryRecord,
+  listFullOpportunityRecords,
   listOpportunityInteractionsRecord,
 } from "../repositories/opportunity-repository.js";
 import { getAiParserService } from "../services/ai/ai-parser-service.js";
@@ -30,6 +31,34 @@ import {
 } from "../services/opportunities/opportunity-service.js";
 
 type AuthenticatedRequest = Request & { auth: { email: string } };
+
+const collectionQuery = z.object({
+  search: z.string().optional(),
+  status: jobStatusSchema.optional(),
+  domainId: z.string().optional(),
+  pipeline: z.enum(["POTENTIAL", "ACTIVE_PROCESS", "ARCHIVED"]).optional(),
+  sort: z.string().optional(),
+});
+
+export function getOpportunityCollection(request: AuthenticatedRequest) {
+  const { search, status, domainId, pipeline, sort } = collectionQuery.parse(request.query);
+  return listFullOpportunityRecords(
+    request.auth.email,
+    {
+      status: status ?? (pipeline === "ACTIVE_PROCESS" ? { not: "REJECTED" } : undefined),
+      pipelineType: pipeline === "ACTIVE_PROCESS" ? undefined : pipeline,
+      interactions: pipeline === "ACTIVE_PROCESS" ? { some: {} } : pipeline === "POTENTIAL" ? { none: {} } : undefined,
+      domains: domainId ? { some: { domainId } } : undefined,
+      OR: search
+        ? [
+            { company: { name: { contains: search, mode: "insensitive" } } },
+            { roleTitle: { contains: search, mode: "insensitive" } },
+          ]
+        : undefined,
+    },
+    sort === "nextInteraction" ? { interactions: { _count: "desc" } } : { updatedAt: "desc" }
+  );
+}
 
 export function listOpportunitiesHandler(request: AuthenticatedRequest) {
   return listOpportunities(request.auth.email);
