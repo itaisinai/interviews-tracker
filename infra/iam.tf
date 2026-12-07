@@ -98,3 +98,32 @@ resource "aws_iam_role_policy" "ecs_task_app_permissions" {
     ]
   })
 }
+
+resource "aws_iam_role_policy" "ecs_task_bedrock" {
+  name = "${local.app_name}-bedrock-sonnet"
+  role = aws_iam_role.ecs_task.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = "bedrock:InvokeModel"
+        Resource = "arn:aws:bedrock:us-east-1:${local.account_id}:inference-profile/us.anthropic.claude-sonnet-4-5-20250929-v1:0"
+      },
+      {
+        Effect = "Allow"
+        Action = "bedrock:InvokeModel"
+        Resource = [
+          for region in ["us-east-1", "us-east-2", "us-west-2"] :
+          "arn:aws:bedrock:${region}::foundation-model/anthropic.claude-sonnet-4-5-20250929-v1:0"
+        ]
+        Condition = {
+          StringEquals = {
+            "bedrock:InferenceProfileArn" = "arn:aws:bedrock:us-east-1:${local.account_id}:inference-profile/us.anthropic.claude-sonnet-4-5-20250929-v1:0"
+          }
+        }
+      }
+    ]
+  })
+}

@@ -462,7 +462,7 @@ function createEvidencePayload(evidence: ResearchEvidence[]) {
   }));
 }
 
-function createOpenAiResearchExtractor(): ResearchExtractor {
+function createResearchExtractor(): ResearchExtractor {
   const model = llmModel();
 
   return async ({
@@ -536,18 +536,18 @@ function createOpenAiResearchExtractor(): ResearchExtractor {
 
     if (!response.ok) {
       const errorText = await response.text();
-      timer.fail(new Error(`OpenAI company research failed: ${response.status}`), { company: companyName });
+      timer.fail(new Error(`Company research failed: ${response.status}`), { company: companyName });
 
       // Check if it's a context length error
       if (errorText.includes("context_length_exceeded") || errorText.includes("context window")) {
         throw new Error(
-          `OpenAI company research failed: Input too large for model ${model}. ` +
+          `Company research failed: Input too large for model ${model}. ` +
             `Try reducing the number of search results or using a model with a larger context window. ` +
             `Error: ${errorText}`
         );
       }
 
-      throw new Error(`OpenAI company research failed: ${response.status} ${errorText}`);
+      throw new Error(`Company research failed: ${response.status} ${errorText}`);
     }
 
     const payload = (await response.json()) as {
@@ -559,8 +559,8 @@ function createOpenAiResearchExtractor(): ResearchExtractor {
       payload.output?.flatMap((item) => item.content ?? []).find((item) => item.type === "output_text")?.text;
 
     if (!outputText) {
-      timer.fail(new Error("OpenAI company research returned no text output."), { company: companyName });
-      throw new Error("OpenAI company research returned no text output.");
+      timer.fail(new Error("Company research returned no text output."), { company: companyName });
+      throw new Error("Company research returned no text output.");
     }
 
     const parsed = companyResearchDraftSchema.parse(JSON.parse(outputText));
@@ -572,7 +572,7 @@ function createOpenAiResearchExtractor(): ResearchExtractor {
 export class CompanyResearchService {
   constructor(
     private readonly provider: CompanySearchProvider,
-    private readonly extractor: ResearchExtractor = createOpenAiResearchExtractor()
+    private readonly extractor: ResearchExtractor = createResearchExtractor()
   ) {}
 
   async research(input: CompanyResearchInput): Promise<CompanyResearchResult> {

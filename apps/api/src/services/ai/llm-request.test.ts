@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { llmModel, requestLlm } from "./llm-request.js";
+import { llmModel, requestLlm, usesBedrock } from "./llm-request.js";
 
 test("Bedrock signs both request formats and never forwards the OpenAI key", async (t) => {
   // This test file runs in an isolated node:test process.
@@ -85,4 +85,22 @@ test("Telegram tool results retain their IDs and are grouped into one Claude use
     ["one", "two"]
   );
   assert.deepEqual(body.tool_choice, { type: "none" });
+});
+
+test("production always routes through Bedrock regardless of provider configuration", () => {
+  const previousEnvironment = process.env.NODE_ENV;
+  const previousProvider = process.env.AI_PROVIDER;
+  try {
+    process.env.NODE_ENV = "production";
+    for (const value of [undefined, "openai", "bedrok", "bedrock"]) {
+      if (value === undefined) delete process.env.AI_PROVIDER;
+      else process.env.AI_PROVIDER = value;
+      assert.equal(usesBedrock(), true);
+    }
+  } finally {
+    if (previousEnvironment === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousEnvironment;
+    if (previousProvider === undefined) delete process.env.AI_PROVIDER;
+    else process.env.AI_PROVIDER = previousProvider;
+  }
 });
