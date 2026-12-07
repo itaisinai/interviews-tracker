@@ -18,8 +18,12 @@ function normalizeEmployees(value: string | null | undefined) {
   );
 }
 
-/** Applies research with the same preserve-existing/non-empty merge policy as the manual flow. */
-export async function applyCompanyResearch(companyId: string, ownerEmail: string, research: CompanyResearchResult) {
+export async function applyCompanyResearch(
+  companyId: string,
+  ownerEmail: string,
+  research: CompanyResearchResult,
+  mode: "reviewed" | "automatic"
+) {
   const company = await getCompanyService().get(companyId, ownerEmail);
   if (!company) throw new Error("Company not found or is not owned by the research job owner");
 
@@ -35,22 +39,28 @@ export async function applyCompanyResearch(companyId: string, ownerEmail: string
     research.domains.map((label) => prisma.domainOption.upsert({ where: { label }, create: { label }, update: {} }))
   );
 
+  const reviewed = mode === "reviewed";
+  function field(saved: string | null, incoming: string | null) {
+    return present(incoming) && (reviewed || !present(saved)) ? incoming : undefined;
+  }
+
   const updated = await getCompanyService().update(
     company.id,
     {
       name: present(research.companyName) ? research.companyName : company.name,
       searchName: present(research.companySearchName) ? research.companySearchName : company.searchName,
-      funding: present(company.funding) ? company.funding : research.funding,
-      totalRaised: present(company.totalRaised) ? company.totalRaised : research.totalRaised,
-      latestRound: present(company.latestRound) ? company.latestRound : research.latestRound,
-      employeesRangeId: company.employeesRangeId ?? employeesRange?.id,
-      location: present(company.location) ? company.location : research.location,
-      linkedinUrl: present(company.linkedinUrl) ? company.linkedinUrl : research.linkedinUrl,
-      description: present(company.description) ? company.description : research.companyDescription,
-      productDescription: present(company.productDescription)
-        ? company.productDescription
-        : research.productDescription,
-      customersTraction: present(company.customersTraction) ? company.customersTraction : research.customersTraction,
+      funding: field(company.funding, research.funding),
+      totalRaised: field(company.totalRaised, research.totalRaised),
+      latestRound: field(company.latestRound, research.latestRound),
+      investmentRounds: field(company.investmentRounds, research.investmentRounds),
+      roundsCount: reviewed || company.roundsCount == null ? (research.roundsCount ?? undefined) : undefined,
+      investors: research.investors.length && (reviewed || !company.investors.length) ? research.investors : undefined,
+      employeesRangeId: reviewed || !company.employeesRangeId ? employeesRange?.id : undefined,
+      location: field(company.location, research.location),
+      linkedinUrl: field(company.linkedinUrl, research.linkedinUrl),
+      description: field(company.description, research.companyDescription),
+      productDescription: field(company.productDescription, research.productDescription),
+      customersTraction: field(company.customersTraction, research.customersTraction),
       domainIds: domains.length
         ? [...new Set([...company.domains.map((domain) => domain.domainId), ...domains.map((domain) => domain.id)])]
         : undefined,

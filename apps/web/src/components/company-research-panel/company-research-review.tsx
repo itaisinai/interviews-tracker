@@ -111,7 +111,7 @@ export function CompanyResearchReview({
           onEdit={() => onEditField("linkedinUrl")}
           onDone={() => onEditField(null)}
           onChange={(value) => onUpdateField("linkedinUrl", value)}
-          status={diffStatus(null, research.linkedinUrl)}
+          status={diffStatus(existingCompanyData?.linkedinUrl, research.linkedinUrl)}
         />
         <EditableDetail
           label="Funding"
@@ -130,7 +130,7 @@ export function CompanyResearchReview({
           onEdit={() => onEditField("totalRaised")}
           onDone={() => onEditField(null)}
           onChange={(value) => onUpdateField("totalRaised", value)}
-          status={diffStatus(null, research.totalRaised)}
+          status={diffStatus(existingCompanyData?.totalRaised, research.totalRaised)}
         />
         <EditableDetail
           label="Rounds count"
@@ -139,7 +139,10 @@ export function CompanyResearchReview({
           onEdit={() => onEditField("roundsCount")}
           onDone={() => onEditField(null)}
           onChange={onUpdateRoundsCount}
-          status={diffStatus(null, research.roundsCount != null ? String(research.roundsCount) : null)}
+          status={diffStatus(
+            existingCompanyData?.roundsCount?.toString(),
+            research.roundsCount != null ? String(research.roundsCount) : null
+          )}
         />
         <EditableDetail
           label="Latest round"
@@ -148,7 +151,7 @@ export function CompanyResearchReview({
           onEdit={() => onEditField("latestRound")}
           onDone={() => onEditField(null)}
           onChange={(value) => onUpdateField("latestRound", value)}
-          status={diffStatus(null, research.latestRound)}
+          status={diffStatus(existingCompanyData?.latestRound, research.latestRound)}
         />
         <EditableDetail
           label="Investors"
@@ -157,7 +160,10 @@ export function CompanyResearchReview({
           onEdit={() => onEditField("investors")}
           onDone={() => onEditField(null)}
           onChange={(value) => onUpdateListField("investors", value ?? "")}
-          status={diffStatus(null, research.investors.length > 0 ? research.investors.join(", ") : null)}
+          status={diffStatus(
+            existingCompanyData?.investors?.join(", "),
+            research.investors.length > 0 ? research.investors.join(", ") : null
+          )}
           multiline
         />
         <EditableDetail

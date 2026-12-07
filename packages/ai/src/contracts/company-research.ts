@@ -4,6 +4,10 @@ export const companyResearchExistingDataSchema = z.object({
   companySearchName: z.string().nullable().optional(),
   linkedinUrl: z.string().url().nullable().optional(),
   funding: z.string().nullable().optional(),
+  totalRaised: z.string().nullish(),
+  latestRound: z.string().nullish(),
+  roundsCount: z.number().int().nullish(),
+  investors: z.array(z.string()).optional(),
   investmentRounds: z.string().nullable().optional(),
   customersTraction: z.string().nullable().optional(),
   companyDescription: z.string().nullable().optional(),
@@ -54,7 +58,6 @@ export type CompanyResearchApplyInput = z.infer<typeof companyResearchApplyInput
 
 export type CompanyResearchApplyResponse = {
   research: CompanyResearchResult;
-  updatedOpportunities: number;
   company: {
     slug: string;
     name: string;
