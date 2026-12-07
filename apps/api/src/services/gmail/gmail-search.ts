@@ -13,6 +13,7 @@ import { getAiParserService } from "../ai/ai-parser-service.js";
 import { fetchGmailAttachment, getAccessTokenForEmail } from "./gmail-auth.js";
 import { fetchJson } from "./gmail-http.js";
 import {
+  buildCompanySearchVariants,
   buildGmailSearchQueries,
   buildRelatedSenderDomainSearchQueries,
   classifySearchCandidateFallback,
@@ -286,6 +287,9 @@ export async function searchGmailMessages(input: {
     try {
       classifications = await getAiParserService().classifyGmailEmails({
         companyName: input.companyName,
+        aliases: buildCompanySearchVariants(input.companyName, [input.companySearchName]).filter(
+          (name) => name !== input.companyName
+        ),
         roleTitle: input.roleTitle ?? null,
         candidates: candidates.map((candidate) => ({
           messageId: candidate.id,
@@ -319,7 +323,11 @@ export async function searchGmailMessages(input: {
       }))
     );
 
-    timer.end({ candidates: rankedCandidates.length, queries: executedQueries.length });
+    timer.end({
+      candidates: rankedCandidates.length,
+      suggested: rankedCandidates.filter((candidate) => candidate.relevance.isRelevant).length,
+      queries: executedQueries.length,
+    });
     return {
       companyName: input.companyName,
       roleTitle: input.roleTitle ?? null,
@@ -346,16 +354,21 @@ export function preferExplicitCompanyMatch(input: {
     .map((domain) => domain?.trim().toLowerCase().replace(/^@/, ""))
     .filter((domain): domain is string => Boolean(domain));
 
-  // IMPROVED: Only override AI when sender domain explicitly matches company domain
-  // Don't override based on company name appearing in subject/from, as that can be
-  // a false positive (comparisons, mentions, etc.). Trust AI for those cases.
-  const hasDomainMatch = domains.some((domain) => fromLower.includes(`@${domain}`));
-
-  // Only use fallback override if:
-  // 1. Email is from company's verified domain (strong signal)
-  // 2. AND fallback classification says it's relevant
-  // This prevents overriding AI's judgment when company is just mentioned in passing
-  if (hasDomainMatch && input.fallback.isRelevant) {
+  const hasDomainMatch = domains.some((domain) => senderDomainFromHeader(fromLower) === domain);
+  const subjectWords = input.subject.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const normalizedSubject = " " + subjectWords.join(" ") + " ";
+  const directHiringSubject = buildCompanySearchVariants(input.companyName, [input.companySearchName]).some((name) => {
+    const brand = (name.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(" ");
+    if (!brand) return false;
+    return (
+      normalizedSubject.endsWith(` interview ${brand} `) ||
+      normalizedSubject.endsWith(` interview at ${brand} `) ||
+      normalizedSubject.endsWith(` interview with ${brand} `) ||
+      normalizedSubject.endsWith(` opportunity at ${brand} `) ||
+      normalizedSubject.includes(` ${brand} invitation to interview `)
+    );
+  });
+  if ((directHiringSubject || hasDomainMatch) && input.fallback.isRelevant && !input.ai?.isRelevant) {
     return input.fallback;
   }
 

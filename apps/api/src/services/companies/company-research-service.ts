@@ -6,6 +6,7 @@ import {
   companyResearchInputSchema,
   companyResearchResultSchema,
 } from "../../lib/schemas.js";
+import { llmModel, requestLlm } from "../ai/llm-request.js";
 
 import {
   type CompanySearchProvider,
@@ -462,12 +463,7 @@ function createEvidencePayload(evidence: ResearchEvidence[]) {
 }
 
 function createOpenAiResearchExtractor(): ResearchExtractor {
-  const apiKey = process.env.OPENAI_API_KEY;
-  const model = process.env.OPENAI_MODEL ?? "gpt-4o-mini";
-
-  if (!apiKey) {
-    throw new Error("OPENAI_API_KEY is required for company research.");
-  }
+  const model = llmModel();
 
   return async ({
     companyName,
@@ -482,67 +478,60 @@ function createOpenAiResearchExtractor(): ResearchExtractor {
       company: companyName,
       evidenceGroups: evidence.length,
     });
-    const response = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model,
-        input: [
-          {
-            role: "system",
-            content: [
-              {
-                type: "input_text",
-                text: [
-                  "You extract structured company research for a job search CRM.",
-                  "Use only the supplied evidence. Do not invent facts, dates, funding amounts, investors, headcount, customers, or product details.",
-                  "companyName is the canonical display name from evidence. companySearchName is only an English/Latin search alias for Gmail and web search. Use it when the input company name is Hebrew or non-Latin, or when evidence clearly shows a common English spelling. For example, טוקו can become Toko or Toku if evidence supports it. Return null if no useful alias is supported.",
-                  "Prefer the most reliable sources: company site/blog, Crunchbase, TechCrunch, Calcalist, Globes, CTech, Geektime, VC portfolio pages, LinkedIn/company pages.",
-                  "If the evidence includes an official LinkedIn company page URL, return it in linkedinUrl.",
-                  "If evidence is weak or conflicting, be conservative, return nulls, and mention uncertainty in rawImportantNotes.",
-                  "If existing company data is already present, preserve it unless the evidence is clearly more specific.",
-                  "If a LinkedIn URL is provided, treat it as a strong identifier and include it in linkedinUrl in the response unless the evidence proves a different official LinkedIn company page.",
-                  "For employees field: return ONLY the number or range. Valid formats: '2800', '1-10', '51-200', '10000+'. Do NOT add words like 'Approximately', '~', 'around', 'about'. Just the raw number or range.",
-                  "rawImportantNotes should only contain genuinely important information that doesn't fit in other fields (e.g., conflicting data, unique insights, warnings). Do NOT repeat URLs, LinkedIn links, or data that's already captured in other fields. Keep it concise and only include truly noteworthy items.",
-                  "Return compact but useful CRM data.",
-                ].join(" "),
-              },
-            ],
-          },
-          {
-            role: "user",
-            content: [
-              {
-                type: "input_text",
-                text: JSON.stringify(
-                  {
-                    companyName,
-                    roleTitle: normalizeText(roleTitle),
-                    knownContext: normalizeText(knownContext),
-                    linkedinUrl: normalizeText(linkedinUrl),
-                    missingFields,
-                    existingCompanyData,
-                    evidence: createEvidencePayload(evidence),
-                  },
-                  null,
-                  2
-                ),
-              },
-            ],
-          },
-        ],
-        text: {
-          format: {
-            type: "json_schema",
-            name: "company_research_result",
-            strict: true,
-            schema: companyResearchResultJsonSchema,
-          },
+    const response = await requestLlm("responses", {
+      model,
+      input: [
+        {
+          role: "system",
+          content: [
+            {
+              type: "input_text",
+              text: [
+                "You extract structured company research for a job search CRM.",
+                "Use only the supplied evidence. Do not invent facts, dates, funding amounts, investors, headcount, customers, or product details.",
+                "companyName is the canonical display name from evidence. companySearchName is only an English/Latin search alias for Gmail and web search. Use it when the input company name is Hebrew or non-Latin, or when evidence clearly shows a common English spelling. For example, טוקו can become Toko or Toku if evidence supports it. Return null if no useful alias is supported.",
+                "Prefer the most reliable sources: company site/blog, Crunchbase, TechCrunch, Calcalist, Globes, CTech, Geektime, VC portfolio pages, LinkedIn/company pages.",
+                "If the evidence includes an official LinkedIn company page URL, return it in linkedinUrl.",
+                "If evidence is weak or conflicting, be conservative, return nulls, and mention uncertainty in rawImportantNotes.",
+                "If existing company data is already present, preserve it unless the evidence is clearly more specific.",
+                "If a LinkedIn URL is provided, treat it as a strong identifier and include it in linkedinUrl in the response unless the evidence proves a different official LinkedIn company page.",
+                "For employees field: return ONLY the number or range. Valid formats: '2800', '1-10', '51-200', '10000+'. Do NOT add words like 'Approximately', '~', 'around', 'about'. Just the raw number or range.",
+                "rawImportantNotes should only contain genuinely important information that doesn't fit in other fields (e.g., conflicting data, unique insights, warnings). Do NOT repeat URLs, LinkedIn links, or data that's already captured in other fields. Keep it concise and only include truly noteworthy items.",
+                "Return compact but useful CRM data.",
+              ].join(" "),
+            },
+          ],
         },
-      }),
+        {
+          role: "user",
+          content: [
+            {
+              type: "input_text",
+              text: JSON.stringify(
+                {
+                  companyName,
+                  roleTitle: normalizeText(roleTitle),
+                  knownContext: normalizeText(knownContext),
+                  linkedinUrl: normalizeText(linkedinUrl),
+                  missingFields,
+                  existingCompanyData,
+                  evidence: createEvidencePayload(evidence),
+                },
+                null,
+                2
+              ),
+            },
+          ],
+        },
+      ],
+      text: {
+        format: {
+          type: "json_schema",
+          name: "company_research_result",
+          strict: true,
+          schema: companyResearchResultJsonSchema,
+        },
+      },
     });
 
     if (!response.ok) {

@@ -79,12 +79,11 @@ export function GmailEmailSelector({
 }: GmailEmailSelectorProps) {
   const [selectedEmailIds, setSelectedEmailIds] = useState<Set<string>>(new Set());
   const [locallyIgnoredIds, setLocallyIgnoredIds] = useState<Set<string>>(new Set());
-  const [activeTab, setActiveTab] = useState<"suggested" | "picked" | "cleared" | "ignored">("suggested");
+  const [activeTab, setActiveTab] = useState<"suggested" | "other" | "picked" | "cleared" | "ignored">("suggested");
 
   // Filter out excluded emails and locally ignored emails
-  const availableCandidates = candidates.filter(
-    (candidate) =>
-      candidate.relevance.isRelevant && !filterOutIds.has(candidate.id) && !locallyIgnoredIds.has(candidate.id)
+  const eligibleCandidates = candidates.filter(
+    (candidate) => !filterOutIds.has(candidate.id) && !locallyIgnoredIds.has(candidate.id)
   );
 
   // Calculate ignored emails including locally ignored and those from messageStates
@@ -99,7 +98,10 @@ export function GmailEmailSelector({
   ];
 
   const ignoredCount = allIgnoredEmails.length;
-  const suggestedCount = availableCandidates.length;
+  const suggested = eligibleCandidates.filter((candidate) => candidate.relevance.isRelevant);
+  const other = eligibleCandidates.filter((candidate) => !candidate.relevance.isRelevant);
+  const suggestedCount = suggested.length;
+  const availableCandidates = activeTab === "other" ? other : suggested;
   const pickedCount = messageStates?.pickedEmails?.length || 0;
   const clearedCount = messageStates?.removedEmails?.length || 0;
 
@@ -212,6 +214,15 @@ export function GmailEmailSelector({
             {suggestedCount}
           </span>
         </button>
+        {other.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setActiveTab("other")}
+            className={`pb-3 px-1 text-sm font-medium border-b-2 ${activeTab === "other" ? "border-blue-600 text-blue-600" : "border-transparent text-neutral-600"}`}
+          >
+            Other matches ({other.length})
+          </button>
+        )}
         {pickedCount > 0 && (
           <button
             type="button"
@@ -275,20 +286,20 @@ export function GmailEmailSelector({
       </div>
 
       {/* Tab content - Suggested */}
-      {activeTab === "suggested" && (
+      {(activeTab === "suggested" || activeTab === "other") && (
         <>
           {/* Description and Select all */}
           <div className="flex items-center justify-between gap-4">
             <p className="text-sm text-neutral-600">
-              We found {suggestedCount} email{suggestedCount === 1 ? "" : "s"} that may belong to this interaction.
-              Select the emails you want to import.
+              {activeTab === "other"
+                ? "Review other emails returned by Gmail."
+                : "Select the suggested emails you want to import."}
             </p>
-            {suggestedCount > 0 && (
+            {availableCandidates.length > 0 && (
               <button
                 type="button"
                 onClick={() => {
-                  const allIds = new Set(availableCandidates.map((c) => c.id));
-                  setSelectedEmailIds(allIds);
+                  setSelectedEmailIds((previous) => new Set([...previous, ...availableCandidates.map((c) => c.id)]));
                 }}
                 className="text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors flex-shrink-0"
               >
@@ -308,8 +319,16 @@ export function GmailEmailSelector({
           {!isLoading && availableCandidates.length === 0 && (
             <div className="text-center py-12">
               <MaterialIcon name="mail_outline" className="text-[48px] text-neutral-400 mb-4" />
-              <p className="text-base font-medium text-neutral-700 mb-2">{emptyMessage}</p>
-              {emptySubMessage && <p className="text-sm text-neutral-600 mt-2">{emptySubMessage}</p>}
+              <p className="text-base font-medium text-neutral-700 mb-2">
+                {other.length && activeTab === "suggested" ? "No suggested emails" : emptyMessage}
+              </p>
+              {activeTab === "suggested" && other.length > 0 ? (
+                <button type="button" className="text-sm text-blue-600" onClick={() => setActiveTab("other")}>
+                  Review other matches ({other.length})
+                </button>
+              ) : (
+                emptySubMessage && <p className="text-sm text-neutral-600 mt-2">{emptySubMessage}</p>
+              )}
               {(pickedCount > 0 || ignoredCount > 0) && (
                 <p className="text-sm text-neutral-600 mt-3">
                   {pickedCount > 0 && ignoredCount > 0
