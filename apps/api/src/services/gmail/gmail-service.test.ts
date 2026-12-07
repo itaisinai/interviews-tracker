@@ -24,7 +24,7 @@ function encryptRefreshToken(value: string, secret: string) {
   return `${iv.toString("base64url")}.${tag.toString("base64url")}.${encrypted.toString("base64url")}`;
 }
 
-test("gmail tracked states are restricted to the requested opportunity", async () => {
+test("a new opportunity inherits picked and ignored emails from the same company and owner", async () => {
   const originalEnv = {
     GMAIL_CLIENT_ID: process.env.GMAIL_CLIENT_ID,
     GMAIL_CLIENT_SECRET: process.env.GMAIL_CLIENT_SECRET,
@@ -36,9 +36,16 @@ test("gmail tracked states are restricted to the requested opportunity", async (
   const gmailMessageState = prisma.gmailMessageState as any;
   const originalFindUnique = gmailConnection.findUnique;
   const interactions = prisma.interaction as any;
+  const opportunities = prisma.jobOpportunity as any;
+  const originalOpportunities = opportunities.findMany;
+  const companyOpportunityIds = { in: ["opportunity-1", "previous-opportunity"] };
+  opportunities.findMany = async ({ where }: { where: unknown }) => {
+    assert.deepEqual(where, { ownerEmail: "user@example.com", companyId: "company-1" });
+    return companyOpportunityIds.in.map((id) => ({ id }));
+  };
   const originalInteractions = interactions.findMany;
   interactions.findMany = async ({ where }: { where: unknown }) => {
-    assert.deepEqual(where, { ownerEmail: "user@example.com", jobOpportunityId: "opportunity-1" });
+    assert.deepEqual(where, { ownerEmail: "user@example.com", jobOpportunityId: companyOpportunityIds });
     return [
       {
         gmailMessageId: "legacy-primary",
@@ -74,6 +81,7 @@ test("gmail tracked states are restricted to the requested opportunity", async (
   gmailMessageState.findMany = (async (args: { where?: Record<string, unknown> }) => {
     seenWhere.push(args.where ?? {});
     return [
+      { messageId: "ignored-on-earlier-role", status: "IGNORED" },
       { messageId: "legacy-hidden", status: "HIDDEN" },
       { messageId: "legacy-used", status: "USED" },
       { messageId: "explicitly-unpicked", status: "UNPICKED" },
@@ -136,13 +144,21 @@ test("gmail tracked states are restricted to the requested opportunity", async (
 
   try {
     const tracked = await listTrackedGmailMessages({
+      companyId: "company-1",
       auth0Email: "user@example.com",
       jobOpportunityId: "opportunity-1",
     });
 
     assert.equal(seenWhere.length, 1);
-    assert.equal(seenWhere[0]?.jobOpportunityId, "opportunity-1");
-    assert.equal(seenWhere[0]?.OR, undefined);
+    assert.deepEqual(seenWhere[0], {
+      auth0Email: "user@example.com",
+      jobOpportunityId: companyOpportunityIds,
+      OR: [{ status: { not: "HIDDEN" } }, { jobOpportunityId: "opportunity-1" }],
+    });
+    assert.deepEqual(
+      tracked.ignoredEmails.map((email) => email.id),
+      ["ignored-on-earlier-role"]
+    );
     assert.deepEqual(
       tracked.removedEmails.map((email) => email.id),
       ["legacy-hidden"]
@@ -174,6 +190,7 @@ test("gmail tracked states are restricted to the requested opportunity", async (
     globalThis.fetch = originalFetch;
     gmailConnection.findUnique = originalFindUnique;
     interactions.findMany = originalInteractions;
+    opportunities.findMany = originalOpportunities;
     gmailMessageState.findMany = originalFindMany;
     gmailMessageState.deleteMany = originalDeleteMany;
     process.env.GMAIL_CLIENT_ID = originalEnv.GMAIL_CLIENT_ID;
@@ -246,6 +263,7 @@ test("gmail invalid_grant marks connection as reconnect required and maps cleanl
     await assert.rejects(
       () =>
         searchGmailMessages({
+          companyId: "company-1",
           auth0Email: "user@example.com",
           jobOpportunityId: "opportunity-1",
           companyName: "Example Corp",

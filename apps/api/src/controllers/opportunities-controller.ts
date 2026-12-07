@@ -158,6 +158,7 @@ export async function searchOpportunityGmailHandler(request: AuthenticatedReques
 
   const timer = createTimer("gmail", "search opportunity emails", { company: opportunity.company.name });
   const result = await searchGmailMessages({
+    companyId: opportunity.company.id,
     auth0Email: request.auth.email,
     jobOpportunityId: opportunity.id,
     companyName: opportunity.company.name,
@@ -177,6 +178,7 @@ export async function listTrackedOpportunityGmailMessagesHandler(request: Authen
   }
 
   return listTrackedGmailMessages({
+    companyId: opportunity.company.id,
     auth0Email: request.auth.email,
     jobOpportunityId: opportunity.id,
   });
