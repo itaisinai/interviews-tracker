@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { useQueryClient } from "@tanstack/react-query";
-
 import {
   ActionGroup,
   AlertMessage,
@@ -57,7 +55,6 @@ export function CompanyDetailView({
   onResearchSaved,
   referenceDate = new Date(),
 }: CompanyDetailViewProps) {
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [showDelete, setShowDelete] = useState(false);
   const [showResearch, setShowResearch] = useState(false);
@@ -129,7 +126,10 @@ export function CompanyDetailView({
 
   const primary = company.opportunities[0];
   const domains = [
-    ...new Set(company.opportunities.flatMap((item) => item.domains.map((domain) => domain.domain.label))),
+    ...new Set([
+      ...company.domains.map(({ domain }) => domain.label),
+      ...company.opportunities.flatMap((item) => item.domains.map(({ domain }) => domain.label)),
+    ]),
   ];
   const _summaryDomain = domains.find((domain) => !domain.includes(".")) ?? domains[0] ?? "-";
   const summaryFacts = [
@@ -149,6 +149,9 @@ export function CompanyDetailView({
       value: company.latestRound ?? "-",
       icon: "trending_up",
     },
+    { label: "Investment rounds", value: company.investmentRounds ?? "-", icon: "payments" },
+    { label: "Rounds count", value: company.roundsCount?.toString() ?? "-", icon: "payments" },
+    { label: "Investors", value: company.investors?.join(", ") || "-", icon: "groups" },
     { label: "Funding", value: company.funding ?? "-", icon: "account_balance" },
   ] as const;
 
@@ -156,6 +159,11 @@ export function CompanyDetailView({
     companySearchName: company.searchName ?? null,
     linkedinUrl: company.linkedinUrl ?? null,
     funding: company.funding ?? null,
+    investmentRounds: company.investmentRounds ?? null,
+    totalRaised: company.totalRaised,
+    latestRound: company.latestRound,
+    roundsCount: company.roundsCount,
+    investors: company.investors,
     customersTraction: company.customersTraction ?? null,
     companyDescription: company.description ?? null,
     productDescription: company.productDescription ?? null,
@@ -221,13 +229,6 @@ export function CompanyDetailView({
               knownContext={researchContext}
               existingCompanyData={researchExistingData}
               onSaved={(research, newSlug) => {
-                void queryClient.invalidateQueries({
-                  queryKey: ["company", company.name],
-                });
-                void queryClient.invalidateQueries({ queryKey: ["companies"] });
-                void queryClient.invalidateQueries({
-                  queryKey: ["opportunities"],
-                });
                 setShowResearch(false);
                 onResearchSaved?.(research, newSlug);
               }}

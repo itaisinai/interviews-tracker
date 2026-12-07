@@ -261,8 +261,7 @@ function buildContextSuffix(roleTitle?: string | null, knownContext?: string | n
 
 export function buildCompanyResearchQueries(input: CompanyResearchInput) {
   const existing = input.existingCompanyData ?? {};
-  const missing = getMissingResearchFields(existing);
-  const forceResearch = input.forceResearch ?? false;
+  const missing = getMissingResearchFields(input.forceResearch ? {} : existing);
   const context = buildContextSuffix(input.roleTitle, input.knownContext);
   const contextSuffix = context.length > 0 ? ` ${context}` : "";
   const linkedinUrl = normalizeText(input.linkedinUrl);
@@ -291,15 +290,6 @@ export function buildCompanyResearchQueries(input: CompanyResearchInput) {
   if (linkedinUrl.length > 0) {
     queries.push(`${input.companyName} LinkedIn ${linkedinUrl}${contextSuffix}`);
     queries.push(`site:linkedin.com/company ${input.companyName}${contextSuffix}`);
-  }
-
-  if (forceResearch && queries.length === 0) {
-    queries.push(`${input.companyName} company website blog${contextSuffix}`);
-    queries.push(`${input.companyName} about product customers traction${contextSuffix}`);
-    queries.push(`${input.companyName} employees headcount team size${contextSuffix}`);
-    if (linkedinUrl.length > 0) {
-      queries.push(`${input.companyName} LinkedIn ${linkedinUrl}${contextSuffix}`);
-    }
   }
 
   return [...new Set(queries.map((query) => query.trim()).filter(Boolean))];
@@ -588,7 +578,7 @@ export class CompanyResearchService {
       roleTitle: normalizeText(input.roleTitle) || undefined,
       knownContext: normalizeText(input.knownContext) || undefined,
       linkedinUrl: normalizeText(input.linkedinUrl) || undefined,
-      existingCompanyData: input.existingCompanyData ?? {},
+      existingCompanyData: input.forceResearch ? {} : (input.existingCompanyData ?? {}),
       forceResearch: input.forceResearch ?? false,
     };
 

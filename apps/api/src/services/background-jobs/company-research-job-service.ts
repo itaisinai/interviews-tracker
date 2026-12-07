@@ -56,6 +56,7 @@ export const executeCompanyResearchJob: CompanyResearchJobExecutor = async (inpu
           companySearchName: company.searchName,
           linkedinUrl: company.linkedinUrl,
           funding: company.funding,
+          investmentRounds: company.investmentRounds,
           customersTraction: company.customersTraction,
           companyDescription: company.description,
           productDescription: company.productDescription,
@@ -64,7 +65,7 @@ export const executeCompanyResearchJob: CompanyResearchJobExecutor = async (inpu
       }),
       60_000
     );
-    const updated = await applyCompanyResearch(company.id, input.ownerEmail, research);
+    const updated = await applyCompanyResearch(company.id, input.ownerEmail, research, "automatic");
     if (!updated) throw new Error("Company research application failed");
     try {
       await createResearchNotification({
