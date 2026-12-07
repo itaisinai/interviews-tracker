@@ -571,10 +571,8 @@ test("a company timeline links to its opportunity, where the full interaction ro
     await page.waitForURL("**/opportunities/lumenfold");
     const button = page.getByRole("main").getByRole("button", { name: /Phone Call/ });
     assert.equal(await button.getAttribute("aria-haspopup"), "dialog");
-    const row = page.getByRole("main").getByRole("listitem").filter({
-      has: page.getByRole("button", { name: /Phone Call/ }),
-    });
-    await row.click({ position: { x: 3, y: 3 } });
+    // Click the row padding outside the button box and let Playwright verify that the stretched button receives it.
+    await button.click({ position: { x: -4, y: 12 } });
     const selected = interactionDrawer(page).getByRole("button", { name: /Phone Call/ });
     await selected.waitFor();
     assert.equal(await selected.getAttribute("aria-current"), "true");
