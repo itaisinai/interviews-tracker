@@ -53,7 +53,7 @@ export async function applyCompanyResearch(
       totalRaised: field(company.totalRaised, research.totalRaised),
       latestRound: field(company.latestRound, research.latestRound),
       investmentRounds: field(company.investmentRounds, research.investmentRounds),
-      roundsCount: reviewed || company.roundsCount == null ? research.roundsCount ?? undefined : undefined,
+      roundsCount: reviewed || company.roundsCount == null ? (research.roundsCount ?? undefined) : undefined,
       investors: research.investors.length && (reviewed || !company.investors.length) ? research.investors : undefined,
       employeesRangeId: reviewed || !company.employeesRangeId ? employeesRange?.id : undefined,
       location: field(company.location, research.location),

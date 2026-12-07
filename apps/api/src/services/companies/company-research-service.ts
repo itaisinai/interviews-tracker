@@ -578,7 +578,7 @@ export class CompanyResearchService {
       roleTitle: normalizeText(input.roleTitle) || undefined,
       knownContext: normalizeText(input.knownContext) || undefined,
       linkedinUrl: normalizeText(input.linkedinUrl) || undefined,
-      existingCompanyData: input.forceResearch ? {} : input.existingCompanyData ?? {},
+      existingCompanyData: input.forceResearch ? {} : (input.existingCompanyData ?? {}),
       forceResearch: input.forceResearch ?? false,
     };
 
