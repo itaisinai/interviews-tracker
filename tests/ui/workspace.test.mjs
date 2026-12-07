@@ -134,7 +134,13 @@ test("calendar hover previews a day and keyboard selection opens its agenda", ()
     const preview = page.getByRole("region", { name: "Calendar day preview" });
     await preview.getByText(/Lumenfold.*Technical Interview/).waitFor();
     assert.equal(await day.getAttribute("aria-pressed"), "false");
+    const previewEvent = preview.getByRole("button", { name: /Lumenfold.*Technical Interview/ });
+    await previewEvent.hover();
+    assert.equal(await previewEvent.evaluate((element) => element.matches(":hover")), true);
+    await previewEvent.click();
+    await interactionDrawer(page).waitFor();
     await page.keyboard.press("Escape");
+    await waitForClosed(page.locator("dialog"));
     await page.locator('[aria-label="Calendar day preview"]').waitFor({ state: "detached" });
     await day.press("Enter");
     assert.equal(await day.getAttribute("aria-pressed"), "true");
@@ -144,15 +150,119 @@ test("calendar hover previews a day and keyboard selection opens its agenda", ()
   })
 );
 
-test("reduced motion dismisses the drawer without an animation", () =>
+test("touch opens a calendar agenda, its interview, and a non-link opportunity cell", () =>
+  inWorkspace(async (page, go) => {
+    await go("/");
+    const day = page.getByRole("button", { name: /January 8:.*Technical Interview/ });
+    await day.tap();
+    assert.equal(await day.getAttribute("aria-pressed"), "true");
+    assert.equal(await page.getByRole("region", { name: "Calendar day preview" }).count(), 0);
+    const agenda = page.getByRole("region", { name: "Calendar day agenda" });
+    await agenda.getByRole("button", { name: /Lumenfold.*Technical Interview/ }).tap();
+    await interactionDrawer(page).getByText(/Platform Engineer/).first().waitFor();
+
+    await go("/opportunities");
+    const row = page.getByRole("row").filter({ has: page.getByRole("link", { name: "Pollen Quay" }) });
+    await row.getByText("Active process", { exact: true }).tap();
+    await page.waitForURL("**/opportunities/pollen-quay");
+    await page.getByRole("heading", { name: "Pollen Quay", exact: true }).waitFor();
+  }, { viewport: { width: 390, height: 900 }, hasTouch: true })
+);
+
+async function holdDialogAnimation(page, action) {
+  await page.evaluate(() => {
+    function pause(event) {
+      if (!(event.target instanceof HTMLDialogElement) || event.pseudoElement) return;
+      const animation = event.target.getAnimations().find((candidate) => candidate.animationName === event.animationName);
+      if (!animation) return;
+      animation.pause();
+      document.removeEventListener("animationstart", pause);
+    }
+    document.addEventListener("animationstart", pause);
+  });
+  await action();
+  const pending = await page.waitForFunction(() =>
+    Array.from(document.querySelectorAll("dialog[open]")).flatMap((dialog) => dialog.getAnimations())
+      .find((animation) => animation.playState === "paused")
+  );
+  return pending;
+}
+
+async function sampleMotion(animation) {
+  return animation.evaluate((effectAnimation) => {
+    const { effect } = effectAnimation;
+    const duration = effect.getComputedTiming().duration;
+    return [0, 0.5, 1].map((fraction) => {
+      effectAnimation.currentTime = duration * fraction;
+      const { x, y } = effect.target.getBoundingClientRect();
+      return { x, y, opacity: getComputedStyle(effect.target).opacity };
+    });
+  });
+}
+
+const dialogs = [
+  { name: "Interaction details", trigger: "Open interview", width: 390 },
+  { name: "Interaction details", trigger: "Open interview", width: 1360 },
+  { name: "Opportunity details", trigger: "Details for Lumenfold", width: 1360 },
+];
+
+for (const { name, trigger: triggerName, width } of dialogs) {
+  test(`${name} enters and exits horizontally at ${width}px, including a rapid reopen`, () =>
+    inWorkspace(async (page, go) => {
+      await go("/opportunities");
+      const trigger = page.getByRole("button", { name: triggerName, exact: true });
+      await trigger.focus();
+      const entering = await holdDialogAnimation(page, () => trigger.press("Enter"));
+      const [offscreen, halfway, onscreen] = await sampleMotion(entering);
+      assert.ok(offscreen.x > halfway.x && halfway.x > onscreen.x);
+      assert.deepEqual([offscreen.y, halfway.y], [onscreen.y, onscreen.y]);
+      assert.deepEqual([offscreen.opacity, halfway.opacity, onscreen.opacity], ["1", "1", "1"]);
+      await entering.evaluate((animation) => animation.finish());
+
+      const exiting = await holdDialogAnimation(page, () => page.keyboard.press("Escape"));
+      const [start, middle, end] = await sampleMotion(exiting);
+      assert.ok(start.x < middle.x && middle.x < end.x);
+      assert.deepEqual([start.x, end.x], [onscreen.x, offscreen.x]);
+      assert.deepEqual([start.y, middle.y, end.y], [onscreen.y, onscreen.y, onscreen.y]);
+      assert.deepEqual([start.opacity, middle.opacity, end.opacity], ["1", "1", "1"]);
+
+      await exiting.evaluate((animation) => {
+        const duration = animation.effect.getComputedTiming().duration;
+        animation.currentTime = duration / 2;
+      });
+      // Model an open-state update before exit finishes, while the native top layer still blocks pointer input.
+      await trigger.evaluate((element) => element.click());
+      const dialog = page.getByRole("dialog", { name, exact: true });
+      await dialog.waitFor();
+      const close = dialog.getByRole("button", { name: "Close", exact: true }).first();
+      assert.equal(await close.evaluate((element) => document.activeElement === element), true);
+      await page.keyboard.press("Escape");
+      await waitForClosed(page.locator("dialog"));
+      assert.equal(await trigger.evaluate((element) => document.activeElement === element), true);
+    }, { viewport: { width, height: 900 } })
+  );
+}
+
+test("reduced motion enters and exits without animation, retaining focus", () =>
   inWorkspace(async (page, go) => {
     await go("/opportunities");
-    await openInterview(page).click();
+    const trigger = openInterview(page);
+    await trigger.press("Enter");
     const drawer = interactionDrawer(page);
     await drawer.waitFor();
-    assert.deepEqual(await drawer.evaluate((element) => element.getAnimations().map((a) => a.animationName)), []);
+    assert.deepEqual(await drawer.evaluate((element) => element.getAnimations()), []);
+    const startedAnimations = await page.evaluateHandle(() => {
+      const animations = [];
+      document.addEventListener("animationstart", (event) => {
+        if (event.target instanceof HTMLDialogElement) animations.push(event.animationName);
+      });
+      return animations;
+    });
     await page.keyboard.press("Escape");
     await waitForClosed(page.locator("dialog"));
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.deepEqual(await startedAnimations.jsonValue(), []);
+    assert.equal(await trigger.evaluate((element) => document.activeElement === element), true);
   }, { reducedMotion: "reduce" })
 );
 
@@ -184,31 +294,53 @@ test("collapsed desktop navigation retains its named destination icons", () =>
   })
 );
 
-test("every workspace route presents its own heading and entry control", () =>
-  inWorkspace(async (page, go) => {
-    const routes = [
-      ["/", "Dashboard", "button", "New opportunity"],
-      ["/opportunities", "Opportunities", "textbox", "Search company or role"],
-      ["/opportunities/lumenfold", "Lumenfold", "button", "Add interaction"],
-      ["/opportunities/new", "New Opportunity", "button", "LinkedIn"],
-      ["/companies", "Companies", "textbox", "Search companies"],
-      ["/companies/lumenfold", "Lumenfold", "button", "Delete company"],
-      ["/interactions", "Interactions", "button", "Add interaction from Gmail"],
-      ["/job-searcher", "Job Searcher", "button", "Search jobs"],
-      ["/search", "Search", "textbox", "Search results query"],
-      ["/notifications", "Notifications", "button", "Mark all as read"],
-      ["/settings", "Settings", "textbox", "New domains option"],
-    ];
-    for (const [path, heading, role, control] of routes) {
-      await go(path);
-      const main = page.getByRole("main");
-      const title = main.getByRole("heading", { level: 1 });
-      await title.waitFor();
-      assert.equal((await title.innerText()).trim(), heading, path);
-      await main.getByRole(role, { name: control, exact: true }).first().waitFor();
-    }
-  })
-);
+const routes = [
+  ["/", "Dashboard", "button", "New opportunity"],
+  ["/opportunities", "Opportunities", "textbox", "Search company or role"],
+  ["/opportunities/lumenfold", "Lumenfold", "button", "Add interaction"],
+  ["/opportunities/new", "New Opportunity", "button", "LinkedIn"],
+  ["/companies", "Companies", "textbox", "Search companies"],
+  ["/companies/lumenfold", "Lumenfold", "button", "Delete company"],
+  ["/interactions", "Interactions", "button", "Add interaction from Gmail"],
+  ["/job-searcher", "Job Searcher", "button", "Search jobs"],
+  ["/search", "Search", "textbox", "Search results query"],
+  ["/notifications", "Notifications", "button", "Mark all as read"],
+  ["/settings", "Settings", "textbox", "New domains option"],
+];
+
+for (const width of [390, 1360]) {
+  for (const colorScheme of ["light", "dark"]) {
+    test(`all workspace routes render at ${width}px in ${colorScheme} without horizontal overflow`, () =>
+      inWorkspace(async (page, go) => {
+        for (const [path, heading, role, control] of routes) {
+          await go(path);
+          const main = page.getByRole("main");
+          const title = main.getByRole("heading", { level: 1 });
+          await title.waitFor();
+          assert.equal((await title.innerText()).trim(), heading, path);
+          await main.getByRole(role, { name: control, exact: true }).first().waitFor();
+
+          const layout = await main.evaluate((element) => {
+            const root = document.documentElement;
+            const styles = getComputedStyle(root);
+            return {
+              theme: root.dataset.theme,
+              scheme: styles.colorScheme,
+              background: styles.getPropertyValue("--color-background-app").trim(),
+              pageOverflow: root.scrollWidth - root.clientWidth,
+              mainOverflow: element.scrollWidth - element.clientWidth,
+            };
+          });
+          assert.equal(layout.theme, colorScheme, path);
+          assert.equal(layout.scheme, colorScheme, path);
+          assert.equal(layout.background, colorScheme === "dark" ? "17 25 24" : "244 242 236", path);
+          assert.ok(layout.pageOverflow <= 1, `${path} page overflow: ${layout.pageOverflow}px`);
+          assert.ok(layout.mainOverflow <= 1, `${path} main overflow: ${layout.mainOverflow}px`);
+        }
+      }, { viewport: { width, height: 900 }, colorScheme })
+    );
+  }
+}
 
 test("the unpacked popup hydrates a styled design-system button", { timeout: 25_000 }, async () => {
   const profile = await mkdtemp(join(tmpdir(), "interview-extension-test-"));
@@ -392,6 +524,23 @@ test("a pending company deletion cannot dismiss another company's details", { ti
       await page.evaluate(() => document.activeElement?.getAttribute("aria-label")),
       "Details for Pollen Quay"
     );
+  })
+);
+
+test("an empty focus query still allows inline interaction selection", () =>
+  inWorkspace(async (page, go) => {
+    const path = "/opportunities/lumenfold?interaction=";
+    await go(path);
+    const timelineEntry = page.getByRole("main").getByRole("button", { name: /Phone Call/ });
+    await timelineEntry.click();
+    const drawer = interactionDrawer(page);
+    await drawer.waitFor();
+    const selected = drawer.getByRole("button", { name: /Phone Call/ });
+    assert.equal(await selected.getAttribute("aria-current"), "true");
+    assert.ok(page.url().endsWith(path));
+    await page.keyboard.press("Escape");
+    await waitForClosed(page.locator("dialog"));
+    assert.equal(await timelineEntry.evaluate((element) => document.activeElement === element), true);
   })
 );
 

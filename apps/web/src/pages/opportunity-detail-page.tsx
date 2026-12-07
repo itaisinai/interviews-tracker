@@ -38,7 +38,7 @@ export function OpportunityDetailPage() {
   const { slug = "" } = useParams();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const focusedSlug = searchParams.get("interaction");
+  const focusedSlug = searchParams.get("interaction") || null;
   const queryClient = useQueryClient();
   const { setBreadcrumbs } = useBreadcrumbs();
   const { data, isError, error, refetch, isFetching } = useQuery({
