@@ -140,6 +140,19 @@ export async function resolveOpportunityId(slugOrId: string, ownerEmail: string)
  * List opportunities with only necessary fields for table view
  * No status sync, no nested includes, optimized for client-side filtering
  */
+export async function listFullOpportunityRecords(
+  ownerEmail: string,
+  where: Prisma.JobOpportunityWhereInput,
+  orderBy: Prisma.JobOpportunityOrderByWithRelationInput
+) {
+  const records = await prisma.jobOpportunity.findMany({
+    where: { ...where, ownerEmail },
+    include: opportunityInclude,
+    orderBy,
+  });
+  return records.map((record) => promoteOpportunityInteractionsForRead(record));
+}
+
 export async function listOpportunityRecords(ownerEmail: string) {
   const opportunities = await prisma.jobOpportunity.findMany({
     where: { ownerEmail },
