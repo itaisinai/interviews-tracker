@@ -1,11 +1,11 @@
-import { Text } from "@interviews-tracker/design-system";
+import { Text, TextLink } from "@interviews-tracker/design-system";
 
 export function CompanyLogoAttribution() {
   return (
     <Text as="span" block size="caption" tone="muted">
-      <a href="https://www.logo.dev/" target="_blank" rel="noopener noreferrer">
+      <TextLink href="https://www.logo.dev/" target="_blank" rel="noopener noreferrer">
         Logos provided by Logo.dev
-      </a>
+      </TextLink>
     </Text>
   );
 }

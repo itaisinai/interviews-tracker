@@ -24,6 +24,7 @@ import {
   StatusPanel,
   SupportingText,
   TableIdentity,
+  TextLink,
 } from "@interviews-tracker/design-system";
 
 import { Badge } from "../components/badge";
@@ -177,9 +178,9 @@ export function OpportunitiesPage() {
               initials={initials(item.company.name)}
               detail={<bdi>{item.roleTitle}</bdi>}
               label={
-                <Link to={`/opportunities/${item.slug}`}>
+                <TextLink as={Link} to={`/opportunities/${item.slug}`}>
                   <bdi>{item.company.name}</bdi>
-                </Link>
+                </TextLink>
               }
             />
           );

@@ -7,7 +7,7 @@ const sources = async (...paths) => (await Promise.all(paths.map((path) => readF
 
 await Promise.all([
   ["design-system.css", sources("styles/tokens.css", "styles/extension-popup.css")],
-  ["design-system.js", sources("components/button/native-button.js")],
+  ["design-system.js", sources("components/button/native-button.js", "components/workspace/native-controls.mjs")],
 ].map(async ([file, content]) => {
   const target = new URL(file, destination);
   const source = generated + await content;

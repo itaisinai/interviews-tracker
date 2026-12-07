@@ -1,43 +1,54 @@
 import type { ReactNode } from "react";
 
+import { Button } from "../button/index.js";
+
 export function TimelineRail({ children }: { children: ReactNode }) {
   return <ol className="relative grid min-w-0 gap-3 border-s border-outline-variant ps-3 sm:ps-4">{children}</ol>;
 }
 
-export function TimelineSummary({ children }: { children: ReactNode }) {
-  return (
-    <div className="[&>a]:block [&>a]:rounded-lg [&>a:hover]:bg-surface-container-low [&>a:focus-visible]:outline [&>a:focus-visible]:outline-2 [&>a:focus-visible]:outline-primary">
-      {children}
-    </div>
-  );
-}
-
 export function TimelineItem({
-  interactive = false,
   selected = false,
   upcoming = false,
   summary,
+  onActivate,
+  opensDialog = false,
   actions,
   children,
 }: {
-  interactive?: boolean;
   selected?: boolean;
   upcoming?: boolean;
   summary: ReactNode;
+  onActivate?: () => void;
+  opensDialog?: boolean;
   actions?: ReactNode;
   children?: ReactNode;
 }) {
   return (
     <li
-      className={`relative grid min-w-0 gap-2 rounded-lg p-2 ${selected ? "bg-[rgb(var(--color-action-wash))]" : ""} ${interactive ? "[&_[data-timeline-row-trigger]]:after:absolute [&_[data-timeline-row-trigger]]:after:inset-0 [&_[data-timeline-row-trigger]]:after:cursor-pointer [&_a]:relative [&_a]:z-10" : ""}`}
+      className={`relative grid min-w-0 gap-2 rounded-lg p-2 ${selected ? "bg-[rgb(var(--color-action-wash))]" : ""} ${onActivate ? "[&_a]:relative [&_a]:z-10" : ""}`}
     >
       <span
         aria-hidden="true"
         className={`absolute -start-[1.125rem] top-5 size-2.5 rounded-full border border-primary sm:-start-[1.375rem] ${upcoming ? "bg-surface-container-lowest" : "bg-primary"}`}
       />
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0 flex-1 basis-48">{summary}</div>
-        {interactive && actions ? <div className="relative z-10">{actions}</div> : actions}
+        <div className="min-w-0 flex-1 basis-48">
+          {onActivate ? (
+            <Button
+              variant="record"
+              size="content"
+              className="after:absolute after:inset-0 after:cursor-pointer"
+              aria-current={selected ? "true" : undefined}
+              aria-haspopup={opensDialog ? "dialog" : undefined}
+              onClick={onActivate}
+            >
+              {summary}
+            </Button>
+          ) : (
+            summary
+          )}
+        </div>
+        {onActivate && actions ? <div className="relative z-10">{actions}</div> : actions}
       </div>
       {children}
     </li>

@@ -19,6 +19,7 @@ import {
   StatusPanel,
   SupportingText,
   TableIdentity,
+  TextLink,
 } from "@interviews-tracker/design-system";
 
 import { CompanyLogoAttribution } from "../components/company-logo/company-logo-attribution";
@@ -62,9 +63,9 @@ export function CompaniesPage() {
             initials={initials(item.name)}
             avatarSrc={companyLogoSrc(item.websiteUrl, item.domains)}
             label={
-              <Link to={`/companies/${item.slug}`}>
+              <TextLink as={Link} to={`/companies/${item.slug}`}>
                 <bdi>{item.name}</bdi>
-              </Link>
+              </TextLink>
             }
             detail={<bdi>{item.domains.join(", ")}</bdi>}
           />

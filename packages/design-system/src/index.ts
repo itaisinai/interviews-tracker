@@ -52,6 +52,7 @@ export { SectionHeader } from "./components/section-header/index.js";
 export type { SelectProps } from "./components/select/index.js";
 export { Select } from "./components/select/index.js";
 export { Spinner } from "./components/spinner/index.js";
+export { TextLink } from "./components/text-link/text-link.js";
 export type { TextareaProps } from "./components/textarea/index.js";
 export { Textarea } from "./components/textarea/index.js";
 export { DisclosurePanel } from "./components/workspace/disclosure-panel.js";
@@ -63,7 +64,7 @@ export { SearchField } from "./components/workspace/search-field.js";
 export { Surface } from "./components/workspace/surface.js";
 export { Text } from "./components/workspace/text.js";
 export { TimelineHeader } from "./components/workspace/timeline-layout";
-export { TimelineItem, TimelineRail, TimelineSummary } from "./components/workspace/timeline-layout.js";
+export { TimelineItem, TimelineRail } from "./components/workspace/timeline-layout.js";
 export {
   AlertMessage,
   DetailList,

@@ -13,6 +13,7 @@ import {
   RecordText,
   StatusDot,
   SupportingText,
+  TextLink,
   WorkspacePanel,
 } from "@interviews-tracker/design-system";
 
@@ -144,5 +145,9 @@ export function NotificationsBell() {
 }
 
 export function NotificationPageLink() {
-  return <Link to="/notifications">Notifications</Link>;
+  return (
+    <TextLink as={Link} to="/notifications">
+      Notifications
+    </TextLink>
+  );
 }

@@ -14,6 +14,7 @@ import {
   PageErrorState,
   PageLoadingState,
   Stack,
+  TextLink,
   WorkspaceColumns,
   WorkspacePanel,
 } from "@interviews-tracker/design-system";
@@ -142,11 +143,19 @@ export function OpportunityDetailPage() {
       setBreadcrumbs([
         {
           label: "Opportunities",
-          element: <Link to="/opportunities">Opportunities</Link>,
+          element: (
+            <TextLink as={Link} to="/opportunities">
+              Opportunities
+            </TextLink>
+          ),
         },
         {
           label: data.company.name,
-          element: <Link to={`/companies/${data.company.slug}`}>{data.company.name}</Link>,
+          element: (
+            <TextLink as={Link} to={`/companies/${data.company.slug}`}>
+              {data.company.name}
+            </TextLink>
+          ),
         },
         { label: data.roleTitle },
       ]);
@@ -172,9 +181,9 @@ export function OpportunityDetailPage() {
     <>
       <PageIntro
         title={
-          <Link to={`/companies/${data.company.slug}`}>
+          <TextLink as={Link} to={`/companies/${data.company.slug}`}>
             <bdi>{data.company.name}</bdi>
-          </Link>
+          </TextLink>
         }
         description={
           <EditableText
