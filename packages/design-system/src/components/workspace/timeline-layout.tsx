@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Button } from "../button/index.js";
 
 export function TimelineRail({ children }: { children: ReactNode }) {
-  return <ol className="relative grid min-w-0 gap-3 border-s border-outline-variant ps-3 sm:ps-4">{children}</ol>;
+  return <ol className="relative ms-2 grid min-w-0 gap-3 border-s border-outline-variant ps-3 sm:ps-4">{children}</ol>;
 }
 
 export function TimelineItem({
@@ -56,5 +56,9 @@ export function TimelineItem({
 }
 
 export function TimelineHeader({ children }: { children: ReactNode }) {
-  return <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3">{children}</div>;
+  return (
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-2 [&>button]:mt-2 [&>button_svg]:transition-transform [&>button_svg]:duration-200 [&>button[aria-expanded=true]_svg]:rotate-180 motion-reduce:[&>button_svg]:transition-none">
+      {children}
+    </div>
+  );
 }

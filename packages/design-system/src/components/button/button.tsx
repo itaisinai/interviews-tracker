@@ -59,7 +59,7 @@ const styles: Record<ButtonVariant, string> = {
   "list-row": "w-full justify-start rounded-none px-4 py-3 text-on-surface hover:bg-surface-container-low",
   choice:
     "w-full flex-col items-start justify-start gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-4 text-on-surface hover:border-primary hover:bg-surface-container-low aria-pressed:border-primary aria-pressed:bg-[rgb(var(--color-action-wash))]",
-  record: "w-full rounded-xl text-start hover:bg-surface-container-low",
+  record: "w-full rounded-xl p-2 text-start hover:bg-surface-container-low",
   text: "justify-start rounded-lg text-primary hover:underline",
   heading: "group/title-edit max-w-full justify-start px-0 text-on-surface hover:bg-surface-container-low",
   "calendar-day":
@@ -158,10 +158,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
           className="inline-flex h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
         />
       ) : leadingIcon ? (
-        <MaterialIcon name={leadingIcon} filled={leadingIconFilled} className="text-[18px]" />
+        <MaterialIcon name={leadingIcon} size={18} filled={leadingIconFilled} className="text-[18px]" />
       ) : null}
       {loading ? (loadingLabel ?? "Loading…") : children}
-      {!loading && trailingIcon ? <MaterialIcon name={trailingIcon} className="text-[18px]" /> : null}
+      {!loading && trailingIcon ? <MaterialIcon name={trailingIcon} size={18} className="text-[18px]" /> : null}
     </button>
   );
 });

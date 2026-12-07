@@ -2,6 +2,8 @@ import { type ReactNode, useId, useState } from "react";
 
 import { Button } from "../button/index.js";
 
+import { Collapsible } from "./collapsible";
+
 export function DisclosurePanel({
   title,
   icon,
@@ -28,9 +30,9 @@ export function DisclosurePanel({
       >
         <span className="min-w-0 flex-1 break-words text-start">{title}</span>
       </Button>
-      <div id={contentId} hidden={!expanded} className="min-w-0 border-t border-outline-variant px-4 py-3">
-        {expanded ? children : null}
-      </div>
+      <Collapsible id={contentId} open={expanded}>
+        <div className="min-w-0 border-t border-outline-variant px-4 py-3">{children}</div>
+      </Collapsible>
     </section>
   );
 }
