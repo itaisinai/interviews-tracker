@@ -1,5 +1,10 @@
 import { getAuthData, getRedirectUri, getValidToken, signIn, signOut } from "./auth.js";
-import { mountDesignSystemButtons } from "./design-system.js";
+import {
+  createDesignSystemFieldRow,
+  mountDesignSystemButtons,
+  mountDesignSystemControls,
+  updateDesignSystemTone,
+} from "./design-system.js";
 import { buildAuthHeaders, getDetectedJobRows, hasUsefulJobContent } from "./popup-utils.js";
 
 const themePreference = matchMedia("(prefers-color-scheme: dark)");
@@ -13,6 +18,7 @@ const DEFAULT_API_BASE_URL = "http://localhost:4000";
 const LINKEDIN_JOB_URL_PATTERN = /^https:\/\/www\.linkedin\.com\/jobs\/(view\/|search\/|search-results\/)/;
 
 mountDesignSystemButtons(document);
+mountDesignSystemControls(document);
 
 const elements = {
   detectedCard: document.getElementById("detected-card"),
@@ -64,13 +70,13 @@ async function getSettings() {
 }
 
 function showMessage(text, type = "info") {
-  elements.message.textContent = text;
-  elements.message.className = `message show ${type}`;
+  updateDesignSystemTone(elements.message, text, type);
+  elements.message.hidden = false;
 }
 
 function clearMessage() {
   elements.message.textContent = "";
-  elements.message.className = "message";
+  elements.message.hidden = true;
 }
 
 async function updateAuthStatus() {
@@ -81,27 +87,24 @@ async function updateAuthStatus() {
   const _hasToken = hasOAuthToken || hasManualToken;
 
   if (hasOAuthToken) {
-    elements.authBadge.textContent = "Signed in ✓";
-    elements.authBadge.className = "badge authenticated";
+    updateDesignSystemTone(elements.authBadge, "Signed in ✓", "success");
     elements.authUserInfo.textContent = authData.userEmail ? `Signed in as ${authData.userEmail}` : "Signed in";
-    elements.authUserInfo.classList.remove("hidden");
+    elements.authUserInfo.hidden = false;
     elements.authNote.textContent = "You can now import jobs.";
-    elements.authActions.classList.add("hidden");
-    elements.authSignedInActions.classList.remove("hidden");
+    elements.authActions.hidden = true;
+    elements.authSignedInActions.hidden = false;
   } else if (hasManualToken) {
-    elements.authBadge.textContent = "Manual token ✓";
-    elements.authBadge.className = "badge authenticated";
-    elements.authUserInfo.classList.add("hidden");
+    updateDesignSystemTone(elements.authBadge, "Manual token ✓", "success");
+    elements.authUserInfo.hidden = true;
     elements.authNote.textContent = "Using manual token from settings.";
-    elements.authActions.classList.remove("hidden");
-    elements.authSignedInActions.classList.add("hidden");
+    elements.authActions.hidden = false;
+    elements.authSignedInActions.hidden = true;
   } else {
-    elements.authBadge.textContent = "Not signed in";
-    elements.authBadge.className = "badge missing";
-    elements.authUserInfo.classList.add("hidden");
+    updateDesignSystemTone(elements.authBadge, "Not signed in", "warning");
+    elements.authUserInfo.hidden = true;
     elements.authNote.textContent = "Sign in with Auth0 to import jobs.";
-    elements.authActions.classList.remove("hidden");
-    elements.authSignedInActions.classList.add("hidden");
+    elements.authActions.hidden = false;
+    elements.authSignedInActions.hidden = true;
   }
 }
 
@@ -111,22 +114,8 @@ function clearDetectedCard() {
   }
 }
 
-function appendDetectedRow({ label, value, missingText }) {
-  const item = document.createElement("div");
-  item.className = `field-row ${value ? "" : "missing"}`.trim();
-  const status = document.createElement("span");
-  status.className = "status";
-  status.textContent = value ? "✓" : "–";
-  status.setAttribute("aria-hidden", "true");
-  const labelSpan = document.createElement("span");
-  labelSpan.className = "label";
-  labelSpan.textContent = label ?? "";
-  const text = document.createElement("span");
-  text.className = "value";
-  text.textContent = value || missingText;
-  text.dir = "auto";
-  item.append(status, labelSpan, text);
-  elements.detectedCard.append(item);
+function appendDetectedRow(row) {
+  elements.detectedCard.append(createDesignSystemFieldRow(document, row));
 }
 
 function renderDetectedJob(payload) {
@@ -154,9 +143,9 @@ function updatePreview() {
   elements.preview.textContent = JSON.stringify(extractedPayload, null, 2);
 }
 
-function toggleSettings(force) {
-  const shouldShow = typeof force === "boolean" ? force : !elements.settings.classList.contains("show");
-  elements.settings.classList.toggle("show", shouldShow);
+function toggleSettings() {
+  const shouldShow = elements.settings.hidden;
+  elements.settings.hidden = !shouldShow;
   elements.settingsToggle.setAttribute("aria-expanded", String(shouldShow));
 }
 
@@ -216,7 +205,7 @@ async function detectCurrentJob() {
   }
 }
 
-elements.settingsToggle.addEventListener("click", () => toggleSettings());
+elements.settingsToggle.addEventListener("click", toggleSettings);
 
 elements.refetchButton.addEventListener("click", async () => {
   elements.refetchButton.disabled = true;
@@ -276,7 +265,8 @@ elements.clearToken.addEventListener("click", async () => {
 
 elements.previewToggle.addEventListener("click", () => {
   updatePreview();
-  const shown = elements.preview.classList.toggle("show");
+  const shown = elements.preview.hidden;
+  elements.preview.hidden = !shown;
   elements.previewToggle.setAttribute("aria-expanded", String(shown));
   elements.previewToggle.textContent = shown ? "Hide extracted data" : "Preview extracted data";
 });

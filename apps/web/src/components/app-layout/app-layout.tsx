@@ -12,6 +12,7 @@ import {
   MaterialIcon,
   RecordList,
   Stack,
+  TextLink,
   WorkspaceAvatar,
   WorkspaceBrand,
   WorkspaceShell,
@@ -52,7 +53,8 @@ function WorkspaceNavigation({ mobile = false, compact = false }: { mobile?: boo
   return nav
     .filter((item) => !mobile || item.mobile)
     .map((item) => (
-      <NavLink
+      <TextLink
+        as={NavLink}
         key={item.to}
         to={item.to}
         end={item.to === "/"}
@@ -65,7 +67,7 @@ function WorkspaceNavigation({ mobile = false, compact = false }: { mobile?: boo
             {!compact && item.label}
           </>
         )}
-      </NavLink>
+      </TextLink>
     ));
 }
 
@@ -117,12 +119,12 @@ export function AppLayout() {
                   {nav
                     .filter((item) => !item.mobile)
                     .map((item) => (
-                      <NavLink key={item.to} to={item.to} onClick={closeMobileMenuAndFocus}>
+                      <TextLink as={NavLink} key={item.to} to={item.to} onClick={closeMobileMenuAndFocus}>
                         <Inline as="span">
                           <MaterialIcon name={item.icon} />
                           {item.label}
                         </Inline>
-                      </NavLink>
+                      </TextLink>
                     ))}
                 </RecordList>
               </nav>

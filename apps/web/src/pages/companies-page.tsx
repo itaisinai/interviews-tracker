@@ -19,6 +19,7 @@ import {
   StatusPanel,
   SupportingText,
   TableIdentity,
+  TextLink,
 } from "@interviews-tracker/design-system";
 
 import { api } from "../lib/api";
@@ -59,9 +60,9 @@ export function CompaniesPage() {
           <TableIdentity
             initials={initials(item.name)}
             label={
-              <Link to={`/companies/${item.slug}`}>
+              <TextLink as={Link} to={`/companies/${item.slug}`}>
                 <bdi>{item.name}</bdi>
-              </Link>
+              </TextLink>
             }
             detail={<bdi>{item.domains.join(", ")}</bdi>}
           />

@@ -13,25 +13,25 @@ body {
     system-ui,
     sans-serif;
 }
-.panel {
+[data-ds-layout="panel"] {
   padding: 16px;
 }
-.content {
+[data-ds-layout="content"] {
   display: grid;
   gap: 16px;
 }
-.header,
-.auth-header,
-.section-title-row {
+[data-ds-layout="header"],
+[data-ds-layout="auth-header"],
+[data-ds-layout="section-title-row"] {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.title-wrap {
+[data-ds-layout="title-wrap"] {
   flex: 1;
   min-width: 0;
 }
-.app-icon {
+[data-ds-layout="app-icon"] {
   display: grid;
   flex: none;
   width: 32px;
@@ -41,16 +41,16 @@ body {
   background: rgb(var(--color-action-wash));
   color: rgb(var(--color-action-primary));
 }
-.title {
+[data-ds-layout="title"] {
   font-size: 17px;
   font-weight: 700;
 }
-.subtitle,
-.small-note {
+[data-ds-layout="subtitle"],
+[data-ds-layout="small-note"] {
   color: rgb(var(--color-text-secondary));
 }
-.section,
-.auth-section {
+[data-ds-layout="section"],
+[data-ds-layout="auth-section"] {
   display: grid;
   gap: 8px;
   padding: 12px;
@@ -58,16 +58,16 @@ body {
   border-radius: var(--radius-lg);
   background: rgb(var(--color-background-elevated));
 }
-.section-title-row,
-.auth-header {
+[data-ds-layout="section-title-row"],
+[data-ds-layout="auth-header"] {
   justify-content: space-between;
 }
-.section-title,
-.auth-title {
+[data-ds-layout="section-title"],
+[data-ds-layout="auth-title"] {
   font-size: 15px;
   font-weight: 700;
 }
-.detected-card {
+[data-ds-layout="detected-card"] {
   display: grid;
   gap: 6px;
 }
@@ -86,15 +86,15 @@ body {
 .field-row .value {
   overflow-wrap: anywhere;
 }
-.field-row.missing .status {
+.field-row[data-missing="true"] .status {
   color: rgb(var(--color-warning-text));
 }
-.actions,
-.settings-actions {
+[data-ds-layout="actions"],
+[data-ds-layout="settings-actions"] {
   display: grid;
   gap: 8px;
 }
-.settings-actions {
+[data-ds-layout="settings-actions"] {
   grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
 }
 .ds-button {
@@ -116,7 +116,7 @@ body {
   background: rgb(var(--color-background-muted));
 }
 .ds-button:focus-visible,
-.settings input:focus-visible {
+[data-ds-control="input"]:focus-visible {
   outline: 2px solid rgb(var(--color-action-primary));
   outline-offset: 2px;
 }
@@ -152,42 +152,31 @@ body {
   stroke: currentColor;
   stroke-width: 2;
 }
-.message,
-.preview,
-.settings {
-  display: none;
-}
-.message.show {
-  display: block;
-}
-.message,
-.preview,
-.badge {
+[data-ds-control="status"],
+[data-ds-layout="preview"],
+[data-ds-control="badge"] {
   border-radius: var(--radius-sm);
   padding: 6px 8px;
 }
-.message.info {
+[data-ds-control="status"][data-tone="info"] {
   background: rgb(var(--color-info-background));
   color: rgb(var(--color-info-text));
 }
-.message.success,
-.badge.authenticated {
+[data-ds-control="status"][data-tone="success"],
+[data-ds-control="badge"][data-tone="success"] {
   background: rgb(var(--color-action-wash));
   color: rgb(var(--color-action-primary));
 }
-.message.warning,
-.badge.missing {
+[data-ds-control="status"][data-tone="warning"],
+[data-ds-control="badge"][data-tone="warning"] {
   background: rgb(var(--color-warning-background));
   color: rgb(var(--color-warning-text));
 }
-.message.error {
+[data-ds-control="status"][data-tone="error"] {
   background: rgb(var(--color-danger-background));
   color: rgb(var(--color-danger-text));
 }
-.preview.show {
-  display: block;
-}
-.preview {
+[data-ds-layout="preview"] {
   max-height: 180px;
   margin: 0;
   overflow: auto;
@@ -197,21 +186,21 @@ body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.badge,
-.small-note {
+[data-ds-control="badge"],
+[data-ds-layout="small-note"] {
   font-size: 12px;
 }
-.badge {
+[data-ds-control="badge"] {
   font-weight: 600;
 }
-.settings.show {
+[data-ds-layout="settings"] {
   display: grid;
   gap: 8px;
 }
-.settings label {
+[data-ds-layout="settings"] label {
   font-weight: 600;
 }
-.settings input {
+[data-ds-control="input"] {
   width: 100%;
   min-height: 44px;
   padding: 8px 12px;
@@ -221,6 +210,6 @@ body {
   color: rgb(var(--color-text-primary));
   font: inherit;
 }
-.hidden {
+[hidden] {
   display: none !important;
 }

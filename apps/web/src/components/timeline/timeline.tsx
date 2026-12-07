@@ -51,7 +51,6 @@ export function Timeline({
   const content = ordered.length ? (
     <TimelineRail>
       {ordered.map((item) => {
-        const selected = selectedInteractionSlug === item.slug;
         const badge = getInteractionTimelineBadgeMeta(item, ordered);
         const upcoming = Date.parse(item.date) > referenceDate.getTime();
         const label = displayLabelForEnumValue(normalizeInteractionType(item.type)) ?? item.type;
@@ -75,25 +74,11 @@ export function Timeline({
         return (
           <TimelineItem
             key={item.slug}
-            interactive={Boolean(onSelectInteraction)}
-            selected={selected}
+            selected={selectedInteractionSlug === item.slug}
             upcoming={upcoming}
-            summary={
-              onSelectInteraction ? (
-                <Button
-                  variant="record"
-                  size="content"
-                  aria-current={selected ? "true" : undefined}
-                  aria-haspopup="dialog"
-                  data-timeline-row-trigger
-                  onClick={() => onSelectInteraction(item.slug)}
-                >
-                  {summary}
-                </Button>
-              ) : (
-                summary
-              )
-            }
+            summary={summary}
+            onActivate={onSelectInteraction ? () => onSelectInteraction(item.slug) : undefined}
+            opensDialog
             actions={
               onDeleteInteraction ? (
                 <Button
