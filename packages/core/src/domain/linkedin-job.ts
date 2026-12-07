@@ -42,5 +42,5 @@ export const linkedinDraftSchema = postingFieldsSchema.extend({
 export type LinkedinDraft = z.infer<typeof linkedinDraftSchema>;
 export type LinkedinPreview =
   | { kind: "existing"; slug: string }
-  | { kind: "needs-description" }
+  | { kind: "needs-description"; message?: string }
   | { kind: "draft"; draft: LinkedinDraft; evidence: string };

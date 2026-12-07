@@ -26,6 +26,15 @@ type ExaContentsResponse = {
   }>;
 };
 
+export class JobLookupError extends Error {}
+
+export function hasJobText(text?: string | null) {
+  const content = text?.trim();
+  if (!content || content.length < 80) return false;
+  const hasLogin = /^(sign in|linkedin login|join linkedin)\s*[|–-]?$/im.test(content.slice(0, 150));
+  return !hasLogin || /about the job|responsibilities|qualifications|requirements|תיאור המשרה|דרישות/i.test(content);
+}
+
 export class ExaJobSearchProvider implements JobSearchProvider {
   constructor(private readonly apiKey = process.env.EXA_API_KEY) {}
 
@@ -55,7 +64,7 @@ export class ExaJobSearchProvider implements JobSearchProvider {
 
     if (!response.ok) {
       timer.fail(new Error(`Exa job search failed: ${response.status}`), { query: searchQuery });
-      throw new Error(`Exa job search failed: ${response.status} ${await response.text()}`);
+      throw new JobLookupError(`The job search provider returned HTTP ${response.status}.`);
     }
 
     const payload = (await response.json()) as ExaSearchResponse;
@@ -67,7 +76,7 @@ export class ExaJobSearchProvider implements JobSearchProvider {
 
   async getJobDetails(jobUrl: string): Promise<JobSearchResult> {
     if (!this.apiKey) {
-      throw new Error("EXA_API_KEY is required for job details.");
+      throw new JobLookupError("Job lookup is not configured on the server (EXA_API_KEY).");
     }
 
     const response = await fetch("https://api.exa.ai/contents", {
@@ -84,14 +93,26 @@ export class ExaJobSearchProvider implements JobSearchProvider {
     });
 
     if (!response.ok) {
-      throw new Error(`Failed to fetch job details: ${response.status}`);
+      throw new JobLookupError(`The job lookup provider returned HTTP ${response.status}.`);
     }
 
     const payload = (await response.json()) as ExaContentsResponse;
     const identity = linkedinJobIdentity(jobUrl);
     const result = identity
-      ? payload.results?.find((item) => linkedinJobIdentity(item.url ?? "")?.linkedinJobId === identity.linkedinJobId)
+      ? payload.results?.find(
+          (item) => linkedinJobIdentity(item.url || item.id || "")?.linkedinJobId === identity.linkedinJobId
+        )
       : payload.results?.[0];
+    if (identity && !hasJobText(result?.text)) {
+      const candidates = await this.search({ query: identity.sourceUrl, limit: 3 });
+      const match = candidates.find(
+        (candidate) =>
+          linkedinJobIdentity(candidate.url)?.linkedinJobId === identity.linkedinJobId &&
+          hasJobText(candidate.fullDescription)
+      );
+      if (match) return match;
+      throw new JobLookupError("No readable description was found for this exact LinkedIn posting.");
+    }
     return this.parseJobDetail(result, jobUrl);
   }
 

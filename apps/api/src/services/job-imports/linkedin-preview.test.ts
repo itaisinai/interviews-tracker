@@ -41,7 +41,7 @@ test("wrong listing and unavailable content request the description without call
     Response.json({ results: [{ url: url + "other/", text: role.repeat(8) }] })
   );
   process.env.EXA_API_KEY ||= randomUUID();
-  assert.deepEqual(await previewLinkedinJob({ url }, owner, noMatch), { kind: "needs-description" });
+  assert.equal((await previewLinkedinJob({ url }, owner, noMatch)).kind, "needs-description");
 });
 
 test("supplied description produces editable fields and a verified classification quote", async (t) => {
@@ -115,5 +115,18 @@ test("tracked URL resolves the matching posting before extraction", async (t) =>
   });
   const result = await previewLinkedinJob({ url: url + "?refId=" + randomUUID() }, owner, lookup);
   assert.equal(result.kind === "draft" && result.draft.roleTitle, title);
+  assert.equal(fetch.mock.callCount(), 2);
+});
+
+test("recovers a matching indexed description even with a sign-in navigation header", async (t) => {
+  const { ExaJobSearchProvider } = await import("../job-search/exa-job-search-provider.js");
+  const text = ["Sign in", "About the job", company, role].join("\n");
+  const fetch = t.mock.method(globalThis, "fetch", async (target: string) =>
+    Response.json({
+      results: target.endsWith("/contents") ? [] : [{ url, title: role, text }],
+    })
+  );
+  const result = await new ExaJobSearchProvider(randomUUID()).getJobDetails(url);
+  assert.equal(result.fullDescription, text);
   assert.equal(fetch.mock.callCount(), 2);
 });

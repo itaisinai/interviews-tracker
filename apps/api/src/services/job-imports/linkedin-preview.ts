@@ -3,6 +3,7 @@ import { z } from "zod";
 import { linkedinDraftSchema, linkedinJobIdentity, type LinkedinPreview } from "@interviews-tracker/core";
 
 import { prisma } from "../../lib/prisma.js";
+import { hasJobText, JobLookupError } from "../job-search/exa-job-search-provider.js";
 import { getJobSearchService } from "../job-search/job-search-service.js";
 import { createOpportunity } from "../opportunities/opportunity-service.js";
 
@@ -44,12 +45,8 @@ export async function previewLinkedinJob(
     try {
       const job = await getJobSearchService().getJobDetails(url.sourceUrl);
       const content = job.fullDescription?.trim();
-      if (
-        !content ||
-        content.length < 80 ||
-        /^(sign in|linkedin login|join linkedin)\s*[|–-]?$/im.test(content.slice(0, 150))
-      )
-        return { kind: "needs-description" };
+      if (!hasJobText(content))
+        return { kind: "needs-description", message: "The provider returned an incomplete posting." };
       text = [
         job.title === "Unknown Position" ? "" : job.title,
         job.companyName === "Unknown Company" ? "" : job.companyName,
@@ -58,8 +55,12 @@ export async function previewLinkedinJob(
         .filter(Boolean)
         .join("\n\n")
         .slice(0, 60000);
-    } catch {
-      return { kind: "needs-description" };
+    } catch (error) {
+      return {
+        kind: "needs-description",
+        message:
+          error instanceof JobLookupError ? error.message : "The job lookup service could not complete the request.",
+      };
     }
   }
   const normalized = await new OpenAiLinkedinJobNormalizer().normalize(

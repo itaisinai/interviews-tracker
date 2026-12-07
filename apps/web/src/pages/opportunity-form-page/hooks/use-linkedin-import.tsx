@@ -31,7 +31,8 @@ export function useLinkedinImport() {
   const cache = useQueryClient();
   const identity = linkedinJobIdentity(url);
   const preview = useMutation({
-    mutationFn: () => api.previewLinkedinJob(url, editingDescription ? description : undefined),
+    mutationFn: (retryLink: boolean = false) =>
+      api.previewLinkedinJob(url, !retryLink && editingDescription ? description : undefined),
     onSuccess: (result) => {
       if (result.kind === "needs-description") setEditingDescription(true);
       if (result.kind === "draft") {
@@ -45,7 +46,7 @@ export function useLinkedinImport() {
   useEffect(() => {
     if (initial?.linkedinUrl && identity && !startedFromSearch.current) {
       startedFromSearch.current = true;
-      startPreview();
+      startPreview(false);
     }
   }, [initial?.linkedinUrl, identity?.sourceUrl, startPreview]);
 
@@ -76,7 +77,7 @@ export function useLinkedinImport() {
         className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (identity && !busy && !draft && !existing) preview.mutate();
+          if (identity && !busy && !draft && !existing) preview.mutate(false);
         }}
       >
         <label className="block font-medium">
@@ -128,7 +129,12 @@ export function useLinkedinImport() {
           </label>
         )}
         {preview.data?.kind === "needs-description" && (
-          <p role="status">The job description could not be retrieved from this link.</p>
+          <div className="space-y-2">
+            <p role="status">{preview.data.message ?? "The provider could not retrieve the job description."}</p>
+            <Button variant="secondary" disabled={busy} onClick={() => preview.mutate(true)}>
+              Retry link
+            </Button>
+          </div>
         )}
         {existing && (
           <Link className="font-medium text-primary" to={`/opportunities/${existing}`}>
@@ -216,7 +222,11 @@ export function useLinkedinImport() {
       <section className="panel p-6">
         <h3 className="font-title-lg text-title-lg font-bold">Review &amp; Parse</h3>
         <p className="mt-1 text-body-sm text-on-surface-variant" aria-live="polite">
-          {preview.isPending ? "Reading the job posting…" : "Extract the job fields to review them here."}
+          {preview.isPending
+            ? "Reading the job posting…"
+            : editingDescription
+              ? "Paste the posting in Job description, then select Extract job fields."
+              : "Extract the job fields to review them here."}
         </p>
       </section>
     ),
