@@ -34,7 +34,6 @@ export function useLinkedinImport() {
     mutationFn: (retryLink: boolean = false) =>
       api.previewLinkedinJob(url, !retryLink && editingDescription ? description : undefined),
     onSuccess: (result) => {
-      if (result.kind === "needs-description") setEditingDescription(true);
       if (result.kind === "draft") {
         setDraft(result.draft);
         setTechnologyText(result.draft.technologies.join(", "));
@@ -130,10 +129,7 @@ export function useLinkedinImport() {
         )}
         {preview.data?.kind === "needs-description" && (
           <div className="space-y-2">
-            <p role="status">{preview.data.message ?? "The provider could not retrieve the job description."}</p>
-            <Button variant="secondary" disabled={busy} onClick={() => preview.mutate(true)}>
-              Retry link
-            </Button>
+            <p role="status">This posting could not be read from its link.</p>
           </div>
         )}
         {existing && (
@@ -145,27 +141,6 @@ export function useLinkedinImport() {
           <p role="alert" className="text-error">
             {preview.error.message}
           </p>
-        )}
-        {!draft && (preview.error || preview.data?.kind === "needs-description") && (
-          <Button
-            variant="secondary"
-            onClick={() =>
-              setDraft({
-                companyName: "",
-                roleTitle: "",
-                roleFamily: "",
-                seniority: "",
-                location: "",
-                workplaceType: "",
-                employmentType: "",
-                technologies: [],
-                compensation: "",
-                notes: description,
-              })
-            }
-          >
-            Enter fields manually
-          </Button>
         )}
       </form>
     ),
@@ -250,7 +225,7 @@ export function useLinkedinImport() {
         loadingLabel="Reading job…"
         disabled={!identity || busy || (editingDescription && description.trim().length < 20)}
       >
-        Extract job fields
+        {preview.data?.kind === "needs-description" ? "Retry link" : "Extract job fields"}
       </Button>
     ) : null,
   };

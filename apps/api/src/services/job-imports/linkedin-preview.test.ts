@@ -130,3 +130,35 @@ test("recovers a matching indexed description even with a sign-in navigation hea
   assert.equal(result.fullDescription, text);
   assert.equal(fetch.mock.callCount(), 2);
 });
+
+test("link alone produces a draft from the public posting when the index has no match", async (t) => {
+  process.env.EXA_API_KEY ||= randomUUID();
+  process.env.OPENAI_API_KEY ||= randomUUID();
+  const description = [role, company, randomUUID()].join(" ");
+  t.mock.method(globalThis, "fetch", async (target: string, options: RequestInit) => {
+    if (target.startsWith("https://api.exa.ai/")) return Response.json({ results: [] });
+    if (target === url) {
+      const posting = { "@type": "JobPosting", title: role, hiringOrganization: { name: company }, description, url };
+      return new Response(`<script type="application/ld+json">${JSON.stringify(posting)}</script>`, {
+        headers: { "content-type": "text/html" },
+      });
+    }
+    const body = JSON.parse(String(options.body));
+    assert.ok(body.messages[1].content.includes(description));
+    return Response.json({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              company: { name: company },
+              opportunity: { title: role },
+              metadata: { source: "LINKEDIN", sourceUrl: url, extractedAt: new Date().toISOString() },
+            }),
+          },
+        },
+      ],
+    });
+  });
+  const result = await previewLinkedinJob({ url }, owner, noMatch);
+  assert.equal(result.kind === "draft" && result.draft.companyName, company);
+});

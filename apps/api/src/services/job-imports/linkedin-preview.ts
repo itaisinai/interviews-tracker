@@ -8,6 +8,7 @@ import { getJobSearchService } from "../job-search/job-search-service.js";
 import { createOpportunity } from "../opportunities/opportunity-service.js";
 
 import { linkedinJobImportInputSchema, OpenAiLinkedinJobNormalizer } from "./linkedin-job-import-service.js";
+import { readPublicLinkedinPosting } from "./public-linkedin-posting.js";
 
 const identitySchema = z
   .string()
@@ -45,8 +46,7 @@ export async function previewLinkedinJob(
     try {
       const job = await getJobSearchService().getJobDetails(url.sourceUrl);
       const content = job.fullDescription?.trim();
-      if (!hasJobText(content))
-        return { kind: "needs-description", message: "The provider returned an incomplete posting." };
+      if (!hasJobText(content)) throw new Error("Incomplete posting");
       text = [
         job.title === "Unknown Position" ? "" : job.title,
         job.companyName === "Unknown Company" ? "" : job.companyName,
@@ -56,11 +56,13 @@ export async function previewLinkedinJob(
         .join("\n\n")
         .slice(0, 60000);
     } catch (error) {
-      return {
-        kind: "needs-description",
-        message:
-          error instanceof JobLookupError ? error.message : "The job lookup service could not complete the request.",
-      };
+      text = await readPublicLinkedinPosting(url.sourceUrl);
+      if (!text)
+        return {
+          kind: "needs-description",
+          message:
+            error instanceof JobLookupError ? error.message : "The job lookup service could not complete the request.",
+        };
     }
   }
   const normalized = await new OpenAiLinkedinJobNormalizer().normalize(
