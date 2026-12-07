@@ -75,6 +75,42 @@ export function matchesOpportunitySubject(
   });
 }
 
+/** Gmail also searches quoted mail, calendar boilerplate and meeting links. Scope the
+ * results to the employer before handing any candidates to the classifier or UI. */
+export function belongsToOpportunityCompany(
+  candidate: { from: string; subject: string; snippet: string },
+  opportunity: { companyName: string; companySearchName?: string | null; roleTitle?: string | null }
+) {
+  const sender = ` ${subjectPhrase(candidate.from)} `;
+  const stripMeetingTools = (value: string) => value.replace(/\b(?:Microsoft Teams|Google Meet)\b/gi, " ");
+  const subject = stripMeetingTools(candidate.subject);
+  if (matchesOpportunitySubject(subject, opportunity)) return true;
+
+  const fields = [subject, stripMeetingTools(candidate.snippet)].map((value) => ` ${subjectPhrase(value)} `);
+  return buildCompanySearchVariants(opportunity.companyName, [opportunity.companySearchName]).some((name) => {
+    const brand = subjectPhrase(name);
+    if (!brand) return false;
+    if (sender.includes(` ${brand} `)) return true;
+    // Match employer wording in third-party recruiter mail. A product reference
+    // such as "join via Microsoft Teams" does not identify the hiring company.
+    return fields.some((field) =>
+      [
+        ` at ${brand} `,
+        ` interview with ${brand} `,
+        ` ${brand} invitation to interview `,
+        ` interview ${brand} `,
+        ` on behalf of ${brand} `,
+        ` applying to ${brand} `,
+        ` application to ${brand} `,
+        ` interest in ${brand} `,
+        ` ${brand} interview `,
+        ` ${brand} recruiting `,
+        ` ${brand} careers `,
+      ].some((phrase) => field.includes(phrase))
+    );
+  });
+}
+
 export async function searchGmailMessages(input: {
   auth0Email: string;
   jobOpportunityId: string;
@@ -183,6 +219,8 @@ export async function searchGmailMessages(input: {
         };
       })
       .filter((candidate) => {
+        if (!belongsToOpportunityCompany(candidate, input)) return false;
+
         // Pre-filter: Remove obvious automated emails before AI classification
         const from = candidate.from.toLowerCase();
         const subject = candidate.subject.toLowerCase();

@@ -12,6 +12,7 @@ import {
   sortGmailSearchCandidatesByDate,
 } from "./gmail-message-parser.js";
 import {
+  belongsToOpportunityCompany,
   hasMeaningfulJobRelatedSubject,
   matchesOpportunitySubject,
   preferExplicitCompanyMatch,
@@ -376,5 +377,56 @@ test("uses the link beside the scheduling instruction when the anchor says here"
   assert.equal(
     deriveInteractionFromStructuredEmail(email).followUp,
     "Select an interview time: https://example.test/book?a=A&b=B"
+  );
+});
+
+test("scopes Microsoft imports to the hiring company before displaying or classifying search hits", () => {
+  const microsoft = { companyName: "Microsoft", roleTitle: "Senior Frontend Software Engineer" };
+  const port = {
+    from: "Port Recruiting <scheduler@comeet-notifications.com>",
+    subject: "Updated: Video interview @ Port",
+    snippet: "Sent on behalf of Port. Join via Microsoft Teams.",
+  };
+  const artlist = {
+    from: "Artlist Recruiting <scheduler@careers.artlist.io>",
+    subject: "Updated: Your phone interview with Artlist",
+    snippet: "We are recruiting a Senior Frontend Software Engineer.",
+  };
+  assert.equal(belongsToOpportunityCompany(port, microsoft), false);
+  assert.equal(belongsToOpportunityCompany(artlist, microsoft), false);
+  assert.equal(belongsToOpportunityCompany(port, { companyName: "Port.io" }), true);
+  assert.equal(
+    belongsToOpportunityCompany(
+      {
+        from: "Microsoft <careers@email.careers.microsoft.com>",
+        subject: "Thank you for your interest in Microsoft",
+        snippet: "Thank you for your interest in the position",
+      },
+      microsoft
+    ),
+    true
+  );
+  assert.equal(
+    belongsToOpportunityCompany(
+      {
+        ...port,
+        from: "Recruiting <scheduler@comeet-notifications.com>",
+        subject: "Your interview",
+        snippet: "Sent on behalf of Microsoft",
+      },
+      microsoft
+    ),
+    true
+  );
+  assert.equal(
+    belongsToOpportunityCompany(
+      {
+        from: "Lena <notifications@silverfort.comeet-notifications.com>",
+        subject: "Senior Full Stack Software Engineer at Silverfort",
+        snippet: "",
+      },
+      { companyName: "Silverfort" }
+    ),
+    true
   );
 });
