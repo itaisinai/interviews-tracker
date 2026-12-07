@@ -3,7 +3,7 @@ import type { ParserRunState } from "../../lib/parser-run";
 
 export type ParsedJobDescription = Awaited<ReturnType<typeof api.parseJob>>;
 
-export type SourceMode = "raw-text" | "search-gmail";
+export type SourceMode = "raw-text" | "search-gmail" | "linkedin";
 
 export type GmailCandidatesResult = Awaited<ReturnType<typeof api.gmailFindOpportunityCandidates>>;
 

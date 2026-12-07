@@ -262,6 +262,14 @@ export async function findOrCreateCompanyByName(name: string, ownerEmail: string
     return existing.id;
   }
 
-  const company = await createCompanyRecord({ name, isWatchlisted: false, domainIds: [] }, ownerEmail);
-  return company.id;
+  try {
+    const company = await createCompanyRecord({ name, isWatchlisted: false, domainIds: [] }, ownerEmail);
+    return company.id;
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "P2002") {
+      const concurrent = await findCompanyByName(name, ownerEmail);
+      if (concurrent) return concurrent.id;
+    }
+    throw error;
+  }
 }

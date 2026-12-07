@@ -12,6 +12,8 @@ import type {
   CompanyDetail,
   CompanySummary,
   Interaction,
+  LinkedinDraft,
+  LinkedinPreview,
   Opportunity,
   OptionsResponse,
 } from "@interviews-tracker/core";
@@ -502,6 +504,13 @@ export const api = {
     }>("/telegram/query", { method: "POST", body: JSON.stringify({ text }) }),
   searchJobs: (body: JobSearchQuery) =>
     request<JobSearchResult[]>("/jobs/search", { method: "POST", body: JSON.stringify(body) }),
+  previewLinkedinJob: (url: string, description?: string) =>
+    request<LinkedinPreview>("/job-imports/linkedin/preview", {
+      method: "POST",
+      body: JSON.stringify({ url, description }),
+    }),
+  saveLinkedinJob: (url: string, draft: LinkedinDraft) =>
+    request<{ slug: string }>("/job-imports/linkedin/save", { method: "POST", body: JSON.stringify({ url, draft }) }),
   getJobDetails: (body: { url: string }) =>
     request<JobSearchResult>("/jobs/details", { method: "POST", body: JSON.stringify(body) }),
   parseJobTitle: (body: { title: string }) =>
