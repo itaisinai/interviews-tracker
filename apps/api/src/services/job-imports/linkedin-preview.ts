@@ -8,7 +8,6 @@ import { getJobSearchService } from "../job-search/job-search-service.js";
 import { createOpportunity } from "../opportunities/opportunity-service.js";
 
 import { linkedinJobImportInputSchema, OpenAiLinkedinJobNormalizer } from "./linkedin-job-import-service.js";
-
 import { readPublicLinkedinPosting } from "./public-linkedin-posting.js";
 
 const identitySchema = z
