@@ -11,6 +11,7 @@ import { api } from "../../lib/api";
 import { ReviewPanel } from "./components/review-panel";
 import { SourcePanel } from "./components/source-panel";
 import { useGmailFilter } from "./hooks/use-gmail-filter";
+import { useLinkedinImport } from "./hooks/use-linkedin-import";
 import { useParser } from "./hooks/use-parser";
 import type { GmailCandidatesResult, SourceMode } from "./types";
 import { findMatchingOption, normalizeJobStatus, normalizeLookupValue } from "./utils";
@@ -25,7 +26,8 @@ export function OpportunityFormPage() {
   const location = useLocation();
   const locationState = location.state as LocationState | null;
 
-  const [sourceMode, setSourceMode] = useState<SourceMode>("raw-text");
+  const [sourceMode, setSourceMode] = useState<SourceMode>(locationState?.linkedinUrl ? "linkedin" : "raw-text");
+  const linkedin = useLinkedinImport();
   const [text, setText] = useState(locationState?.sourceText || "");
   const [gmailCandidates, setGmailCandidates] = useState<GmailCandidatesResult | null>(null);
   const [gmailPageToken, setGmailPageToken] = useState<string | null>(null);
@@ -57,7 +59,7 @@ export function OpportunityFormPage() {
 
   // Auto-trigger parser when LinkedIn job import data is present
   useEffect(() => {
-    if (locationState?.sourceText && runState === "idle" && !parseResult) {
+    if (!locationState?.linkedinUrl && locationState?.sourceText && runState === "idle" && !parseResult) {
       runParser(locationState.sourceText);
     }
   }, [locationState?.sourceText, runState, parseResult, runParser]);
@@ -240,6 +242,8 @@ export function OpportunityFormPage() {
       <PageIntro title="New Opportunity" description="Import a LinkedIn job, paste a description, or search Gmail." />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <SourcePanel
+          linkedinSource={linkedin.source}
+          lockSource={linkedin.saving || create.isPending}
           sourceMode={sourceMode}
           setSourceMode={setSourceMode}
           text={text}
@@ -268,26 +272,30 @@ export function OpportunityFormPage() {
           }}
         />
 
-        <ReviewPanel
-          sourceMode={sourceMode}
-          isBusy={isBusy}
-          runState={runState}
-          statusMessage={statusMessage}
-          progress={progress}
-          runError={null}
-          createError={create.error}
-          parseResult={parseResult}
-          companySizeOption={companySizeOption}
-          companyStageOption={companyStageOption}
-          workModelOption={workModelOption}
-          parsedDomains={parsedDomains}
-          canSave={canSave}
-          onUpdateParseResult={(updates) => {
-            if (parseResult) {
-              setParseResult({ ...parseResult, ...updates });
-            }
-          }}
-        />
+        {sourceMode === "linkedin" ? (
+          linkedin.review
+        ) : (
+          <ReviewPanel
+            sourceMode={sourceMode}
+            isBusy={isBusy}
+            runState={runState}
+            statusMessage={statusMessage}
+            progress={progress}
+            runError={null}
+            createError={create.error}
+            parseResult={parseResult}
+            companySizeOption={companySizeOption}
+            companyStageOption={companyStageOption}
+            workModelOption={workModelOption}
+            parsedDomains={parsedDomains}
+            canSave={canSave}
+            onUpdateParseResult={(updates) => {
+              if (parseResult) {
+                setParseResult({ ...parseResult, ...updates });
+              }
+            }}
+          />
+        )}
       </div>
 
       {/* Bottom Actions */}
@@ -295,7 +303,9 @@ export function OpportunityFormPage() {
         <button type="button" className="btn btn-secondary" onClick={() => navigate("/opportunities")}>
           Cancel
         </button>
-        {sourceMode === "raw-text" ? (
+        {sourceMode === "linkedin" ? (
+          linkedin.action
+        ) : sourceMode === "raw-text" ? (
           <Button
             className="btn btn-primary"
             disabled={!text.trim()}
@@ -329,7 +339,7 @@ export function OpportunityFormPage() {
             Add to Review ({selectedEmails.size})
           </Button>
         )}
-        {parseResult ? (
+        {sourceMode !== "linkedin" && parseResult ? (
           <Button
             className="btn btn-primary"
             loading={create.isPending}

@@ -42,9 +42,6 @@ const OpportunityDetailPage = lazy(() =>
     default: module.OpportunityDetailPage,
   }))
 );
-const LinkedinImportPage = lazy(() =>
-  import("./pages/linkedin-import-page").then((module) => ({ default: module.LinkedinImportPage }))
-);
 const OpportunityFormPage = lazy(() =>
   import("./pages/opportunity-form-page").then((module) => ({
     default: module.OpportunityFormPage,
@@ -89,7 +86,6 @@ function App() {
                   <Route path="/companies" element={<CompaniesPage />} />
                   <Route path="/companies/:companySlugOrId" element={<CompanyDetailPage />} />
                   <Route path="/opportunities" element={<OpportunitiesPage />} />
-                  <Route path="/opportunities/new/linkedin" element={<LinkedinImportPage />} />
                   <Route path="/opportunities/new" element={<OpportunityFormPage />} />
                   <Route path="/opportunities/:slug" element={<OpportunityDetailPage />} />
                   <Route path="/opportunities/:slug/edit" element={<Navigate to="/opportunities/:slug" replace />} />

@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { type ReactNode, useState } from "react";
 
 import type { UseMutationResult, UseQueryResult } from "@tanstack/react-query";
 import { useMutation } from "@tanstack/react-query";
@@ -17,6 +16,8 @@ import { GmailLoadingState } from "./gmail-loading-state";
 import { StatusBadge } from "./status-badge";
 
 interface SourcePanelProps {
+  linkedinSource: ReactNode;
+  lockSource: boolean;
   sourceMode: SourceMode;
   setSourceMode: (mode: SourceMode) => void;
   text: string;
@@ -43,6 +44,8 @@ interface SourcePanelProps {
 }
 
 export function SourcePanel({
+  linkedinSource,
+  lockSource,
   sourceMode,
   setSourceMode,
   text,
@@ -113,39 +116,38 @@ export function SourcePanel({
         <p className="mt-1 text-body-sm text-on-surface-variant">Choose how you want to add the opportunity.</p>
       </div>
 
-      {/* Tabs: Raw Text / Search Gmail */}
-      <div className="mb-6 flex flex-wrap gap-2 border-b border-outline-variant">
-        <button
-          type="button"
-          onClick={() => setSourceMode("raw-text")}
-          className={`flex items-center gap-2 border-b-2 px-4 py-2 font-medium transition ${
-            sourceMode === "raw-text"
-              ? "border-primary text-primary"
-              : "border-transparent text-on-surface-variant hover:text-on-surface"
-          }`}
-        >
-          <MaterialIcon name="description" />
-          Raw Text
-        </button>
-        <button
-          type="button"
-          onClick={() => setSourceMode("search-gmail")}
-          className={`flex items-center gap-2 border-b-2 px-4 py-2 font-medium transition ${
-            sourceMode === "search-gmail"
-              ? "border-primary text-primary"
-              : "border-transparent text-on-surface-variant hover:text-on-surface"
-          }`}
-        >
-          <MaterialIcon name="mail" />
-          Search Gmail
-        </button>
-        <Link className="flex items-center gap-2 px-4 py-2 font-medium text-primary" to="/opportunities/new/linkedin">
-          <MaterialIcon name="link" /> LinkedIn link
-        </Link>
+      <div
+        className="mb-6 flex flex-wrap gap-2 border-b border-outline-variant"
+        role="group"
+        aria-label="Opportunity source"
+      >
+        {(
+          [
+            ["raw-text", "description", "Raw Text"],
+            ["search-gmail", "mail", "Search Gmail"],
+            ["linkedin", "link", "LinkedIn"],
+          ] as const
+        ).map(([mode, icon, label]) => (
+          <button
+            key={mode}
+            type="button"
+            aria-pressed={sourceMode === mode}
+            disabled={lockSource}
+            onClick={() => setSourceMode(mode)}
+            className={`flex items-center gap-2 border-b-2 px-4 py-2 font-medium transition ${
+              sourceMode === mode
+                ? "border-primary text-primary"
+                : "border-transparent text-on-surface-variant hover:text-on-surface"
+            }`}
+          >
+            <MaterialIcon name={icon} />
+            {label}
+          </button>
+        ))}
       </div>
-
-      {/* Raw Text Tab Content */}
-      {sourceMode === "raw-text" ? (
+      {sourceMode === "linkedin" ? (
+        linkedinSource
+      ) : sourceMode === "raw-text" ? (
         <div>
           <p className="mb-3 text-body-sm text-on-surface-variant">Paste a job post or recruiter message below.</p>
           <textarea

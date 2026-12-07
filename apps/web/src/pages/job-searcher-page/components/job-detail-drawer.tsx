@@ -50,7 +50,7 @@ export function JobDetailDrawer({ job, isOpen, onClose, onImportSuccess }: JobDe
 
   const handleImport = () => {
     const text = fullDescription || job.snippet;
-    navigate("/opportunities/new/linkedin", {
+    navigate("/opportunities/new", {
       state: {
         linkedinUrl: job.url,
         description: text ? [job.title, job.companyName, text].filter(Boolean).join("\n\n") : undefined,
