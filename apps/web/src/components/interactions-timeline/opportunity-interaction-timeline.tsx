@@ -8,6 +8,7 @@ import {
   Stack,
   SupportingText,
   TableIdentity,
+  TimelineHeader,
   TimelineSummary,
   WorkspacePanel,
 } from "@interviews-tracker/design-system";
@@ -87,7 +88,7 @@ export function OpportunityInteractionTimeline({
   return (
     <WorkspacePanel>
       <Stack>
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+        <TimelineHeader>
           {opportunityHref ? (
             <TimelineSummary>
               <Link to={opportunityHref} aria-label={`Open ${companyName} ${roleTitle} opportunity`}>
@@ -113,7 +114,7 @@ export function OpportunityInteractionTimeline({
             aria-expanded={!collapsed}
             onClick={() => setCollapsed((value) => !value)}
           />
-        </div>
+        </TimelineHeader>
         {collapsed ? null : (
           <Timeline
             interactions={orderedInteractions}
