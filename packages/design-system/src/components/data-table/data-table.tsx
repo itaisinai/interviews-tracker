@@ -11,6 +11,7 @@ type DataTableProps<TData> = {
   emptyState?: ReactNode;
   className?: string;
   tableClassName?: string;
+  getRowId?: (row: TData) => string;
   getRowProps?: (row: TData) => HTMLAttributes<HTMLTableRowElement>;
   onRowClick?: (row: TData) => void;
   enableColumnResizing?: boolean;
@@ -25,6 +26,7 @@ export function DataTable<TData>({
   emptyState,
   className,
   tableClassName,
+  getRowId,
   getRowProps,
   onRowClick,
   enableColumnResizing = true,
@@ -33,6 +35,7 @@ export function DataTable<TData>({
   const table = useReactTable({
     data,
     columns,
+    getRowId,
     getCoreRowModel: getCoreRowModel(),
     enableColumnResizing,
     columnResizeMode,

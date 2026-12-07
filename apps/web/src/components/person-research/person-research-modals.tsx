@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 
 import {
   ActionGroup,
@@ -50,19 +50,29 @@ function Identity({ person }: { person: PersonInfo }) {
 
 type ConfirmResearchModalProps = {
   isOpen: boolean;
+  sessionOpen: boolean;
   onClose: () => void;
   person: PersonInfo;
   onStartResearch: (linkedinUrl: string, saveForLater: boolean) => void;
 };
 
-export function ConfirmResearchModal({ isOpen, onClose, person, onStartResearch }: ConfirmResearchModalProps) {
+export function ConfirmResearchModal({
+  isOpen,
+  sessionOpen,
+  onClose,
+  person,
+  onStartResearch,
+}: ConfirmResearchModalProps) {
   const [linkedinUrl, setLinkedinUrl] = useState(person.linkedinUrl ?? "");
   const [saveForLater, setSaveForLater] = useState(true);
   const [urlError, setUrlError] = useState<string | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (!sessionOpen) return;
     setLinkedinUrl(person.linkedinUrl ?? "");
-  }, [person.linkedinUrl]);
+    setSaveForLater(true);
+    setUrlError(null);
+  }, [sessionOpen, person.linkedinUrl, person.name]);
 
   function start() {
     const url = linkedinUrl.trim();

@@ -56,6 +56,9 @@ export function PersonResearchFlow({
   // console.log('[PersonResearchFlow] Rendered with personSlug:', personSlug, 'person:', person);
 
   const resetFlow = () => {
+    research.reset();
+    save.reset();
+    markWrong.reset();
     setStep("confirm");
     setResearchResult(null);
     setLinkedinUrlOverride("");
@@ -87,20 +90,6 @@ export function PersonResearchFlow({
       }
 
       return result;
-    },
-    onSuccess: (result) => {
-      setErrorMessage(null);
-      setResearchResult(result);
-      setStep("review");
-    },
-    onError: (error) => {
-      console.error("Research failed:", error);
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "Couldn't research this person. Please try again or add a LinkedIn URL."
-      );
-      setStep("error");
     },
   });
 
@@ -164,24 +153,26 @@ export function PersonResearchFlow({
           queryKey: ["opportunity-contacts", opportunitySlug],
         });
       }
-
-      onSaved?.();
-      resetFlow();
-
-      // Show success toast - would integrate with app toast system
-      console.log("Research saved successfully");
-    },
-    onError: (error: any) => {
-      console.error("Save failed:", error);
-      // Extract error message from API response
-      const errorMessage =
-        error?.response?.data?.message || error?.message || "Failed to save contact. Please try again.";
-      alert(errorMessage);
     },
   });
 
+  const markWrong = useMutation({ mutationFn: api.markResearchAsWrongCandidate });
+
   const handleStartResearch = (linkedinUrl: string, save: boolean) => {
-    research.mutate({ linkedinUrl, save });
+    research.mutate(
+      { linkedinUrl, save },
+      {
+        onSuccess: (result) => {
+          setErrorMessage(null);
+          setResearchResult(result);
+          setStep("review");
+        },
+        onError: (error) => {
+          setErrorMessage(error.message || "Couldn't research this person. Please try again or add a LinkedIn URL.");
+          setStep("error");
+        },
+      }
+    );
   };
 
   const handleRetry = () => {
@@ -194,10 +185,16 @@ export function PersonResearchFlow({
   };
 
   const handleSave = () => {
-    save.mutate();
+    save.mutate(undefined, {
+      onSuccess: () => {
+        onSaved?.();
+        resetFlow();
+      },
+      onError: (error) => alert(error.message || "Failed to save contact. Please try again."),
+    });
   };
 
-  const handleMarkWrong = async () => {
+  const handleMarkWrong = () => {
     if (!researchResult || !opportunitySlug) return;
 
     if (
@@ -205,22 +202,21 @@ export function PersonResearchFlow({
         `Mark ${researchResult.person.name} as wrong candidate? This will exclude them from future searches for this opportunity.`
       )
     ) {
-      try {
-        await api.markResearchAsWrongCandidate({
-          opportunitySlug: opportunitySlug,
+      markWrong.mutate(
+        {
+          opportunitySlug,
           linkedinUrl: researchResult.person.linkedinUrl || "",
           personName: researchResult.person.name,
           company: researchResult.person.company,
           title: researchResult.person.title,
           avatarUrl: researchResult.person.avatarUrl,
           searchContext: person.name,
-        });
-        console.log("[MARK WRONG] Successfully marked candidate as wrong");
-        resetFlow();
-      } catch (error) {
-        console.error("[MARK WRONG] Failed:", error);
-        alert("Failed to mark as wrong candidate. Please try again.");
-      }
+        },
+        {
+          onSuccess: resetFlow,
+          onError: () => alert("Failed to mark as wrong candidate. Please try again."),
+        }
+      );
     }
   };
 
@@ -230,6 +226,7 @@ export function PersonResearchFlow({
     <>
       <ConfirmResearchModal
         isOpen={isOpen && step === "confirm"}
+        sessionOpen={isOpen}
         onClose={resetFlow}
         person={person}
         onStartResearch={handleStartResearch}

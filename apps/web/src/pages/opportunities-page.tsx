@@ -194,7 +194,13 @@ export function OpportunitiesPage() {
           const next = nextByOpportunity.get(row.original.slug);
           const fallback = interactions.data
             ? undefined
-            : row.original.interactions.find((item) => Date.parse(item.date) >= now);
+            : row.original.interactions.reduce<(typeof row.original.interactions)[number] | undefined>(
+                (earliest, item) => {
+                  const startsAt = Date.parse(item.date);
+                  return startsAt >= now && (!earliest || startsAt < Date.parse(earliest.date)) ? item : earliest;
+                },
+                undefined
+              );
           const item = next ?? fallback;
           return item ? (
             <>
@@ -374,6 +380,12 @@ export function OpportunitiesPage() {
             title="Opportunities unavailable"
             description={opportunities.error.message}
             onRetry={() => void opportunities.refetch()}
+          />
+        ) : interactions.isError ? (
+          <PageErrorState
+            title="Interactions unavailable"
+            description={interactions.error.message}
+            onRetry={() => void interactions.refetch()}
           />
         ) : null}
         {data.length ? (

@@ -39,5 +39,14 @@ jobs:
       - name: Build
         run: yarn build
 
+      - name: Test UI and check extension assets
+        run: yarn test:ui
+
+      - name: Install Chromium
+        run: yarn playwright install --with-deps chromium
+
+      - name: Test browser workspace and extension
+        run: yarn test:ui:browser
+
       - name: Smoke API
         run: yarn smoke:api

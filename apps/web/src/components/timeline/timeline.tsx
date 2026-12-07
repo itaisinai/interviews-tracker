@@ -51,6 +51,7 @@ export function Timeline({
   const content = ordered.length ? (
     <TimelineRail>
       {ordered.map((item) => {
+        const selected = selectedInteractionSlug === item.slug;
         const badge = getInteractionTimelineBadgeMeta(item, ordered);
         const upcoming = Date.parse(item.date) > referenceDate.getTime();
         const label = displayLabelForEnumValue(normalizeInteractionType(item.type)) ?? item.type;
@@ -74,15 +75,17 @@ export function Timeline({
         return (
           <TimelineItem
             key={item.slug}
-            selected={selectedInteractionSlug === item.slug}
+            interactive={Boolean(onSelectInteraction)}
+            selected={selected}
             upcoming={upcoming}
             summary={
               onSelectInteraction ? (
                 <Button
                   variant="record"
                   size="content"
-                  className="after:absolute after:inset-0 after:cursor-pointer"
+                  aria-current={selected ? "true" : undefined}
                   aria-haspopup="dialog"
+                  data-timeline-row-trigger
                   onClick={() => onSelectInteraction(item.slug)}
                 >
                   {summary}
@@ -96,7 +99,6 @@ export function Timeline({
                 <Button
                   size="icon"
                   variant="danger"
-                  className="relative z-10"
                   leadingIcon="delete"
                   aria-label="Delete interaction"
                   loading={isDeletingInteraction?.(item.slug)}
@@ -145,7 +147,7 @@ function FollowUpText({ text }: { text: string }) {
     index % 2 === 0 ? (
       <SupportingText key={index}>{part}</SupportingText>
     ) : (
-      <IconLink key={index} className="relative z-10" href={part} target="_blank" rel="noopener noreferrer">
+      <IconLink key={index} href={part} target="_blank" rel="noopener noreferrer">
         {booking ? "Select a time" : "Open link"}
       </IconLink>
     )

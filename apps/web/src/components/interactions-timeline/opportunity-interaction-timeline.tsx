@@ -8,6 +8,7 @@ import {
   Stack,
   SupportingText,
   TableIdentity,
+  TimelineSummary,
   WorkspacePanel,
 } from "@interviews-tracker/design-system";
 
@@ -104,13 +105,11 @@ export function OpportunityInteractionTimeline({
     >
       <Stack>
         {opportunityHref ? (
-          <Link
-            to={opportunityHref}
-            aria-label={`Open ${companyName} ${roleTitle} opportunity`}
-            className="block rounded-lg hover:bg-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-          >
-            {summary}
-          </Link>
+          <TimelineSummary>
+            <Link to={opportunityHref} aria-label={`Open ${companyName} ${roleTitle} opportunity`}>
+              {summary}
+            </Link>
+          </TimelineSummary>
         ) : latestInteraction ? (
           <Button
             variant="record"
