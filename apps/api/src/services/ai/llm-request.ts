@@ -6,7 +6,7 @@ import { SignatureV4 } from "@smithy/signature-v4";
 import { claudeRequest, claudeResponse } from "./claude-messages.js";
 
 export function usesBedrock() {
-  return process.env.AI_PROVIDER === "bedrock";
+  return process.env.NODE_ENV === "production" || process.env.AI_PROVIDER === "bedrock";
 }
 
 export function llmModel(openAiDefault = "gpt-4o-mini") {
