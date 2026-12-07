@@ -55,6 +55,7 @@ export { Spinner } from "./components/spinner/index.js";
 export { TextLink } from "./components/text-link/text-link.js";
 export type { TextareaProps } from "./components/textarea/index.js";
 export { Textarea } from "./components/textarea/index.js";
+export { Collapsible } from "./components/workspace/collapsible";
 export { DisclosurePanel } from "./components/workspace/disclosure-panel.js";
 export { EditableText } from "./components/workspace/editable-text.js";
 export { IdentityAvatar } from "./components/workspace/identity-avatar.js";

@@ -1,12 +1,26 @@
 import { useState } from "react";
 
-export function IdentityAvatar({ initials, src }: { initials: string; src?: string }) {
+const sizes = {
+  compact: "size-8 text-label-md",
+  regular: "size-10 text-label-md",
+  content: "w-12 self-stretch text-body-lg",
+};
+
+export function IdentityAvatar({
+  initials,
+  src,
+  size = "regular",
+}: {
+  initials: string;
+  src?: string;
+  size?: keyof typeof sizes;
+}) {
   const [failedSrc, setFailedSrc] = useState<string>();
 
   return (
     <span
       aria-hidden="true"
-      className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-[rgb(var(--color-action-wash))] text-label-md font-semibold text-primary"
+      className={`relative grid shrink-0 place-items-center overflow-hidden rounded-lg bg-[rgb(var(--color-action-wash))] font-semibold text-primary ${sizes[size]}`}
     >
       {src && src !== failedSrc ? (
         <img
@@ -16,7 +30,7 @@ export function IdentityAvatar({ initials, src }: { initials: string; src?: stri
           height={40}
           loading="lazy"
           decoding="async"
-          className="size-full object-contain"
+          className="absolute inset-0 size-full object-contain"
           onError={() => setFailedSrc(src)}
         />
       ) : (

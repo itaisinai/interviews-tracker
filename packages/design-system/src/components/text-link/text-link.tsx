@@ -2,7 +2,7 @@ import type { ComponentPropsWithoutRef, ElementType } from "react";
 
 const variants = {
   plain: "",
-  row: "block rounded-lg hover:bg-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
+  row: "block rounded-lg p-2 transition-colors duration-200 motion-reduce:transition-none hover:bg-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
 };
 
 type TextLinkProps<T extends ElementType> = Omit<ComponentPropsWithoutRef<T>, "as" | "className" | "style"> & {

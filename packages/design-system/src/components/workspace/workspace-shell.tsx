@@ -128,7 +128,7 @@ export function WorkspaceShell({
       </div>
       <nav
         aria-label="Mobile workspace"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-outline-variant bg-surface-container-lowest pb-[env(safe-area-inset-bottom)] md:hidden [&_a[aria-current]]:border-primary [&_a[aria-current]]:text-primary [&_a]:flex [&_a]:min-h-14 [&_a]:min-w-0 [&_a]:flex-col [&_a]:items-center [&_a]:justify-center [&_a]:gap-1 [&_a]:border-t-2 [&_a]:border-transparent [&_a]:text-center [&_a]:text-[10px] [&_a]:leading-tight [&_a]:text-on-surface-variant"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-outline-variant bg-surface-container-lowest pb-[env(safe-area-inset-bottom)] md:hidden [&_a[aria-current]]:border-primary [&_a[aria-current]]:text-primary [&_a]:flex [&_a]:min-h-14 [&_a]:min-w-0 [&_a]:flex-col [&_a]:items-center [&_a]:justify-center [&_a]:gap-1 [&_a]:border-t-2 [&_a]:border-transparent [&_a]:text-center [&_a]:text-[12px] [&_a]:leading-tight [&_a]:text-on-surface-variant"
       >
         {mobileNavigation}
       </nav>

@@ -17,7 +17,7 @@ type TextProps = Omit<HTMLAttributes<HTMLElement>, "className"> & {
 };
 
 const sizes = {
-  caption: "text-[11px] leading-4",
+  caption: "text-[12px] leading-4",
   detail: "text-[13px] leading-5",
   body: "text-body-md",
   large: "text-body-lg",

@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import {
   Button,
+  Collapsible,
   IconButton,
   Inline,
   Stack,
@@ -46,6 +47,7 @@ export function OpportunityInteractionTimeline({
   defaultCollapsed = true,
   referenceDate = new Date(),
 }: OpportunityInteractionTimelineProps) {
+  const contentId = useId();
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const orderedInteractions = useMemo(() => {
     return [...interactions].sort((left, right) => {
@@ -69,20 +71,21 @@ export function OpportunityInteractionTimeline({
   );
   const latestInteraction = orderedInteractions.at(-1) ?? null;
   const summary = (
-    <Stack as="span" spacing="compact">
-      <TableIdentity
-        as="span"
-        initials={initials(companyName)}
-        label={<bdi>{companyName}</bdi>}
-        detail={<bdi>{roleTitle}</bdi>}
-      />
-      <Inline as="span" wrap>
-        {opportunityBadge ? <Badge tone={opportunityBadge.tone}>{opportunityBadge.label}</Badge> : null}
-        <SupportingText>
-          {orderedInteractions.length} {orderedInteractions.length === 1 ? "interaction" : "interactions"}
-        </SupportingText>
-      </Inline>
-    </Stack>
+    <TableIdentity
+      as="span"
+      initials={initials(companyName)}
+      avatarSize="content"
+      label={<bdi>{companyName}</bdi>}
+      detail={<bdi>{roleTitle}</bdi>}
+      metadata={
+        <Inline as="span" wrap>
+          {opportunityBadge ? <Badge tone={opportunityBadge.tone}>{opportunityBadge.label}</Badge> : null}
+          <SupportingText>
+            {orderedInteractions.length} {orderedInteractions.length === 1 ? "interaction" : "interactions"}
+          </SupportingText>
+        </Inline>
+      }
+    />
   );
 
   return (
@@ -111,14 +114,15 @@ export function OpportunityInteractionTimeline({
             summary
           )}
           <IconButton
-            icon={collapsed ? "expand_more" : "expand_less"}
+            icon="expand_more"
             label={collapsed ? "Expand timeline" : "Collapse timeline"}
             title={collapsed ? "Expand timeline" : "Collapse timeline"}
             aria-expanded={!collapsed}
+            aria-controls={contentId}
             onClick={() => setCollapsed((value) => !value)}
           />
         </TimelineHeader>
-        {collapsed ? null : (
+        <Collapsible open={!collapsed} id={contentId}>
           <Timeline
             interactions={orderedInteractions}
             showHeader={false}
@@ -128,7 +132,7 @@ export function OpportunityInteractionTimeline({
             isDeletingInteraction={isDeletingInteraction}
             referenceDate={referenceDate}
           />
-        )}
+        </Collapsible>
       </Stack>
     </WorkspacePanel>
   );

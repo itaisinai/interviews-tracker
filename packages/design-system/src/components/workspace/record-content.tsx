@@ -71,7 +71,7 @@ export function StatusDot({ label, active }: { label: string; active: boolean })
 export function CountBadge({ count, label }: { count: number; label: string }) {
   return (
     <span
-      className="absolute -end-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-on-primary"
+      className="absolute -end-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[12px] font-bold text-on-primary"
       aria-label={label}
     >
       {count}
