@@ -28,7 +28,7 @@ const saveSchema = z.object({
   }),
 });
 
-function findExisting(ownerEmail: string, linkedinJobId: string) {
+async function findExisting(ownerEmail: string, linkedinJobId: string) {
   return prisma.jobOpportunity.findFirst({ where: { ownerEmail, linkedinJobId }, select: { slug: true } });
 }
 
