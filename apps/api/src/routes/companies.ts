@@ -220,7 +220,7 @@ companiesRouter.post(
       return;
     }
 
-    const updatedCompany = await applyCompanyResearch(company.id, ownerEmail, research);
+    const updatedCompany = await applyCompanyResearch(company.id, ownerEmail, research, "reviewed");
     if (!updatedCompany) {
       response.status(404).json({ message: "Company not found" });
       return;

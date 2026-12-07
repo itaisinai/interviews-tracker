@@ -84,6 +84,9 @@ model Company {
   funding              String?
   totalRaised          String?
   latestRound          String?
+  investmentRounds     String?
+  roundsCount          Int?
+  investors            String[]            @default([])
   employeesRangeId     String?
   companyStageId       String?
   description          String?

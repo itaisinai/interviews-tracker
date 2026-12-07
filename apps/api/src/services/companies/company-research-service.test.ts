@@ -41,7 +41,7 @@ test("forces research even when company already has complete data", () => {
   });
 
   assert.ok(queries.length > 0);
-  assert.ok(queries.every((query) => !query.includes("funding investors rounds")));
+  assert.ok(queries.some((query) => query.includes("funding investors rounds")));
   assert.ok(queries.some((query) => query.includes("linkedin.com/company")));
 });
 
@@ -65,7 +65,7 @@ test("plans missing research fields", () => {
   });
 });
 
-test("promotes company size from evidence when the model misses it", async () => {
+test("forced research promotes fresh size evidence even when a conflicting size was saved", async () => {
   const provider: CompanySearchProvider = {
     async search() {
       return [
@@ -112,7 +112,8 @@ test("promotes company size from evidence when the model misses it", async () =>
 
   const result = await service.research({
     companyName: "Alta",
-    existingCompanyData: {},
+    forceResearch: true,
+    existingCompanyData: { employees: "1-10", linkedinUrl: "https://www.linkedin.com/company/other/" },
   });
 
   assert.equal(result.employees, "11-50");

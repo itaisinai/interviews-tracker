@@ -186,19 +186,12 @@ export function CompanyResearchPanel({
         research,
       });
 
-      setSaveMessage(
-        `Saved to ${response.updatedOpportunities} opportunity${response.updatedOpportunities === 1 ? "" : " records"}.`
-      );
+      setSaveMessage(`Saved research for ${response.company.name}.`);
 
-      // If slug changed, pass it to parent to handle navigation
       const slugChanged = response.company.slug !== companySlugOrId;
-      const queryKeyToInvalidate = slugChanged ? response.company.slug : companySlugOrId;
-
-      void queryClient.invalidateQueries({
-        queryKey: ["company", queryKeyToInvalidate],
-      });
-      void queryClient.invalidateQueries({ queryKey: ["companies"] });
-      void queryClient.invalidateQueries({ queryKey: ["opportunities"] });
+      void queryClient.invalidateQueries({ queryKey: ["company", response.company.slug] });
+      void queryClient.invalidateQueries({ queryKey: ["companies-list"] });
+      void queryClient.invalidateQueries({ queryKey: ["opportunities-list"] });
       if (targetOpportunitySlug) {
         void queryClient.invalidateQueries({
           queryKey: ["opportunity", targetOpportunitySlug],

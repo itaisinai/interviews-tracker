@@ -28,6 +28,9 @@ export const companyInputSchema = z.object({
   funding: z.string().nullish(),
   totalRaised: z.string().nullish(),
   latestRound: z.string().nullish(),
+  investmentRounds: z.string().nullish(),
+  roundsCount: z.number().int().nullish(),
+  investors: z.array(z.string()).optional(),
   employeesRangeId: z.string().nullish(),
   companyStageId: z.string().nullish(),
   description: z.string().nullish(),
@@ -133,6 +136,9 @@ export type Company = {
   funding?: string | null;
   totalRaised?: string | null;
   latestRound?: string | null;
+  investmentRounds?: string | null;
+  roundsCount?: number | null;
+  investors?: string[];
   employeesRangeId?: string | null;
   companyStageId?: string | null;
   description?: string | null;
@@ -238,6 +244,9 @@ export type CompanyDetail = {
   funding?: string | null;
   totalRaised?: string | null;
   latestRound?: string | null;
+  investmentRounds?: string | null;
+  roundsCount?: number | null;
+  investors?: string[];
   description?: string | null;
   productDescription?: string | null;
   customersTraction?: string | null;
