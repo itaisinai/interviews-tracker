@@ -837,12 +837,46 @@ export function extractStructuredEmailMeetingDate(email: GmailStructuredEmail) {
 const timeSelection =
   /\b(?:select|choose|pick|book|schedule)\s+(?:(?:a|an|your|the|interview|phone|preferred|available|convenient)\s+)*(?:time|slot|date)\b/i;
 
+function currentMessageHtml(html: string) {
+  return html.split(/<blockquote\b|<div\b[^>]*\bclass=["'][^"']*\bgmail_quote\b/i, 1)[0];
+}
+
+function bookingLink(html: string) {
+  const body = currentMessageHtml(html);
+  const anchors = Array.from(body.matchAll(/<a\b[^>]*?\shref=["'](https?:\/\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi));
+  const anchor =
+    anchors.find((match) => timeSelection.test(stripHtml(match[2]))) ??
+    anchors.find((match) => {
+      const preceding =
+        body
+          .slice(0, match.index)
+          .split(/<\/a>|<\/p>|<\/li>/i)
+          .pop() ?? "";
+      return timeSelection.test(stripHtml(preceding).slice(-180));
+    });
+  return anchor?.[1].replace(/&amp;/gi, "&");
+}
+
 export function isInterviewSchedulingRequest(
   email: GmailStructuredEmail,
   dateSource: GmailDerivedInteraction["dateSource"]
 ) {
-  const content = [email.subject, email.plainText, stripHtml(email.htmlText)].join("\n");
-  return dateSource === "header" && /interview|call|meeting|screening/i.test(content) && timeSelection.test(content);
+  if (dateSource !== "header") return false;
+  const html = currentMessageHtml(email.htmlText);
+  const plain = email.plainText === stripHtml(email.htmlText) ? "" : email.plainText;
+  const body = [plain, stripHtml(html)]
+    .map((part) => part.split(/^\s*(?:On [^\n]+ wrote:|-+\s*Original Message\s*-+|>)/im, 1)[0])
+    .join("\n");
+  const content = [email.subject, body].join("\n");
+  if (
+    /\b(?:confirmed|confirmation)\b/i.test(email.subject) ||
+    /\b(?:confirmed\s+(?:for|on|at)|(?:interview|meeting|call)\s+(?:is|has been)\s+(?:confirmed|scheduled))\b/i.test(
+      body
+    ) ||
+    extractMeetingUrlFromStructuredEmail({ ...email, plainText: body, htmlText: html })
+  )
+    return false;
+  return /interview|call|meeting|screening/i.test(content) && timeSelection.test(content);
 }
 
 export function deriveInteractionFromStructuredEmail(email: GmailStructuredEmail): GmailDerivedInteraction {
@@ -851,10 +885,7 @@ export function deriveInteractionFromStructuredEmail(email: GmailStructuredEmail
     .filter(Boolean)
     .join("\n");
   if (isInterviewSchedulingRequest(email, meeting.dateSource)) {
-    const bookingAnchor = Array.from(
-      email.htmlText.matchAll(/<a\b[^>]*?\shref=["'](https?:\/\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)
-    ).find((match) => timeSelection.test(stripHtml(match[2])));
-    const bookingUrl = bookingAnchor?.[1].replace(/&amp;/gi, "&");
+    const bookingUrl = bookingLink(email.htmlText);
     return {
       date: meeting.date,
       dateSource: meeting.dateSource,

@@ -328,3 +328,38 @@ test("imports a phone interview booking invitation as an email awaiting follow-u
   assert.equal(confirmed.date, "2026-12-07T12:00:00.000Z");
   assert.equal(confirmed.meetingLink, "https://meet.google.com/abc-defg-hij");
 });
+
+test("keeps confirmed interviews with quoted booking requests on the meeting parsing path", async () => {
+  const email = {
+    ...(await parseStructuredGmailEmail({ message: fixture })),
+    subject: "Phone interview",
+    calendar: null,
+    calendarText: "",
+    plainText:
+      "Confirmed for 2026-12-09 at 14:00 UTC. Join https://meet.google.com/abc-defg-hij.\n> Select a time for your interview",
+    htmlText: "<blockquote>Select a time for your interview</blockquote>",
+  };
+  const draft = deriveInteractionFromStructuredEmail(email);
+  assert.equal(draft.type, "Phone Call");
+  assert.equal(draft.meetingLink, "https://meet.google.com/abc-defg-hij");
+  assert.equal(
+    deriveInteractionFromStructuredEmail({ ...email, plainText: "Thanks!\n> Select a time for your interview" }).type,
+    "Phone Call"
+  );
+});
+
+test("uses the link beside the scheduling instruction when the anchor says here", async () => {
+  const email = {
+    ...(await parseStructuredGmailEmail({ message: fixture })),
+    subject: "Phone interview",
+    plainText: "",
+    calendar: null,
+    calendarText: "",
+    htmlText:
+      '<p><a href="https://example.test/about">About us</a></p><p>Select a time for your interview <a href="https://example.test/book?a=A&amp;b=B">here</a></p>',
+  };
+  assert.equal(
+    deriveInteractionFromStructuredEmail(email).followUp,
+    "Select an interview time: https://example.test/book?a=A&b=B"
+  );
+});
