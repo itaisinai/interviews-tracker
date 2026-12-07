@@ -4,7 +4,12 @@ import test from "node:test";
 
 import { prisma } from "../../lib/prisma.js";
 
-import { listTrackedGmailMessages, restoreHiddenGmailMessage, unmarkUsedGmailMessageState } from "./gmail-service.js";
+import {
+  parseGmailEmailToInteraction,
+  listTrackedGmailMessages,
+  restoreHiddenGmailMessage,
+  unmarkUsedGmailMessageState,
+} from "./gmail-service.js";
 
 function deriveKey(secret: string) {
   return crypto.createHash("sha256").update(secret).digest();
@@ -443,4 +448,59 @@ test("gmail callback fallback verifies the preserved refresh token before cleari
     globalThis.fetch = originalFetch;
     gmailConnection.update = originalUpdate;
   }
+});
+
+test("previewing a scheduling email twice leaves it available for selection", async (t) => {
+  const secret = "preview-test";
+  const settings = {
+    GMAIL_CLIENT_ID: "test",
+    GMAIL_CLIENT_SECRET: "test",
+    GMAIL_REDIRECT_URI: "http://localhost/callback",
+    GMAIL_TOKEN_ENCRYPTION_KEY: secret,
+  };
+  for (const [key, value] of Object.entries(settings)) {
+    const previous = process.env[key];
+    process.env[key] = value;
+    t.after(() => {
+      if (previous === undefined) delete process.env[key];
+      else process.env[key] = previous;
+    });
+  }
+  const connections = prisma.gmailConnection as any;
+  const states = prisma.gmailMessageState as any;
+  const originalFind = connections.findUnique;
+  const originalUpsert = states.upsert;
+  t.after(() => {
+    connections.findUnique = originalFind;
+    states.upsert = originalUpsert;
+  });
+  connections.findUnique = async () => ({
+    refreshTokenEncrypted: encryptRefreshToken("test-refresh", secret),
+    googleEmail: "candidate@example.test",
+  });
+  const mark = (states.upsert = t.mock.fn(() => {
+    throw new Error("Preview wrote message state");
+  }));
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    if (String(url).includes("oauth2.googleapis.com/token")) return Response.json({ access_token: "test" });
+    return Response.json({
+      id: "booking",
+      internalDate: "1796122020000",
+      payload: {
+        mimeType: "text/plain",
+        headers: [{ name: "Subject", value: "Your phone interview" }],
+        body: { data: Buffer.from("Select a time for your interview").toString("base64url") },
+      },
+    });
+  });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const preview = await parseGmailEmailToInteraction({
+      auth0Email: "candidate@example.test",
+      messageId: "booking",
+      companyName: "Example",
+    });
+    assert.equal(preview.interaction.type, "Email");
+    assert.equal(preview.interaction.meetingLink, null);
+  }
+  assert.equal(mark.mock.callCount(), 0);
 });

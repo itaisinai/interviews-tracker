@@ -299,3 +299,32 @@ test("keeps a Port interview sent via a recruiting platform even when the classi
     false
   );
 });
+
+test("imports a phone interview booking invitation as an email awaiting follow-up", async () => {
+  const bookingUrl = "https://example.test/pub/scheduling?token=CaseSensitive";
+  const email = {
+    ...(await parseStructuredGmailEmail({ message: fixture })),
+    subject: "Your Phone interview with Example",
+    plainText: "Visit the link below to select your interview time.",
+    htmlText: `<a href="${bookingUrl}">Select a time for your interview</a>`,
+    calendarText: "",
+    calendar: null,
+    dateHeader: "Tue, 1 Dec 2026 12:47:00 +0200",
+  };
+  const draft = deriveInteractionFromStructuredEmail(email);
+  assert.equal(draft.type, "Email");
+  assert.equal(draft.date, "2026-12-01T10:47:00.000Z");
+  assert.equal(draft.status, "NEEDS_FOLLOW_UP");
+  assert.equal(draft.stage, null);
+  assert.equal(draft.endDate, null);
+  assert.equal(draft.meetingLink, null);
+  assert.ok(draft.followUp?.includes(bookingUrl));
+
+  const confirmed = deriveInteractionFromStructuredEmail({
+    ...email,
+    plainText: `Confirmed: Mon 7 Dec 2026 14:00 (GMT+2). Join https://meet.google.com/abc-defg-hij.\n${email.plainText}`,
+  });
+  assert.equal(confirmed.type, "Phone Call");
+  assert.equal(confirmed.date, "2026-12-07T12:00:00.000Z");
+  assert.equal(confirmed.meetingLink, "https://meet.google.com/abc-defg-hij");
+});

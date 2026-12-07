@@ -18,6 +18,7 @@ import {
   buildRelatedSenderDomainSearchQueries,
   classifySearchCandidateFallback,
   deriveInteractionFromStructuredEmail,
+  isInterviewSchedulingRequest,
   parseStructuredGmailEmail,
   sortGmailSearchCandidatesByDate,
 } from "./gmail-message-parser.js";
@@ -863,21 +864,21 @@ export async function parseGmailEmailToInteraction(input: {
       dateSource: derived.dateSource,
     });
 
-    const aiInteraction = await getAiParserService().parseStructuredGmailEmailToInteraction({
-      companyName: input.companyName,
-      roleTitle: input.roleTitle ?? null,
-      email,
-      derived,
-    });
+    const extracted = isInterviewSchedulingRequest(email, derived.dateSource)
+      ? derived
+      : await getAiParserService().parseStructuredGmailEmailToInteraction({
+          companyName: input.companyName,
+          roleTitle: input.roleTitle ?? null,
+          email,
+          derived,
+        });
 
     const parsedInteraction = gmailInteractionDraftSchema.parse({
-      ...aiInteraction,
-      date: aiInteraction.date?.trim() ? aiInteraction.date : derived.date,
-      endDate: aiInteraction.endDate?.trim() ? aiInteraction.endDate : derived.endDate,
-      meetingLink: aiInteraction.meetingLink ?? derived.meetingLink,
+      ...extracted,
+      date: extracted.date?.trim() ? extracted.date : derived.date,
+      endDate: extracted.endDate?.trim() ? extracted.endDate : derived.endDate,
+      meetingLink: extracted.meetingLink ?? derived.meetingLink,
       gmailMessageId: input.messageId,
-      // Use AI-generated notes directly - derived notes are already in the AI prompt as context
-      notes: aiInteraction.notes || null,
     });
 
     const analysis = gmailEmailExtractionAnalysisSchema.parse({
@@ -893,22 +894,6 @@ export async function parseGmailEmailToInteraction(input: {
         email.calendar?.start ? `Calendar start: ${email.calendar.start}` : null,
         email.calendar?.end ? `Calendar end: ${email.calendar.end}` : null,
       ].filter(Boolean) as string[],
-    });
-
-    await prisma.gmailMessageState.upsert({
-      where: {
-        auth0Email_messageId: {
-          auth0Email: input.auth0Email,
-          messageId: input.messageId,
-        },
-      },
-      create: {
-        auth0Email: input.auth0Email,
-        messageId: input.messageId,
-        jobOpportunityId: input.jobOpportunityId ?? null,
-        status: "USED",
-      },
-      update: { status: "USED", jobOpportunityId: input.jobOpportunityId ?? null },
     });
 
     timer.end({ company: input.companyName });

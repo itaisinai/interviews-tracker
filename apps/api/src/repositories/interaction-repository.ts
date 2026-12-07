@@ -76,13 +76,15 @@ export async function listInteractionRecords(ownerEmail: string) {
 
 export async function createInteractionRecord(
   input: InteractionInput & { jobOpportunityId: string },
-  ownerEmail: string
+  ownerEmail: string,
+  attachments: Prisma.InteractionEmailCreateWithoutInteractionInput[] = []
 ) {
   const { jobOpportunityId, ...rest } = input;
   const slug = await createUniqueInteractionSlug(rest, jobOpportunityId, ownerEmail);
-  const interaction = await prisma.interaction.create({
+  const create = prisma.interaction.create({
     data: {
       ...rest,
+      attachedEmails: attachments.length ? { create: attachments } : undefined,
       slug,
       ownerEmail,
       date: new Date(rest.date),
@@ -96,6 +98,16 @@ export async function createInteractionRecord(
     },
   });
 
+  const ids = new Set(attachments.map((email) => email.gmailMessageId));
+  if (rest.gmailMessageId) ids.add(rest.gmailMessageId);
+  const marks = [...ids].map((messageId) =>
+    prisma.gmailMessageState.upsert({
+      where: { auth0Email_messageId: { auth0Email: ownerEmail, messageId } },
+      create: { auth0Email: ownerEmail, messageId, jobOpportunityId, status: "USED" },
+      update: { jobOpportunityId, status: "USED" },
+    })
+  );
+  const interaction = marks.length ? (await prisma.$transaction([create, ...marks]))[0] : await create;
   return promoteOverdueInteractionStatusForRead(interaction);
 }
 
