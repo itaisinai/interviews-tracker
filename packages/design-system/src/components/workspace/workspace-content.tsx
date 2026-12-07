@@ -40,26 +40,28 @@ export function TableIdentity({
   detail,
   initials,
   metadata,
+  avatarSize = "compact",
 }: {
   as?: "div" | "span";
   label: ReactNode;
   detail: ReactNode;
   initials: string;
   metadata?: ReactNode;
+  avatarSize?: "compact" | "content";
 }) {
   return (
-    <Element className="flex min-w-0 items-start gap-3">
+    <Element className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2">
       <span
         aria-hidden="true"
-        className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[rgb(var(--color-action-wash))] text-label-md font-semibold text-primary"
+        className={`grid shrink-0 place-items-center rounded-lg bg-[rgb(var(--color-action-wash))] font-semibold text-primary ${avatarSize === "content" ? "w-12 self-stretch text-body-lg" : "h-8 w-8 text-label-md"}`}
       >
         {initials}
       </span>
       <Element className="min-w-0 break-words [overflow-wrap:anywhere]">
         <Element className="block font-semibold text-on-background [&_a:hover]:underline">{label}</Element>
         <Element className="block text-on-surface-variant">{detail}</Element>
-        {metadata ? <Element className="mt-2 block">{metadata}</Element> : null}
       </Element>
+      {metadata ? <Element className="col-start-2 block">{metadata}</Element> : null}
     </Element>
   );
 }

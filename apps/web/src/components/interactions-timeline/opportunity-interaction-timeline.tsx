@@ -74,6 +74,7 @@ export function OpportunityInteractionTimeline({
     <TableIdentity
       as="span"
       initials={initials(companyName)}
+      avatarSize="content"
       label={<bdi>{companyName}</bdi>}
       detail={<bdi>{roleTitle}</bdi>}
       metadata={
