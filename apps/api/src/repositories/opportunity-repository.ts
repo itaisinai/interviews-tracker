@@ -217,17 +217,28 @@ export async function createOpportunityRecord(input: OpportunityInput, ownerEmai
   const company = await prisma.company.findUnique({ where: { id: companyId }, select: { name: true } });
   if (!company) throw new Error("Company not found");
 
-  const slug = await createUniqueOpportunitySlug(company.name, input.roleTitle, ownerEmail);
-
   try {
-    const opportunity = await prisma.jobOpportunity.create({
-      data: { ...toWrite({ ...input, companyId }, ownerEmail), slug },
-      include: opportunityInclude,
-    });
+    const write = async (tx: Prisma.TransactionClient) => {
+      if (input.linkedinJobId) {
+        const key = JSON.stringify([ownerEmail, input.linkedinJobId]);
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
+        const existing = await tx.jobOpportunity.findFirst({
+          where: { ownerEmail, linkedinJobId: input.linkedinJobId },
+          include: opportunityInclude,
+        });
+        if (existing) return existing;
+      }
+      const slug = await createUniqueOpportunitySlug(company.name, input.roleTitle, ownerEmail, tx);
+      return tx.jobOpportunity.create({
+        data: { ...toWrite({ ...input, companyId }, ownerEmail), slug },
+        include: opportunityInclude,
+      });
+    };
+    const opportunity = input.linkedinJobId ? await prisma.$transaction(write) : await write(prisma);
     return promoteOpportunityInteractionsForRead(opportunity);
   } catch (error: any) {
     // Handle unique constraint violation on (ownerEmail, companyId, roleTitle)
-    if (error.code === "P2002" && error.meta?.target?.includes("roleTitle")) {
+    if (error.code === "P2002" && (error.meta?.target?.includes("roleTitle") || error.meta?.target?.includes("slug"))) {
       // Find the existing opportunity
       const existing = await prisma.jobOpportunity.findFirst({
         where: {

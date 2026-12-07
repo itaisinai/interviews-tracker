@@ -237,10 +237,7 @@ export function OpportunityFormPage() {
 
   return (
     <>
-      <PageIntro
-        title="New Opportunity"
-        description="Choose how you want to add the opportunity - paste raw text or search your Gmail."
-      />
+      <PageIntro title="New Opportunity" description="Import a LinkedIn job, paste a description, or search Gmail." />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <SourcePanel
           sourceMode={sourceMode}

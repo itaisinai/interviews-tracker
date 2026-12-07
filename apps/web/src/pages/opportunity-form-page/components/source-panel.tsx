@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 
 import type { UseMutationResult, UseQueryResult } from "@tanstack/react-query";
 import { useMutation } from "@tanstack/react-query";
@@ -113,7 +114,7 @@ export function SourcePanel({
       </div>
 
       {/* Tabs: Raw Text / Search Gmail */}
-      <div className="mb-6 flex gap-2 border-b border-outline-variant">
+      <div className="mb-6 flex flex-wrap gap-2 border-b border-outline-variant">
         <button
           type="button"
           onClick={() => setSourceMode("raw-text")}
@@ -138,6 +139,9 @@ export function SourcePanel({
           <MaterialIcon name="mail" />
           Search Gmail
         </button>
+        <Link className="flex items-center gap-2 px-4 py-2 font-medium text-primary" to="/opportunities/new/linkedin">
+          <MaterialIcon name="link" /> LinkedIn link
+        </Link>
       </div>
 
       {/* Raw Text Tab Content */}

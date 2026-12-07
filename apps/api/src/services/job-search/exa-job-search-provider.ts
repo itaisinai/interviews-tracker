@@ -1,3 +1,4 @@
+import { linkedinJobIdentity } from "@interviews-tracker/core";
 import type { JobSearchProvider, JobSearchQuery, JobSearchResult } from "@interviews-tracker/integrations";
 
 import { createTimer } from "../../lib/logger.js";
@@ -87,7 +88,11 @@ export class ExaJobSearchProvider implements JobSearchProvider {
     }
 
     const payload = (await response.json()) as ExaContentsResponse;
-    return this.parseJobDetail(payload.results?.[0], jobUrl);
+    const identity = linkedinJobIdentity(jobUrl);
+    const result = identity
+      ? payload.results?.find((item) => linkedinJobIdentity(item.url ?? "")?.linkedinJobId === identity.linkedinJobId)
+      : payload.results?.[0];
+    return this.parseJobDetail(result, jobUrl);
   }
 
   private buildSearchQuery(query: JobSearchQuery): string {

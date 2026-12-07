@@ -224,6 +224,34 @@ export function OpportunityDetailPage() {
         />
       </div>
 
+      {data.postingFields && (
+        <section className="panel my-5 p-5">
+          <h2 className="font-title-lg text-title-lg font-bold">Job posting</h2>
+          <dl className="my-3 grid gap-3 sm:grid-cols-2">
+            {Object.entries({
+              "Role family": data.postingFields.roleFamily,
+              Seniority: data.postingFields.seniority,
+              Location: data.postingFields.location,
+              "Work arrangement": data.postingFields.workplaceType,
+              "Employment type": data.postingFields.employmentType,
+              Technologies: data.postingFields.technologies.join(", "),
+              Compensation: data.compensationNotes,
+            })
+              .filter(([, value]) => value)
+              .map(([label, value]) => (
+                <div key={label}>
+                  <dt className="label">{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+          </dl>
+          {data.sourceUrl && (
+            <a className="text-primary" href={data.sourceUrl} target="_blank" rel="noreferrer">
+              View posting on LinkedIn
+            </a>
+          )}
+        </section>
+      )}
       {focusedInteraction ? (
         <div className="mt-8">
           <FocusedInteractionCard

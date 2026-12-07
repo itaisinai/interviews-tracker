@@ -17,6 +17,7 @@ import {
   type TaskStatus,
   taskStatusSchema,
 } from "./enums.js";
+import { postingFieldsSchema } from "./linkedin-job.js";
 
 export const companyInputSchema = z.object({
   name: z.string().min(1),
@@ -51,6 +52,7 @@ export const opportunityInputSchema = z
     source: opportunitySourceSchema.nullish(),
     jobUrl: z.string().nullish(),
     linkedinUrl: z.string().url().nullish(),
+    postingFields: postingFieldsSchema.optional(),
     linkedinJobId: z.string().nullish(),
     sourceUrl: z.string().url().nullish(),
     nextStep: z.string().nullish(),
@@ -160,6 +162,7 @@ export type Opportunity = {
   source?: OpportunitySource | null;
   jobUrl?: string | null;
   linkedinUrl?: string | null;
+  postingFields?: z.infer<typeof postingFieldsSchema> | null;
   linkedinJobId?: string | null;
   sourceUrl?: string | null;
   nextStep?: string | null;

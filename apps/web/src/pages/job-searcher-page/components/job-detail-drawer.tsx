@@ -49,12 +49,11 @@ export function JobDetailDrawer({ job, isOpen, onClose, onImportSuccess }: JobDe
   });
 
   const handleImport = () => {
-    const jobText = fullDescription || job.snippet || `${job.title} at ${job.companyName}\n\n${job.url}`;
-    navigate("/opportunities/new", {
+    const text = fullDescription || job.snippet;
+    navigate("/opportunities/new/linkedin", {
       state: {
-        sourceText: jobText,
         linkedinUrl: job.url,
-        linkedinJobId: job.id,
+        description: text ? [job.title, job.companyName, text].filter(Boolean).join("\n\n") : undefined,
       },
     });
   };
