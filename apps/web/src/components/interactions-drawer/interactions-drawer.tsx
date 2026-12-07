@@ -161,10 +161,7 @@ export function InteractionsDrawer({
             <Button
               variant="secondary"
               leadingIcon="business"
-              onClick={() => {
-                navigate(`/companies/${opportunity.company.slug}`);
-                onClose();
-              }}
+              onClick={() => navigate(`/companies/${opportunity.company.slug}`)}
             >
               Company
             </Button>

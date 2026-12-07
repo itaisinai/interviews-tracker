@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 
 import {
   AlertMessage,
@@ -33,26 +33,25 @@ export function ManualJobUpdateModal({
 }: ManualJobUpdateModalProps) {
   const [jobDescription, setJobDescription] = useState("");
 
+  useLayoutEffect(() => {
+    if (isOpen) setJobDescription("");
+  }, [isOpen, person.slug]);
+
   const handleSubmit = () => {
     if (jobDescription.trim()) {
       onSubmit(jobDescription.trim());
     }
   };
 
-  const handleClose = () => {
-    setJobDescription("");
-    onClose();
-  };
-
   return (
     <Modal
       isOpen={isOpen}
-      onClose={handleClose}
+      onClose={onClose}
       size="lg"
       title="Update Current Job"
       footer={
         <Inline wrap justify="end">
-          <Button onClick={handleClose} variant="ghost" disabled={isLoading}>
+          <Button onClick={onClose} variant="ghost" disabled={isLoading}>
             Cancel
           </Button>
           <Button

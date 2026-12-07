@@ -46,6 +46,7 @@ export function GmailImportPanel({
         </FormField>
         {selectedOpportunity ? (
           <GmailInteractionPanel
+            key={selectedOpportunity.slug}
             opportunitySlug={selectedOpportunity.slug}
             companyName={selectedOpportunity.company.name}
             roleTitle={selectedOpportunity.roleTitle}
@@ -53,7 +54,7 @@ export function GmailImportPanel({
               onSaved();
               if (interaction)
                 navigate(
-                  `/opportunities/${selectedOpportunity.slug}?interaction=${encodeURIComponent(interaction.slug)}`
+                  `/opportunities/${encodeURIComponent(interaction.jobOpportunity?.slug ?? selectedOpportunity.slug)}?interaction=${encodeURIComponent(interaction.slug)}`
                 );
             }}
           />

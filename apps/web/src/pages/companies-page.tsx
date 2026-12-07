@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -27,6 +27,7 @@ import { formatDateTime, initials } from "../lib/format";
 type Company = Awaited<ReturnType<typeof api.companiesList>>[number];
 
 export function CompaniesPage() {
+  const searchInput = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
   const [company, setCompany] = useState<Company | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -37,7 +38,6 @@ export function CompaniesPage() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["companies-list"] });
       void queryClient.invalidateQueries({ queryKey: ["opportunities-list"] });
-      close();
     },
   });
 
@@ -50,60 +50,64 @@ export function CompaniesPage() {
   const rows = (companies.data ?? []).filter((item) =>
     item.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())
   );
-  const columns: ColumnDef<Company>[] = [
-    {
-      id: "identity",
-      header: "Company",
-      cell: ({ row: { original: item } }) => (
-        <TableIdentity
-          initials={initials(item.name)}
-          label={
-            <Link to={`/companies/${item.slug}`}>
-              <bdi>{item.name}</bdi>
-            </Link>
-          }
-          detail={<bdi>{item.domains.join(", ")}</bdi>}
-        />
-      ),
-    },
-    { id: "roles", header: "Roles", cell: ({ row }) => row.original.rolesCount },
-    { id: "interactions", header: "Interactions", cell: ({ row }) => row.original.interactionsCount },
-    {
-      id: "next",
-      header: "Next interaction",
-      cell: ({ row }) => {
-        const next = row.original.nextInteraction;
-        return next ? (
-          <>
-            <div>{next.type}</div>
-            <SupportingText>
-              <bdi>{formatDateTime(next.date)}</bdi>
-            </SupportingText>
-          </>
-        ) : (
-          <SupportingText>Unscheduled</SupportingText>
-        );
+  const columns = useMemo<ColumnDef<Company>[]>(
+    () => [
+      {
+        id: "identity",
+        header: "Company",
+        cell: ({ row: { original: item } }) => (
+          <TableIdentity
+            initials={initials(item.name)}
+            label={
+              <Link to={`/companies/${item.slug}`}>
+                <bdi>{item.name}</bdi>
+              </Link>
+            }
+            detail={<bdi>{item.domains.join(", ")}</bdi>}
+          />
+        ),
       },
-    },
-    {
-      id: "actions",
-      header: "Details",
-      cell: ({ row }) => (
-        <IconButton
-          icon="more_horiz"
-          label={`Details for ${row.original.name}`}
-          variant="ghost"
-          onClick={() => setCompany(row.original)}
-        />
-      ),
-    },
-  ];
+      { id: "roles", header: "Roles", cell: ({ row }) => row.original.rolesCount },
+      { id: "interactions", header: "Interactions", cell: ({ row }) => row.original.interactionsCount },
+      {
+        id: "next",
+        header: "Next interaction",
+        cell: ({ row }) => {
+          const next = row.original.nextInteraction;
+          return next ? (
+            <>
+              <div>{next.type}</div>
+              <SupportingText>
+                <bdi>{formatDateTime(next.date)}</bdi>
+              </SupportingText>
+            </>
+          ) : (
+            <SupportingText>Unscheduled</SupportingText>
+          );
+        },
+      },
+      {
+        id: "actions",
+        header: "Details",
+        cell: ({ row }) => (
+          <IconButton
+            icon="more_horiz"
+            label={`Details for ${row.original.name}`}
+            variant="ghost"
+            onClick={() => setCompany(row.original)}
+          />
+        ),
+      },
+    ],
+    []
+  );
 
   return (
     <>
       <PageIntro title="Companies" description="Companies across your opportunities and interactions." />
       <Stack>
         <SearchField
+          ref={searchInput}
           aria-label="Search companies"
           placeholder="Search company"
           value={search}
@@ -123,6 +127,7 @@ export function CompaniesPage() {
           <DataTable
             variant="records"
             data={rows}
+            getRowId={(row) => row.slug}
             columns={columns}
             enableColumnResizing={false}
             mobileLabels={{ roles: "Roles", interactions: "Interactions", next: "Next interaction" }}
@@ -145,6 +150,7 @@ export function CompaniesPage() {
         title={confirmDelete ? "Delete company?" : "Company details"}
         size="sm"
         onClose={close}
+        fallbackFocus={() => searchInput.current}
         footer={
           company ? (
             <ActionGroup>
@@ -155,7 +161,7 @@ export function CompaniesPage() {
                 variant="danger"
                 loading={removeCompany.isPending}
                 onClick={() => {
-                  if (confirmDelete) removeCompany.mutate(company.name);
+                  if (confirmDelete) removeCompany.mutate(company.name, { onSuccess: close });
                   else setConfirmDelete(true);
                 }}
               >

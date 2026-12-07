@@ -46,6 +46,7 @@ export function Drawer({
       aria-labelledby={titleId}
       className={`inset-y-0 start-auto end-0 m-0 h-dvh max-h-none w-full border-s border-outline-variant bg-surface-container-lowest p-0 text-on-surface shadow-xl backdrop:bg-black/35 ${widths[content.size]}`}
       onCancel={(event) => {
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         if (open) onClose();
       }}

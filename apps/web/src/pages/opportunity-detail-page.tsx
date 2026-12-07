@@ -53,13 +53,21 @@ export function OpportunityDetailPage() {
   // Slug-first architecture: use slug for all operations
   const opportunitySlug = data?.slug ?? slug;
   const canonicalSlug = data?.slug ?? null;
-  const [selectedInteractionSlug, setSelectedInteractionSlug] = useState<string | null>(focusedSlug);
-  useEffect(() => {
-    if (focusedSlug) setSelectedInteractionSlug(focusedSlug);
-  }, [focusedSlug]);
+  const [inlineInteractionSlug, setInlineInteractionSlug] = useState<string | null>(null);
+  const selectedInteractionSlug = focusedSlug ?? inlineInteractionSlug;
+
+  function selectInteraction(interactionSlug: string) {
+    if (focusedSlug) {
+      const next = new URLSearchParams(searchParams);
+      next.set("interaction", interactionSlug);
+      setSearchParams(next, { replace: true });
+    } else {
+      setInlineInteractionSlug(interactionSlug);
+    }
+  }
 
   function closeInteraction() {
-    setSelectedInteractionSlug(null);
+    setInlineInteractionSlug(null);
     if (focusedSlug) {
       const next = new URLSearchParams(searchParams);
       next.delete("interaction");
@@ -119,7 +127,7 @@ export function OpportunityDetailPage() {
       selectedInteractionSlug &&
       !displayedInteractions.some((item) => item.slug === selectedInteractionSlug)
     ) {
-      setSelectedInteractionSlug(null);
+      setInlineInteractionSlug(null);
     }
   }, [data, displayedInteractions, selectedInteractionSlug]);
 
@@ -227,7 +235,7 @@ export function OpportunityDetailPage() {
             interaction={focusedInteraction}
             opportunitySlug={opportunitySlug}
             opportunityCompanyName={data.company.name}
-            onOpen={() => setSelectedInteractionSlug(focusedInteraction.slug)}
+            onOpen={() => selectInteraction(focusedInteraction.slug)}
           />
         ) : null}
         <WorkspaceColumns
@@ -236,7 +244,7 @@ export function OpportunityDetailPage() {
               <Timeline
                 interactions={displayedInteractions}
                 selectedInteractionSlug={selectedInteractionSlug}
-                onSelectInteraction={setSelectedInteractionSlug}
+                onSelectInteraction={selectInteraction}
                 onAddInteraction={() => setShowAddInteractionModal(true)}
                 onDeleteInteraction={(interactionSlug) => {
                   if (window.confirm("Delete this interaction?")) {
@@ -283,7 +291,7 @@ export function OpportunityDetailPage() {
         fullscreen={Boolean(focusedSlug)}
         selectedOpportunity={data ? { ...data, interactions: displayedInteractions } : null}
         onClose={closeInteraction}
-        onSelectInteraction={setSelectedInteractionSlug}
+        onSelectInteraction={selectInteraction}
         onOperationStart={() => setIsInteractionOperationPending(true)}
         onOperationEnd={() => setIsInteractionOperationPending(false)}
       />
