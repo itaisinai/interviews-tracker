@@ -95,12 +95,7 @@ export function WorkspaceShell({
         ) : null}
         <div className="pointer-events-none absolute inset-x-0 top-full overflow-hidden md:hidden">
           <div ref={mobilePanel} className="mr-auto w-[min(18rem,calc(100vw-2rem))]">
-            <SlidingWorkspaceMenu
-              id={mobileMenu.id}
-              open={mobileMenuOpen}
-              onEscape={mobileMenu.onEscape}
-              placement="mobile"
-            >
+            <SlidingWorkspaceMenu id={mobileMenu.id} open={mobileMenuOpen} onEscape={mobileMenu.onEscape}>
               {mobileMenu.contents}
             </SlidingWorkspaceMenu>
           </div>
@@ -108,7 +103,16 @@ export function WorkspaceShell({
       </header>
       <div data-workspace-columns data-sidebar-open={sidebarMenu.open}>
         <aside className="sticky top-[calc(var(--dev-banner-height,0px)+var(--workspace-header-height,4rem))] hidden min-w-0 self-start overflow-hidden md:block">
-          <SlidingWorkspaceMenu {...sidebarMenu} placement="sidebar">
+          <div
+            id={sidebarMenu.id}
+            className="max-h-[calc(100dvh-var(--dev-banner-height,0px)-var(--workspace-header-height,4rem))] overflow-y-auto border-b border-e border-outline-variant bg-surface-container-low p-3"
+            onKeyDown={(event) => {
+              if (sidebarMenu.open && event.key === "Escape") {
+                event.stopPropagation();
+                sidebarMenu.onEscape();
+              }
+            }}
+          >
             <nav
               aria-label="Workspace"
               className="grid gap-1 [&_a[aria-current]]:bg-[rgb(var(--color-action-wash))] [&_a[aria-current]]:font-semibold [&_a[aria-current]]:text-primary [&_a]:flex [&_a]:min-h-11 [&_a]:min-w-0 [&_a]:items-center [&_a]:gap-2.5 [&_a]:rounded-lg [&_a]:px-2.5 [&_a]:text-on-surface-variant [&_a:hover]:bg-surface-container"
@@ -116,7 +120,7 @@ export function WorkspaceShell({
               {navigation}
             </nav>
             <div className="mt-3 grid gap-2 border-t border-outline-variant pt-3">{account}</div>
-          </SlidingWorkspaceMenu>
+          </div>
         </aside>
         <main className="mx-auto w-full min-w-0 max-w-[1280px] px-4 pb-24 pt-5 sm:px-6 md:pb-10 md:pt-7">
           {children}
@@ -132,13 +136,7 @@ export function WorkspaceShell({
   );
 }
 
-function SlidingWorkspaceMenu({
-  id,
-  open,
-  onEscape,
-  placement,
-  children,
-}: WorkspaceMenuProps & { placement: "sidebar" | "mobile"; children: ReactNode }) {
+function SlidingWorkspaceMenu({ id, open, onEscape, children }: WorkspaceMenuProps & { children: ReactNode }) {
   const menu = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (menu.current) menu.current.inert = !open;
@@ -148,13 +146,9 @@ function SlidingWorkspaceMenu({
     <div
       ref={menu}
       id={id}
-      data-workspace-menu={placement}
+      data-workspace-menu="mobile"
       data-expanded={open}
-      className={
-        placement === "sidebar"
-          ? "max-h-[calc(100dvh-var(--dev-banner-height,0px)-var(--workspace-header-height,4rem))] w-[var(--workspace-sidebar-width)] overflow-y-auto border-b border-e border-outline-variant bg-surface-container-low p-3"
-          : "pointer-events-auto max-h-[min(60dvh,calc(100dvh-var(--workspace-header-height,4rem)-var(--dev-banner-height,0px)))] overflow-y-auto rounded-ee-xl border border-outline-variant bg-surface-container-lowest px-4 py-3 shadow-lg"
-      }
+      className="pointer-events-auto max-h-[min(60dvh,calc(100dvh-var(--workspace-header-height,4rem)-var(--dev-banner-height,0px)))] overflow-y-auto rounded-ee-xl border border-outline-variant bg-surface-container-lowest px-4 py-3 shadow-lg"
       onKeyDown={(event) => {
         if (open && event.key === "Escape") {
           event.stopPropagation();
