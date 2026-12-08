@@ -527,6 +527,43 @@ test("a pending company deletion cannot dismiss another company's details", { ti
   })
 );
 
+test("company logos prefer the website and fall back to initials on a CDN miss", () =>
+  inWorkspace(async (page, go) => {
+    const requestedHosts = new Set();
+    await page.route("https://img.logo.dev/**", async (route) => {
+      const url = new URL(route.request().url());
+      requestedHosts.add(url.pathname);
+      assert.equal(url.searchParams.get("token"), "pk_fixture");
+      assert.equal(url.searchParams.get("fallback"), "404");
+      if (url.pathname === "/lumenfold.com") {
+        await route.fulfill({
+          contentType: "image/png",
+          body: Buffer.from(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lJ0AAAAASUVORK5CYII=",
+            "base64",
+          ),
+        });
+      } else {
+        await route.fulfill({ status: 404 });
+      }
+    });
+
+    const image = 'img[src^="https://img.logo.dev/lumenfold.com?"]';
+    await go("/companies");
+    const main = page.getByRole("main");
+    await main.getByText("PQ", { exact: true }).waitFor();
+    await page.waitForFunction((selector) => document.querySelector(selector)?.naturalWidth > 0, image);
+    assert.deepEqual([...requestedHosts].sort(), ["/lumenfold.com", "/pollenquay.com"]);
+    await main.getByRole("link", { name: "Logos provided by Logo.dev" }).waitFor();
+
+    await main.getByRole("link", { name: "Lumenfold", exact: true }).click();
+    await page.waitForURL("**/companies/lumenfold");
+    await main.getByRole("heading", { level: 1, name: "Edit company name" }).waitFor();
+    await page.waitForFunction((selector) => document.querySelector(selector)?.naturalWidth > 0, image);
+    await main.getByRole("link", { name: "Logos provided by Logo.dev" }).waitFor();
+  })
+);
+
 test("a company timeline links to its opportunity, where the full interaction row opens details", () =>
   inWorkspace(async (page, go) => {
     await go("/companies/lumenfold");
@@ -534,10 +571,8 @@ test("a company timeline links to its opportunity, where the full interaction ro
     await page.waitForURL("**/opportunities/lumenfold");
     const button = page.getByRole("main").getByRole("button", { name: /Phone Call/ });
     assert.equal(await button.getAttribute("aria-haspopup"), "dialog");
-    const row = page.getByRole("main").getByRole("listitem").filter({
-      has: page.getByRole("button", { name: /Phone Call/ }),
-    });
-    await row.click({ position: { x: 3, y: 3 } });
+    // Click the row padding outside the button box and let Playwright verify that the stretched button receives it.
+    await button.click({ position: { x: -4, y: 12 } });
     const selected = interactionDrawer(page).getByRole("button", { name: /Phone Call/ });
     await selected.waitFor();
     assert.equal(await selected.getAttribute("aria-current"), "true");

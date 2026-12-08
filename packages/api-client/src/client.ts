@@ -178,6 +178,7 @@ export const api = {
         id: string;
         slug: string;
         name: string;
+        websiteUrl?: string | null;
         isWatchlisted: boolean;
         location: string | null;
         funding: string | null;
