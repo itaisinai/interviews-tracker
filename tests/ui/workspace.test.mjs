@@ -527,15 +527,33 @@ test("a pending company deletion cannot dismiss another company's details", { ti
   })
 );
 
-test("company logos prefer the website and fall back to initials on a CDN miss", () =>
+test("company logos try candidates in order and fall back to initials when they all miss", () =>
   inWorkspace(async (page, go) => {
-    const requestedHosts = new Set();
+    await mockApi(page, "/api/companies/list", async (route) => {
+      const response = await route.fetch();
+      const rows = await response.json();
+      const template = rows[0];
+      const extraRows = [
+        { name: "Artlist", slug: "artlist", websiteUrl: null, domains: ["artlist.co", "artlist.io", "artlistparis.com"] },
+        { name: "Port.io", slug: "port-io", websiteUrl: null, domains: [] },
+        {
+          name: "Retry Labs",
+          slug: "retry-labs",
+          websiteUrl: "https://www.missing-retry.example/",
+          domains: ["missing-retry.example", "retry-labs.example"],
+        },
+      ].map((row) => ({ ...template, ...row, id: `company-${row.slug}` }));
+      return route.fulfill({ response, json: [...rows, ...extraRows] });
+    });
+
+    const requestedHosts = [];
+    const availableHosts = ["/lumenfold.com", "/artlist.io", "/port.io", "/retry-labs.example"];
     await page.route("https://img.logo.dev/**", async (route) => {
       const url = new URL(route.request().url());
-      requestedHosts.add(url.pathname);
+      requestedHosts.push(url.pathname);
       assert.equal(url.searchParams.get("token"), "pk_fixture");
       assert.equal(url.searchParams.get("fallback"), "404");
-      if (url.pathname === "/lumenfold.com") {
+      if (availableHosts.includes(url.pathname)) {
         await route.fulfill({
           contentType: "image/png",
           body: Buffer.from(
@@ -552,8 +570,16 @@ test("company logos prefer the website and fall back to initials on a CDN miss",
     await go("/companies");
     const main = page.getByRole("main");
     await main.getByText("PQ", { exact: true }).waitFor();
-    await page.waitForFunction((selector) => document.querySelector(selector)?.naturalWidth > 0, image);
-    assert.deepEqual([...requestedHosts].sort(), ["/lumenfold.com", "/pollenquay.com"]);
+    for (const host of availableHosts) {
+      const selector = `img[src^="https://img.logo.dev${host}?"]`;
+      await page.locator(selector).scrollIntoViewIfNeeded();
+      await page.waitForFunction((selector) => document.querySelector(selector)?.naturalWidth > 0, selector);
+    }
+    assert.deepEqual(
+      [...requestedHosts].sort(),
+      [...availableHosts, "/missing-retry.example", "/pollenquay.com"].sort()
+    );
+    assert.ok(requestedHosts.indexOf("/missing-retry.example") < requestedHosts.indexOf("/retry-labs.example"));
     await main.getByRole("link", { name: "Logos provided by Logo.dev" }).waitFor();
 
     await main.getByRole("link", { name: "Lumenfold", exact: true }).click();

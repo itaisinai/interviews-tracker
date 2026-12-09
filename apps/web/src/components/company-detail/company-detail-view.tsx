@@ -23,7 +23,7 @@ import type { CompanyResearchResult } from "../../lib/types";
 import { buildSelectedOpportunityForInteraction } from "../../pages/interactions-page-selection";
 import { Badge } from "../badge";
 import { CompanyLogoAttribution } from "../company-logo/company-logo-attribution";
-import { companyLogoSrc } from "../company-logo/company-logo-src";
+import { companyLogoSources } from "../company-logo/company-logo-src";
 import { CompanyResearchPanel } from "../company-research-panel";
 import { InteractionsDrawer } from "../interactions-drawer";
 import { OpportunityInteractionTimeline } from "../interactions-timeline";
@@ -130,7 +130,8 @@ export function CompanyDetailView({
   }, [displayInteractions, selectedInteractionSlug]);
 
   const primary = company.opportunities[0];
-  const logoSrc = companyLogoSrc(
+  const logoSources = companyLogoSources(
+    company.name,
     company.websiteUrl,
     company.domains.map(({ domain }) => domain.label)
   );
@@ -189,7 +190,7 @@ export function CompanyDetailView({
   return (
     <>
       <PageIntro
-        avatar={<IdentityAvatar initials={initials(company.name)} src={logoSrc} />}
+        avatar={<IdentityAvatar initials={initials(company.name)} src={logoSources} />}
         title={
           onSaveName ? (
             <EditableText label="Company name" value={company.name} saving={isSavingName} onSave={onSaveName} />
@@ -200,7 +201,7 @@ export function CompanyDetailView({
         description={
           <>
             {`${company.opportunities.length} ${company.opportunities.length === 1 ? "role" : "roles"} · ${allInteractions.length} ${allInteractions.length === 1 ? "interaction" : "interactions"}`}
-            {logoSrc ? <CompanyLogoAttribution /> : null}
+            {logoSources.length > 0 ? <CompanyLogoAttribution /> : null}
           </>
         }
         actions={

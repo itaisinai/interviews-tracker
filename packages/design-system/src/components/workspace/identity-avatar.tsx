@@ -12,26 +12,29 @@ export function IdentityAvatar({
   size = "regular",
 }: {
   initials: string;
-  src?: string;
+  src?: string | readonly string[];
   size?: keyof typeof sizes;
 }) {
-  const [failedSrc, setFailedSrc] = useState<string>();
+  const [failedSources, setFailedSources] = useState<ReadonlySet<string>>(() => new Set());
+  const sources = typeof src === "string" ? [src] : src;
+  const currentSrc = sources?.find((source) => source && !failedSources.has(source));
 
   return (
     <span
       aria-hidden="true"
       className={`relative grid shrink-0 place-items-center overflow-hidden rounded-lg bg-[rgb(var(--color-action-wash))] font-semibold text-primary ${sizes[size]}`}
     >
-      {src && src !== failedSrc ? (
+      {currentSrc ? (
         <img
+          key={currentSrc}
           alt=""
-          src={src}
+          src={currentSrc}
           width={40}
           height={40}
           loading="lazy"
           decoding="async"
           className="absolute inset-0 size-full object-contain"
-          onError={() => setFailedSrc(src)}
+          onError={() => setFailedSources((failed) => new Set(failed).add(currentSrc))}
         />
       ) : (
         initials
