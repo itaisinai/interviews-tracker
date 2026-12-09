@@ -34,7 +34,7 @@
     "check": "yarn format:check && yarn lint",
     "check:fix": "yarn format && yarn lint:fix",
     "test:ui": "node scripts/test-ui.mjs",
-    "test:ui:browser": "node --test tests/ui/workspace.test.mjs",
+    "test:ui:browser": "node --test tests/ui/workspace.test.mjs tests/ui/linkedin-extension.test.mjs",
     "smoke:api": "node scripts/smoke-api.mjs",
     "prisma:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",

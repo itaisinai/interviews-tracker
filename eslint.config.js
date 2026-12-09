@@ -1,6 +1,8 @@
 import tsParser from "@typescript-eslint/parser";
 import simpleImportSort from "eslint-plugin-simple-import-sort";
 
+import designSystemOwnership from "./scripts/design-system-lint-rule.mjs";
+
 const noAppStyleMutation = [
   {
     selector: "AssignmentExpression > MemberExpression.left[property.name='className']",
@@ -72,7 +74,9 @@ export default [
   {
     files: ["apps/web/src/**/*.{js,jsx,mjs,ts,tsx}", "apps/linkedin-extension/src/**/*.{js,mjs}"],
     ignores: ["**/*.{stories,test,spec}.*", "apps/linkedin-extension/src/design-system.js"],
+    plugins: { "design-system": { rules: { ownership: designSystemOwnership } } },
     rules: {
+      "design-system/ownership": "error",
       "no-restricted-syntax": [
         "error",
         ...noAppStyleMutation,
@@ -82,7 +86,7 @@ export default [
         },
         {
           selector:
-            ":matches(JSXOpeningElement, JSXSelfClosingElement)[name.name=/^(a|button|input|select|textarea|dialog|style)$/]",
+            ":matches(JSXOpeningElement, JSXSelfClosingElement)[name.name=/^(a|button|input|select|textarea|dialog|details|summary|style)$/]",
           message: "Use the design-system component for this element.",
         },
         {
@@ -91,7 +95,7 @@ export default [
         },
         {
           selector:
-            "CallExpression[callee.property.name='createElement'][arguments.0.value=/^(a|button|input|select|textarea|dialog|style)$/]",
+            "CallExpression[callee.property.name='createElement'][arguments.0.value=/^(a|button|input|select|textarea|dialog|details|summary|style)$/]",
           message: "Create this element through the design system.",
         },
         {

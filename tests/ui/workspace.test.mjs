@@ -767,3 +767,78 @@ test("switching Gmail opportunities isolates drafts, pending saves and saved nav
     assert.ok(saves.every(({ draft: sent }) => sent.personName === draft.personName));
   })
 );
+
+test("timeline summary, follow-up link and delete are independent actions", () =>
+  inWorkspace(async (page, go) => {
+    const context = page.context();
+    const bookingUrl = fixture.origin + "/synthetic-booking";
+    const opportunityUrl = fixture.origin + "/api/opportunities/lumenfold";
+    const deletedInteractions = [];
+    await context.route(bookingUrl, (route) =>
+      route.fulfill({ contentType: "text/html", body: "<main><h1>Synthetic booking destination</h1></main>" })
+    );
+    await page.route(fixture.origin + "/api/interactions/early-call", async (route) => {
+      assert.equal(route.request().method(), "DELETE");
+      deletedInteractions.push(new URL(route.request().url()).pathname);
+      await route.fulfill({ status: 204 });
+    });
+    await page.route(opportunityUrl, async (route) => {
+      const response = await route.fetch();
+      const opportunity = await response.json();
+      const call = opportunity.interactions.find(({ slug }) => slug === "early-call");
+      call.followUp = "Select an interview time: " + bookingUrl;
+      if (deletedInteractions.length) {
+        opportunity.interactions = opportunity.interactions.filter(({ slug }) => slug !== "early-call");
+      }
+      await route.fulfill({ response, json: opportunity });
+    });
+
+    await go("/opportunities/lumenfold");
+    const main = page.getByRole("main");
+    const summary = main.getByRole("button", { name: /Phone Call/ });
+    const callRow = main.getByRole("listitem").filter({ has: page.getByRole("button", { name: /Phone Call/ }) });
+    const drawer = interactionDrawer(page);
+    for (const key of ["Enter", "Space"]) {
+      await summary.press(key);
+      const selected = drawer.getByRole("button", { name: /Phone Call/ });
+      await selected.waitFor();
+      assert.equal(await selected.getAttribute("aria-current"), "true");
+      await page.keyboard.press("Escape");
+      await waitForClosed(drawer);
+    }
+
+    const booking = callRow.getByRole("link", { name: "Select a time" });
+    assert.equal(await booking.getAttribute("href"), bookingUrl);
+    const [destination] = await Promise.all([
+      context.waitForEvent("page", { timeout: 6000 }),
+      booking.click(),
+    ]);
+    await destination.getByRole("heading", { name: "Synthetic booking destination" }).waitFor();
+    await destination.close();
+    assert.equal(await drawer.count(), 0);
+    assert.deepEqual(deletedInteractions, []);
+
+    const deleteButton = callRow.getByRole("button", { name: "Delete interaction" });
+    for (const confirm of [false, true]) {
+      const confirmation = page.waitForEvent("dialog", { timeout: 6000 }).then(async (dialog) => {
+        const message = dialog.message();
+        await (confirm ? dialog.accept() : dialog.dismiss());
+        assert.equal(message, "Delete this interaction?");
+      });
+      await Promise.all([confirmation, confirm ? deleteButton.click() : deleteButton.press("Enter")]);
+      assert.equal(await drawer.count(), 0);
+      if (!confirm) {
+        assert.deepEqual(deletedInteractions, []);
+        await callRow.waitFor();
+      }
+    }
+
+    await waitForClosed(callRow);
+    assert.deepEqual(deletedInteractions, ["/api/interactions/early-call"]);
+    const survivingInterview = main.getByRole("button", { name: /Technical Interview/ });
+    await survivingInterview.waitFor();
+    await page.reload();
+    await survivingInterview.waitFor();
+    assert.equal(await callRow.count(), 0);
+  })
+);
