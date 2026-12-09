@@ -1023,6 +1023,7 @@ test("timeline summary, follow-up link and delete are independent actions", () =
     const bookingUrl = fixture.origin + "/synthetic-booking";
     const opportunityUrl = fixture.origin + "/api/opportunities/lumenfold";
     const deletedInteractions = [];
+    let includeLatestFollowUp = false;
     await context.route(bookingUrl, (route) =>
       route.fulfill({ contentType: "text/html", body: "<main><h1>Synthetic booking destination</h1></main>" })
     );
@@ -1035,7 +1036,10 @@ test("timeline summary, follow-up link and delete are independent actions", () =
       const response = await route.fetch();
       const opportunity = await response.json();
       const call = opportunity.interactions.find(({ slug }) => slug === "early-call");
-      call.followUp = "Select an interview time: " + bookingUrl;
+      call.date = "2026-01-09T16:00:00.000Z";
+      call.followUp = includeLatestFollowUp ? "Select an interview time: " + bookingUrl : null;
+      const interview = opportunity.interactions.find(({ slug }) => slug === "round-one");
+      interview.followUp = "Review the interview feedback.";
       if (deletedInteractions.length) {
         opportunity.interactions = opportunity.interactions.filter(({ slug }) => slug !== "early-call");
       }
@@ -1047,6 +1051,15 @@ test("timeline summary, follow-up link and delete are independent actions", () =
     const summary = main.getByRole("button", { name: /Phone Call/ });
     const callRow = main.getByRole("listitem").filter({ has: page.getByRole("button", { name: /Phone Call/ }) });
     const drawer = interactionDrawer(page);
+    const nextAction = main.getByText("Next action", { exact: true });
+    await callRow.waitFor();
+    assert.equal(await nextAction.count(), 0);
+
+    includeLatestFollowUp = true;
+    await page.reload();
+    await nextAction.waitFor();
+    assert.equal(await main.getByText("Review the interview feedback.", { exact: true }).count(), 0);
+
     for (const key of ["Enter", "Space"]) {
       await summary.press(key);
       const selected = drawer.getByRole("button", { name: /Phone Call/ });
@@ -1086,6 +1099,7 @@ test("timeline summary, follow-up link and delete are independent actions", () =
     assert.deepEqual(deletedInteractions, ["/api/interactions/early-call"]);
     const survivingInterview = main.getByRole("button", { name: /Technical Interview/ });
     await survivingInterview.waitFor();
+    await main.getByText("Review the interview feedback.", { exact: true }).waitFor();
     await page.reload();
     await survivingInterview.waitFor();
     assert.equal(await callRow.count(), 0);

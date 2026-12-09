@@ -48,6 +48,7 @@ export function Timeline({
       ),
     [interactions]
   );
+  const latestInteraction = ordered.at(-1);
   const content = ordered.length ? (
     <TimelineRail>
       {ordered.map((item) => {
@@ -92,7 +93,7 @@ export function Timeline({
               ) : undefined
             }
           >
-            {item.followUp ? (
+            {item === latestInteraction && item.followUp ? (
               <Inline wrap>
                 <Text weight="medium">Next action</Text>
                 <FollowUpText text={item.followUp} />
