@@ -66,7 +66,7 @@ test("a pipeline row opens details, while its menu stays on the list", () =>
   })
 );
 
-test("the next interview is the earliest upcoming visible interview and opens a regular drawer", () =>
+test("the next visible interview opens a drawer whose Fullscreen action opens the opportunity", () =>
   inWorkspace(async (page, go) => {
     await go("/opportunities");
     const banner = page.getByRole("region", { name: "Next interview" });
@@ -93,8 +93,9 @@ test("the next interview is the earliest upcoming visible interview and opens a 
 
     await trigger.tap();
     await drawer.getByRole("button", { name: "Fullscreen" }).click();
-    await page.waitForURL("**/opportunities/lumenfold?interaction=round-one");
-    await page.getByRole("dialog", { name: "Focused interview" }).waitFor();
+    await page.waitForURL("**/opportunities/lumenfold");
+    await page.getByRole("heading", { name: "Lumenfold" }).waitFor();
+    await waitForClosed(page.locator("dialog"));
   }, { viewport: { width: 390, height: 900 }, hasTouch: true })
 );
 
@@ -147,6 +148,39 @@ test("calendar hover previews a day and keyboard selection opens its agenda", ()
     const agenda = page.getByRole("region", { name: "Calendar day agenda" });
     await agenda.getByRole("button", { name: /Lumenfold.*Technical Interview/ }).click();
     await interactionDrawer(page).waitFor();
+  })
+);
+
+test("calendar preview aligns borders for past and upcoming interactions", () =>
+  inWorkspace(async (page, go) => {
+    await mockApi(page, "/api/interactions", async (route) => {
+      const response = await route.fetch();
+      const interactions = await response.json();
+      const sameDay = interactions.map((interaction) =>
+        interaction.slug === "prior-round"
+          ? { ...interaction, date: "2026-01-07T10:00:00.000Z", stage: "Technical Interview" }
+          : interaction
+      );
+      await route.fulfill({ response, json: sameDay });
+    });
+    await go("/");
+    await page.getByRole("button", { name: /January 7:.*Phone Call/ }).hover();
+    const preview = page.getByRole("region", { name: "Calendar day preview" });
+    const past = preview.getByRole("button", { name: /Meeting.*Pollen Quay/ });
+    const upcoming = preview.getByRole("button", { name: /Upcoming.*Lumenfold/ });
+    await past.waitFor();
+    await upcoming.waitFor();
+
+    const borders = await preview.getByRole("button").evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const { firstElementChild: card } = button;
+        const { left, width } = card.getBoundingClientRect();
+        const { borderTop, borderTopLeftRadius } = getComputedStyle(card);
+        return { left, width, borderTop, borderTopLeftRadius };
+      })
+    );
+    assert.equal(borders.length, 2);
+    assert.deepEqual(borders[0], borders[1]);
   })
 );
 
@@ -276,6 +310,31 @@ test("the legacy edit URL redirects to its actual opportunity", () =>
       go("/opportunities/lumenfold/edit?source=legacy#details"),
     ]);
     await page.getByRole("heading", { name: "Lumenfold", exact: true }).waitFor();
+  })
+);
+
+test("the desktop brand icon and label align with the sidebar destinations", () =>
+  inWorkspace(async (page, go) => {
+    await go("/");
+    const brand = page.getByRole("banner").getByText("Interview Tracker", { exact: true }).filter({ visible: true });
+    const sidebar = page.getByRole("navigation", { name: "Workspace", exact: true });
+    const dashboard = sidebar.getByRole("link", { name: "Dashboard", exact: true });
+    for (const width of [768, 1360, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      const brandPosition = await brand.evaluate((label) => ({
+        icon: label.parentElement.querySelector("svg").getBoundingClientRect().left,
+        label: label.getBoundingClientRect().left,
+      }));
+      const navPosition = await dashboard.evaluate((link) => {
+        const label = document.createRange();
+        label.selectNode(link.lastChild);
+        return {
+          icon: link.querySelector("svg").getBoundingClientRect().left,
+          label: label.getBoundingClientRect().left,
+        };
+      });
+      assert.deepEqual(brandPosition, navPosition, `${width}px viewport`);
+    }
   })
 );
 
@@ -690,6 +749,14 @@ test("an empty focus query still allows inline interaction selection", () =>
     assert.ok(page.url().endsWith(path));
     await page.keyboard.press("Escape");
     await waitForClosed(page.locator("dialog"));
+    assert.equal(await timelineEntry.evaluate((element) => document.activeElement === element), true);
+
+    await timelineEntry.click();
+    const initialHistoryLength = await page.evaluate(() => history.length);
+    await drawer.getByRole("button", { name: "Fullscreen" }).click();
+    await waitForClosed(page.locator("dialog"));
+    assert.ok(page.url().endsWith(path));
+    assert.equal(await page.evaluate(() => history.length), initialHistoryLength);
     assert.equal(await timelineEntry.evaluate((element) => document.activeElement === element), true);
   })
 );

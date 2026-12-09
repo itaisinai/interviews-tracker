@@ -286,7 +286,7 @@ function DayAgenda<Event extends CalendarEvent>({
             return (
               <li key={event.id}>
                 {onEventClick ? (
-                  <Button variant="list-row" size="content" onClick={() => onEventClick(event)}>
+                  <Button variant="record" size="content" onClick={() => onEventClick(event)}>
                     {content}
                   </Button>
                 ) : (

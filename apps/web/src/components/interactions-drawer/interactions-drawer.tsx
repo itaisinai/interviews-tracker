@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useMatch, useNavigate } from "react-router-dom";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -36,6 +36,7 @@ export function InteractionsDrawer({
   onOperationEnd,
 }: InteractionsDrawerProps) {
   const navigate = useNavigate();
+  const currentOpportunitySlug = useMatch("/opportunities/:slug")?.params.slug;
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState<InteractionDraft | null>(null);
@@ -147,12 +148,13 @@ export function InteractionsDrawer({
     navigate(`/companies/${encodeURIComponent(opportunity.company.slug)}`);
   }
 
-  const handleOpenFullscreen = () => {
-    if (opportunity) {
-      navigate(`/opportunities/${opportunity.slug}?interaction=${displayInteraction.slug}`);
-      onClose();
+  function handleOpenFullscreen() {
+    if (!opportunity) return;
+    onClose();
+    if (currentOpportunitySlug !== opportunity.slug) {
+      navigate(`/opportunities/${encodeURIComponent(opportunity.slug)}`);
     }
-  };
+  }
 
   return (
     <Drawer
