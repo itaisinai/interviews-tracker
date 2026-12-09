@@ -48,7 +48,7 @@ export function TableIdentity({
   label: ReactNode;
   detail: ReactNode;
   initials: string;
-  avatarSrc?: string;
+  avatarSrc?: string | readonly string[];
   metadata?: ReactNode;
   avatarSize?: "compact" | "content";
 }) {
