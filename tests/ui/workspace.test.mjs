@@ -99,6 +99,36 @@ test("the next visible interview opens a drawer whose Fullscreen action opens th
   }, { viewport: { width: 390, height: 900 }, hasTouch: true })
 );
 
+test("the interaction drawer shows the saved agenda above notes", () =>
+  inWorkspace(async (page, go) => {
+    const agenda = "Discuss system design.\nReview the implementation plan.";
+    await mockApi(page, "/api/interactions", async (route) => {
+      const response = await route.fetch();
+      const interactions = await response.json();
+      await route.fulfill({
+        response,
+        json: interactions.map((item) =>
+          item.slug === "round-one" ? { ...item, agenda, notes: "Bring a diagram." } : item
+        ),
+      });
+    });
+
+    await go("/opportunities");
+    await openInterview(page).click();
+    const drawer = interactionDrawer(page);
+    const agendaHeading = drawer.getByRole("heading", { name: "Agenda", exact: true });
+    const notesHeading = drawer.getByRole("heading", { name: "Notes", exact: true });
+    const agendaText = drawer.getByText(agenda, { exact: true });
+    await agendaText.waitFor();
+    assert.equal(await agendaText.textContent(), agenda);
+    assert.ok((await agendaHeading.boundingBox()).y < (await notesHeading.boundingBox()).y);
+
+    await drawer.getByRole("button", { name: "Edit", exact: true }).click();
+    assert.equal(await drawer.getByRole("textbox", { name: /^Agenda\b/ }).inputValue(), agenda);
+    assert.equal(await agendaHeading.count(), 0);
+  })
+);
+
 test("Escape closes nested feedback and email dialogs while keeping the parent and restoring focus", () =>
   inWorkspace(async (page, go) => {
     await go("/opportunities");
