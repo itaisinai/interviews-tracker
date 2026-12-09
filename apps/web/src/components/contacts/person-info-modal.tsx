@@ -49,7 +49,8 @@ export function PersonInfoModal({
   const current = experience
     .flatMap((entry) => (entry.positions ?? []).map((position) => ({ position, company: entry.company })))
     .find(({ position }) => /present|current/i.test(position.dates ?? ""));
-  const subtitle = current ? `${current.position.title} at ${current.company}` : (person.title ?? person.company);
+  const companyName = typeof person.company === "string" ? person.company : person.company?.name;
+  const subtitle = current ? `${current.position.title} at ${current.company}` : (person.title ?? companyName);
   const count = 3;
 
   return (

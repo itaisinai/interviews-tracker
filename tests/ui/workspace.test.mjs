@@ -579,6 +579,78 @@ test("a company timeline links to its opportunity, where the full interaction ro
   })
 );
 
+test("an opportunity renders researched contacts whose company is a related record", () =>
+  inWorkspace(async (page, go) => {
+    const contact = {
+      slug: "avery-example",
+      name: "Avery Example",
+      email: null,
+      title: null,
+      linkedinUrl: null,
+      avatarUrl: null,
+      company: { slug: "lumenfold", name: "Lumenfold" },
+    };
+    await page.route("**/api/opportunities/lumenfold/contacts", (route) =>
+      route.fulfill({
+        json: [
+          { ...contact, research: { experience: null } },
+          {
+            ...contact,
+            slug: "taylor-example",
+            name: "Taylor Example",
+            research: {
+              experience: [{ company: "Pollen Quay", positions: [{ title: "Recruiter", dates: "Jan 2025 - Present" }] }],
+            },
+          },
+        ],
+      })
+    );
+
+    await go("/opportunities/lumenfold");
+    const main = page.getByRole("main");
+    await main.getByRole("button", { name: "Contacts (2)" }).click();
+    await main.getByRole("button", { name: "Taylor Example", exact: true }).click();
+    const mismatch = page.getByRole("dialog", { name: "Company Mismatch Detected" });
+    await mismatch.getByText("Pollen Quay", { exact: true }).waitFor();
+    await mismatch.getByRole("button", { name: "Cancel" }).click();
+    await waitForClosed(mismatch);
+
+    await main.getByRole("button", { name: "Avery Example", exact: true }).click();
+    await page.getByRole("dialog", { name: "Avery Example" }).getByText("Lumenfold", { exact: true }).waitFor();
+  })
+);
+
+test("a failed page chunk has a loading state, preserves navigation, and can reload", () =>
+  inWorkspace(async (page) => {
+    let releaseChunk;
+    const waiting = new Promise((resolve) => {
+      releaseChunk = resolve;
+    });
+    await page.route("**/assets/opportunity-detail-page-*.js", async (route) => {
+      await waiting;
+      await route.abort();
+    }, { times: 1 });
+
+    const main = page.getByRole("main");
+    try {
+      await page.goto(`${fixture.origin}/opportunities/lumenfold`, { waitUntil: "commit" });
+      await main.getByRole("heading", { name: "Workspace page" }).waitFor();
+    } finally {
+      releaseChunk();
+    }
+    const fallback = main.getByRole("heading", { name: "This page couldn’t open" });
+    await fallback.waitFor();
+
+    await page.getByRole("link", { name: "Opportunities", exact: true }).click();
+    await main.getByRole("textbox", { name: "Search company or role" }).waitFor();
+    await page.goBack();
+    await fallback.waitFor();
+
+    await main.getByRole("button", { name: "Reload page" }).click();
+    await main.getByRole("heading", { name: "Lumenfold" }).waitFor();
+  })
+);
+
 test("an empty focus query still allows inline interaction selection", () =>
   inWorkspace(async (page, go) => {
     const path = "/opportunities/lumenfold?interaction=";
