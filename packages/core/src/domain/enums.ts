@@ -23,6 +23,7 @@ export const interactionTypeSchema = z.enum([
   "Email",
   "Phone Call",
   "Interview",
+  "Hiring Manager Interview",
   "Technical Interview",
   "HR Screen",
   "Recruiter Screen",

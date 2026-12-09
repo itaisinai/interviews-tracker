@@ -99,6 +99,18 @@ test("the next visible interview opens a drawer whose Fullscreen action opens th
   }, { viewport: { width: 390, height: 900 }, hasTouch: true })
 );
 
+test("the interaction editor offers Hiring Manager Interview as a type", () =>
+  inWorkspace(async (page, go) => {
+    await go("/opportunities");
+    await openInterview(page).click();
+    const drawer = interactionDrawer(page);
+    await drawer.getByRole("button", { name: "Edit", exact: true }).click();
+    const type = drawer.getByRole("combobox", { name: /^Type\b/ });
+    await type.selectOption({ label: "Hiring Manager Interview" });
+    assert.equal(await type.inputValue(), "Hiring Manager Interview");
+  })
+);
+
 test("the interaction drawer shows the saved agenda above notes", () =>
   inWorkspace(async (page, go) => {
     const agenda = "Discuss system design.\nReview the implementation plan.";

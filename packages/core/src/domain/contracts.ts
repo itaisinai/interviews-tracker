@@ -17,6 +17,7 @@ import {
   type TaskStatus,
   taskStatusSchema,
 } from "./enums.js";
+import { classifyInteractionDraft } from "./interaction-type.js";
 import { postingFieldsSchema } from "./linkedin-job.js";
 
 export const companyInputSchema = z.object({
@@ -91,7 +92,8 @@ export const interactionInputSchema = z
       return new Date(data.endDate).getTime() >= new Date(data.date).getTime();
     },
     { message: "End date must be at or after start date", path: ["endDate"] }
-  );
+  )
+  .transform(classifyInteractionDraft);
 
 export const noteInputSchema = z.object({
   companyId: z.string().nullish(),

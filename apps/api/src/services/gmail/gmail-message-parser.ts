@@ -1,3 +1,4 @@
+import { classifyInteractionType } from "@interviews-tracker/core";
 import type {
   GmailDerivedInteraction,
   GmailRawMessageHeader,
@@ -463,6 +464,7 @@ function parseMeetingTimeFromText(text: string) {
 
 function inferStageFromEmailText(text: string) {
   if (/final interview|final round/i.test(text)) return "Final Interview";
+  if (/hiring manager interview/i.test(text)) return "Hiring Manager Interview";
   if (/technical interview|technical round/i.test(text)) return "Technical Interview";
   if (/hr screen|human resources screen/i.test(text)) return "HR Screen";
   if (/recruiter screen|recruiter call|screening call|phone screen/i.test(text)) return "Recruiter Screen";
@@ -471,7 +473,7 @@ function inferStageFromEmailText(text: string) {
   return null;
 }
 
-function inferTypeFromEmail(email: GmailStructuredEmail) {
+function inferTypeFromEmail(email: GmailStructuredEmail, personRole: string | null) {
   const text = `${email.subject}\n${email.plainText}\n${email.calendar?.summary ?? ""}`;
 
   if (/assignment|take-home|take home/i.test(text)) {
@@ -479,7 +481,16 @@ function inferTypeFromEmail(email: GmailStructuredEmail) {
   }
 
   if (/phone call|phone interview|phone screen|screening call/i.test(text)) {
-    return "Phone Call";
+    const hiringManagerCall =
+      /\b(?:phone call|phone interview|phone screen|screening call)\s+with\s+(?:(?:the|our|your)\s+)?hiring manager\b|\bhiring manager\s+(?:phone call|phone interview|phone screen)\b/i;
+    if (hiringManagerCall.test(text)) {
+      return "Hiring Manager Interview";
+    }
+    return classifyInteractionType("Phone Call", personRole);
+  }
+
+  if (/\bhiring manager interview\b/i.test(text)) {
+    return "Hiring Manager Interview";
   }
 
   if (/technical interview|technical round/i.test(text)) {
@@ -874,7 +885,15 @@ export function deriveInteractionFromStructuredEmail(email: GmailStructuredEmail
       followUp: bookingUrl ? `Select an interview time: ${bookingUrl}` : "Select an interview time.",
     };
   }
-  const type = inferTypeFromEmail(email);
+  const mentionedRole =
+    text
+      .match(
+        /\b(?:interviewer\s*:\s*|(?:phone call|phone interview|phone screen)\s+with\s+)[^\r\n()]{1,80}\(([^\r\n()]{1,80})\)/i
+      )?.[1]
+      ?.trim() || null;
+  const interviewerRole =
+    classifyInteractionType("Phone Call", mentionedRole) === "Hiring Manager Interview" ? mentionedRole : null;
+  const type = inferTypeFromEmail(email, interviewerRole);
   const stage = inferStageFromEmailText(text);
   const status = inferStatusFromEmail(email, meeting.date);
   const agenda = email.calendar?.summary || null;
@@ -926,7 +945,7 @@ export function deriveInteractionFromStructuredEmail(email: GmailStructuredEmail
     stage,
     status,
     personName,
-    personRole: null,
+    personRole: interviewerRole,
     agenda,
     meetingLink: meetingUrl,
     notes: notesParts.join("\n"),
