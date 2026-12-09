@@ -3,10 +3,12 @@ import test from "node:test";
 
 import {
   buildCompanyResearchQueries,
+  type CompanyResearchResult,
   CompanyResearchService,
   getMissingResearchFields,
 } from "./company-research-service.js";
 import type { CompanySearchProvider } from "./company-search-provider.js";
+import { ExaCompanySearchProvider } from "./exa-company-search-provider.js";
 
 test("skips funding searches when funding already exists", () => {
   const queries = buildCompanyResearchQueries({
@@ -189,4 +191,99 @@ test("filters malformed URLs from evidence results", async () => {
   assert.ok(!result.sourceUrls.includes("https://"));
   assert.ok(!result.sourceUrls.includes("http://"));
   assert.equal(result.sourceUrls.length, 2);
+});
+
+const buildotsUrl = "https://www.linkedin.com/company/buildots/";
+const buildotsDraft: CompanyResearchResult = {
+  companyName: "Buildots",
+  companySearchName: null,
+  linkedinUrl: "https://www.linkedin.com/company/unverified/",
+  funding: null,
+  totalRaised: null,
+  roundsCount: null,
+  latestRound: null,
+  investors: [],
+  investmentRounds: null,
+  employees: null,
+  location: null,
+  domains: [],
+  customersTraction: null,
+  companyDescription: null,
+  productDescription: null,
+  sourceUrls: [],
+  confidence: "LOW",
+  rawImportantNotes: [],
+};
+
+const completeBuildotsData = {
+  funding: "Venture-backed",
+  employees: "201-500",
+  location: "Tel Aviv",
+  customersTraction: "Construction companies",
+  companyDescription: "Construction intelligence platform",
+  productDescription: "Tracks construction progress",
+};
+
+test("discovers the Buildots LinkedIn company page through Exa when only LinkedIn is missing", async (context) => {
+  const fetch = context.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      results: [
+        { title: "Buildots | LinkedIn", url: "https://www.linkedin.com/in/buildots/" },
+        { title: "Buildots Group | LinkedIn", url: "https://www.linkedin.com/company/buildots-group/" },
+        { title: "Buildots | LinkedIn", url: "https://linkedin.com.example.com/company/buildots/" },
+        { title: "Buildots | LinkedIn", url: "https://uk.linkedin.com/company/buildots?trk=public" },
+        { title: "Buildots | LinkedIn", url: buildotsUrl },
+      ],
+    })
+  );
+  const service = new CompanyResearchService(new ExaCompanySearchProvider("test-key"), async ({ linkedinUrl }) => {
+    assert.equal(linkedinUrl, buildotsUrl);
+    return buildotsDraft;
+  });
+
+  const result = await service.research({ companyName: "Buildots", existingCompanyData: completeBuildotsData });
+
+  assert.equal(fetch.mock.callCount(), 1);
+  const [url, options] = fetch.mock.calls[0].arguments as unknown as [string, RequestInit];
+  assert.equal(url, "https://api.exa.ai/search");
+  assert.deepEqual(JSON.parse(String(options.body)), {
+    query: "Buildots official LinkedIn company page",
+    type: "auto",
+    numResults: 5,
+    includeDomains: ["linkedin.com"],
+  });
+  assert.equal(result.linkedinUrl, buildotsUrl);
+  assert.equal(result.sourceUrls.length, 1);
+});
+
+test("leaves LinkedIn empty when evidence has conflicting company pages or the extractor supplies an unverified URL", async () => {
+  const provider: CompanySearchProvider = {
+    async search(query, scope) {
+      const candidates =
+        scope === "linkedin-company"
+          ? [
+              { title: "Buildots | LinkedIn", url: buildotsUrl },
+              { title: "Buildots | LinkedIn", url: "https://www.linkedin.com/company/other-buildots/" },
+            ]
+          : query.includes("company website")
+            ? [{ title: "Buildots", url: "https://buildots.com/" }]
+            : [];
+      return candidates.map((candidate) => ({
+        ...candidate,
+        publishedDate: null,
+        author: null,
+        text: null,
+        highlights: [],
+      }));
+    },
+  };
+  const service = new CompanyResearchService(provider, async ({ linkedinUrl }) => {
+    assert.equal(linkedinUrl, null);
+    return buildotsDraft;
+  });
+
+  const result = await service.research({ companyName: "Buildots", forceResearch: true });
+
+  assert.equal(result.linkedinUrl, null);
+  assert.deepEqual(result.sourceUrls, ["https://buildots.com/"]);
 });
