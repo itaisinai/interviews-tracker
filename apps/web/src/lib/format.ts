@@ -17,7 +17,7 @@ export function initials(name: string) {
     .join("");
 }
 
-function isSameLocalDay(value: Date, reference = new Date()) {
+export function isSameLocalDay(value: Date, reference = new Date()) {
   return (
     value.getFullYear() === reference.getFullYear() &&
     value.getMonth() === reference.getMonth() &&

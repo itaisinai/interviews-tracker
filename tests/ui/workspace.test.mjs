@@ -127,6 +127,48 @@ test("Escape closes nested feedback and email dialogs while keeping the parent a
   })
 );
 
+test("the dashboard crosses out completed interactions and keeps ongoing ones readable", () =>
+  inWorkspace(async (page, go) => {
+    await mockApi(page, "/api/interactions", async (route) => {
+      const response = await route.fetch();
+      const interactions = await response.json();
+      const completed = interactions.find((item) => item.slug === "prior-round");
+      const today = { ...completed, status: "DONE", date: "2026-01-07T09:00:00.000Z" };
+      const yesterday = { ...completed, id: "old-completed", slug: "old-completed", status: "DONE" };
+      await route.fulfill({
+        response,
+        json: [...interactions.filter((item) => item.slug !== completed.slug), today, yesterday],
+      });
+    });
+    await mockApi(page, "/api/dashboard", async (route) => {
+      const response = await route.fetch();
+      const dashboard = await response.json();
+      const interview = dashboard.upcomingInteractions.find((item) => item.slug === "round-one");
+      const call = dashboard.upcomingInteractions.find((item) => item.slug === "early-call");
+      dashboard.upcomingInteractions = [
+        { ...interview, date: "2026-01-07T10:00:00.000Z", endDate: "2026-01-07T11:00:00.000Z" },
+        { ...call, date: "2026-01-07T11:30:00.000Z", endDate: "2026-01-07T12:30:00.000Z" },
+      ];
+      await route.fulfill({ response, json: dashboard });
+    });
+
+    await go("/");
+    const ended = page.getByRole("button", { name: /Open interaction for .* \(ended\)/ });
+    const ongoing = page.getByRole("button", { name: "Open interaction for Lumenfold", exact: true });
+    await ended.nth(1).waitFor();
+    assert.equal(await ended.count(), 2);
+    for (const row of await ended.all()) {
+      assert.equal(
+        await row.locator(".line-through").evaluate((element) => getComputedStyle(element).textDecorationLine),
+        "line-through"
+      );
+    }
+    assert.equal(await ongoing.locator(".line-through").count(), 0);
+    await ended.filter({ hasText: "Pollen Quay" }).click();
+    await interactionDrawer(page).waitFor();
+  })
+);
+
 test("calendar hover previews a day and keyboard selection opens its agenda", () =>
   inWorkspace(async (page, go) => {
     await go("/");

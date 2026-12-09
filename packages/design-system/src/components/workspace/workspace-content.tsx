@@ -43,6 +43,7 @@ export function TableIdentity({
   avatarSrc,
   metadata,
   avatarSize = "compact",
+  struckThrough = false,
 }: {
   as?: "div" | "span";
   label: ReactNode;
@@ -51,11 +52,12 @@ export function TableIdentity({
   avatarSrc?: string | readonly string[];
   metadata?: ReactNode;
   avatarSize?: "compact" | "content";
+  struckThrough?: boolean;
 }) {
   return (
     <Element className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2">
       <IdentityAvatar initials={initials} src={avatarSrc} size={avatarSize} />
-      <Element className="min-w-0 break-words [overflow-wrap:anywhere]">
+      <Element className={`min-w-0 break-words [overflow-wrap:anywhere]${struckThrough ? " line-through" : ""}`}>
         <Element className="block font-semibold text-on-background [&_a:hover]:underline">{label}</Element>
         <Element className="block text-on-surface-variant">{detail}</Element>
       </Element>
