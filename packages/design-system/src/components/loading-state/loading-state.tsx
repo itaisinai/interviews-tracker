@@ -24,7 +24,10 @@ export function PageLoadingState({
   details?: ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-outline-variant bg-surface-container-lowest p-6 shadow-none">
+    <section
+      role="status"
+      className="rounded-xl border border-outline-variant bg-surface-container-lowest p-6 shadow-none"
+    >
       <div className="flex items-start gap-4">
         <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-secondary-container text-on-secondary-container">
           <Spinner className="h-5 w-5" />
@@ -37,9 +40,9 @@ export function PageLoadingState({
         </div>
       </div>
       <div className="mt-5 space-y-3">
-        <div className="h-3 w-full animate-pulse rounded-full bg-surface-container-high" />
-        <div className="h-3 w-5/6 animate-pulse rounded-full bg-surface-container-high" />
-        <div className="h-3 w-2/3 animate-pulse rounded-full bg-surface-container-high" />
+        <div className="h-3 w-full rounded-full bg-surface-container-high motion-safe:animate-pulse" />
+        <div className="h-3 w-5/6 rounded-full bg-surface-container-high motion-safe:animate-pulse" />
+        <div className="h-3 w-2/3 rounded-full bg-surface-container-high motion-safe:animate-pulse" />
       </div>
     </section>
   );

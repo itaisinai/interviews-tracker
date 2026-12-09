@@ -1,5 +1,6 @@
 import { AlertMessage, Button, DetailList, IconLink, Modal, Stack, Text } from "@interviews-tracker/design-system";
 
+import { getResearchedCompanyName } from "../../lib/person-utils";
 import type { Person } from "../../lib/types";
 
 type FixCompanyMismatchModalProps = {
@@ -35,7 +36,7 @@ export function FixCompanyMismatchModal({
         <AlertMessage tone="warning" title="LinkedIn profile shows different company">
           <DetailList
             items={[
-              { label: "LinkedIn", value: person.company },
+              { label: "LinkedIn", value: getResearchedCompanyName(person) },
               { label: "Opportunity", value: opportunityCompanyName },
             ]}
           />

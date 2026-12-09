@@ -16,6 +16,7 @@ import type {
   LinkedinPreview,
   Opportunity,
   OptionsResponse,
+  Person,
 } from "@interviews-tracker/core";
 import type {
   GmailConnectResponse,
@@ -384,7 +385,7 @@ export const api = {
         email: string | null;
         linkedinUrl: string | null;
         title: string | null;
-        company: string | null;
+        company: Person["company"] | string;
         avatarUrl: string | null;
         research: unknown;
       }>

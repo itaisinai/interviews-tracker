@@ -1,4 +1,4 @@
-import { createContext, useContext, useId, useRef, useState } from "react";
+import { createContext, Suspense, useContext, useId, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 
 import { useAuth0 } from "@auth0/auth0-react";
@@ -10,6 +10,7 @@ import {
   IconButton,
   Inline,
   MaterialIcon,
+  PageLoadingState,
   RecordList,
   Stack,
   TextLink,
@@ -23,6 +24,7 @@ import { useWorkspaceTheme } from "../../lib/workspace-theme";
 import { NotificationsBell } from "../notifications";
 import { TelegramBot } from "../telegram-bot";
 
+import { AppErrorBoundary } from "./app-error-boundary";
 import { GlobalSearchBox } from "./global-search-box";
 
 const BreadcrumbsContext = createContext<{
@@ -193,7 +195,11 @@ export function AppLayout() {
         }
         breadcrumbs={breadcrumbs.length > 0 ? <Breadcrumbs items={breadcrumbs} /> : undefined}
       >
-        <Outlet />
+        <AppErrorBoundary resetKey={location.key}>
+          <Suspense fallback={<PageLoadingState title="Workspace page" />}>
+            <Outlet />
+          </Suspense>
+        </AppErrorBoundary>
       </WorkspaceShell>
       <TelegramBot />
     </BreadcrumbsContext.Provider>

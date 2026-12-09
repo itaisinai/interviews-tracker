@@ -1,3 +1,5 @@
+import type { Person as ApiPerson } from "@interviews-tracker/core";
+
 export type {
   CompanyEnrichment,
   CompanyResearchApplyResponse,
@@ -49,7 +51,7 @@ export type Person = {
   email: string | null;
   linkedinUrl: string | null;
   title: string | null;
-  company: string | null;
+  company: ApiPerson["company"] | string;
   avatarUrl: string | null;
   research?: {
     about?: string;
