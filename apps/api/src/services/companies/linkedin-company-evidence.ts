@@ -4,7 +4,7 @@ function normalizeName(name: string) {
   return name.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
 }
 
-function companyPageUrl(value: string) {
+export function linkedinCompanyPageUrl(value: string) {
   try {
     const url = new URL(value);
     if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.port) return null;
@@ -25,7 +25,7 @@ export function findLinkedinCompanyPage(names: string[], results: SearchResult[]
     const title = normalizeName(result.title.replace(/\s+\|\s+LinkedIn\s*$/i, ""));
     if (!normalizedNames.has(title)) continue;
 
-    const url = companyPageUrl(result.url);
+    const url = linkedinCompanyPageUrl(result.url);
     if (url && !matches.has(url)) matches.set(url, result);
   }
 

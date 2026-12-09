@@ -217,12 +217,74 @@ const buildotsDraft: CompanyResearchResult = {
 
 const completeBuildotsData = {
   funding: "Venture-backed",
+  totalRaised: "$297M",
+  latestRound: "$130M",
+  investors: ["Qumra Capital"],
   employees: "201-500",
   location: "Tel Aviv",
   customersTraction: "Construction companies",
   companyDescription: "Construction intelligence platform",
   productDescription: "Tracks construction progress",
 };
+
+test("reads the verified Buildots profile and passes official funding announcements to the extractor", async (context) => {
+  const announcementUrl = "https://buildots.com/blog/funding-round-130m-control-tower-ai-buildout/";
+  const linkedinText =
+    "Headquarters: Tel Aviv-Yafo, Israel\n- Homepage: buildots.com\n- Company Size: 201-500 employees";
+  const fundingText = "Buildots raised $130M led by O.G. Venture Partners, with Qumra Capital. Total raised: $297M.";
+  const fetch = context.mock.method(globalThis, "fetch", async (url: string, options: RequestInit) => {
+    const body = JSON.parse(String(options.body));
+    if (url.endsWith("/contents")) {
+      assert.deepEqual(body.urls, [buildotsUrl]);
+      return Response.json({ results: [{ title: "Buildots", url: buildotsUrl, text: linkedinText }] });
+    }
+    if (body.includeDomains?.includes("linkedin.com")) {
+      return Response.json({ results: [{ title: "Buildots | LinkedIn", url: buildotsUrl }] });
+    }
+    if (body.includeDomains) {
+      assert.deepEqual(body.includeDomains, ["buildots.com"]);
+      assert.equal(body.category, undefined);
+      return Response.json({
+        results: [
+          { title: "Buildots fundraising", url: announcementUrl, text: fundingText },
+          { title: "Unrelated announcement", url: "https://other-buildots.com/news", text: "Raised $999M" },
+        ],
+      });
+    }
+    return Response.json({ results: [] });
+  });
+
+  const service = new CompanyResearchService(new ExaCompanySearchProvider("test-key"), async ({ evidence }) => {
+    assert.deepEqual(
+      evidence.find((group) => group.kind === "linkedin-profile")?.results.map(({ text }) => text),
+      [linkedinText]
+    );
+    assert.deepEqual(
+      evidence.find((group) => group.kind === "company-funding")?.results.map(({ url, text }) => ({ url, text })),
+      [{ url: announcementUrl, text: fundingText }]
+    );
+    return {
+      ...buildotsDraft,
+      funding: "$130M announced",
+      totalRaised: "$297M",
+      latestRound: "$130M",
+      investors: ["O.G. Venture Partners", "Qumra Capital"],
+      employees: "201-500",
+      location: "Tel Aviv-Yafo, Israel",
+    };
+  });
+
+  const result = await service.research({ companyName: "Buildots", forceResearch: true });
+
+  assert.ok(fetch.mock.calls.some(({ arguments: [url] }) => String(url).endsWith("/contents")));
+  assert.equal(result.linkedinUrl, buildotsUrl);
+  assert.equal(result.funding, "$130M announced");
+  assert.equal(result.totalRaised, "$297M");
+  assert.deepEqual(result.investors, ["O.G. Venture Partners", "Qumra Capital"]);
+  assert.equal(result.employees, "201-500");
+  assert.equal(result.location, "Tel Aviv-Yafo, Israel");
+  assert.deepEqual(result.sourceUrls, [buildotsUrl, announcementUrl]);
+});
 
 test("discovers the Buildots LinkedIn company page through Exa when only LinkedIn is missing", async (context) => {
   const fetch = context.mock.method(globalThis, "fetch", async () =>
