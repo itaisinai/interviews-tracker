@@ -422,6 +422,61 @@ test("the desktop brand icon and label align with the sidebar destinations", () 
   })
 );
 
+test("opportunity workspace borders and content align across viewport sizes", () =>
+  inWorkspace(async (page, go) => {
+    await mockApi(page, "/api/opportunities/lumenfold", async (route) => {
+      const response = await route.fetch();
+      const opportunity = await response.json();
+      opportunity.roleTitle = "Expert Frontend Engineer " + "PlatformEngineering".repeat(9);
+      opportunity.postingFields = {
+        location: "Tel Aviv-Yafo, Tel Aviv District, Israel",
+        workplaceType: "onsite",
+        employmentType: "Full-time",
+        technologies: ["TypeScript", "React", "GraphQL", "Apollo", "Tailwind CSS"],
+      };
+      await route.fulfill({ response, json: opportunity });
+    });
+    await go("/opportunities/lumenfold");
+    const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
+    await breadcrumb.waitFor();
+    const measure = () =>
+      breadcrumb.evaluate((nav) => {
+        const divider = nav.closest(".border-t");
+        const { left, right } = divider.getBoundingClientRect();
+        const sidebar = document.querySelector("aside");
+        const heading = document.querySelector("main h1");
+        return {
+          navLeft: nav.getBoundingClientRect().left,
+          headingLeft: heading.getBoundingClientRect().left,
+          dividerLeft: left,
+          dividerRight: right,
+          headerRight: nav.closest("header").getBoundingClientRect().right,
+          sidebarBottom: sidebar.getBoundingClientRect().bottom,
+          sidebarPosition: getComputedStyle(sidebar).position,
+          viewportHeight: innerHeight,
+          documentOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        };
+      });
+
+    for (const width of [390, 975, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 800 });
+      const layout = await measure();
+      assert.equal(layout.dividerLeft, 0, `divider start at ${width}px`);
+      assert.equal(layout.dividerRight, layout.headerRight, `divider end at ${width}px`);
+      assert.equal(layout.navLeft, layout.headingLeft, `content alignment at ${width}px`);
+      assert.equal(layout.documentOverflow, 0, `horizontal overflow at ${width}px`);
+      if (width >= 768) {
+        assert.equal(layout.sidebarPosition, "sticky");
+        assert.ok(Math.abs(layout.sidebarBottom - layout.viewportHeight) <= 1, `sidebar border at ${width}px`);
+      }
+    }
+    await page.getByRole("button", { name: "Collapse sidebar" }).click();
+    const collapsed = await measure();
+    assert.equal(collapsed.navLeft, collapsed.headingLeft);
+    assert.ok(Math.abs(collapsed.sidebarBottom - collapsed.viewportHeight) <= 1);
+  }, { reducedMotion: "reduce" })
+);
+
 test("collapsed desktop navigation retains its named destination icons", () =>
   inWorkspace(async (page, go) => {
     await go("/opportunities");

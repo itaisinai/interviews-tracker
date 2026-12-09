@@ -24,6 +24,8 @@ type WorkspaceShellProps = {
   children: ReactNode;
 };
 
+const workspaceContentWidth = "mx-auto w-full min-w-0 max-w-[1280px] px-4 sm:px-6";
+
 export function WorkspaceShell({
   brand,
   mobileBrand = brand,
@@ -91,7 +93,9 @@ export function WorkspaceShell({
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">{headerActions}</div>
         </div>
         {breadcrumbs ? (
-          <div className="mx-auto max-w-[1280px] border-t border-outline-variant px-4 py-2 md:px-6">{breadcrumbs}</div>
+          <div data-workspace-columns data-sidebar-open={sidebarMenu.open} className="border-t border-outline-variant">
+            <div className={`${workspaceContentWidth} col-start-2 py-2`}>{breadcrumbs}</div>
+          </div>
         ) : null}
         <div className="pointer-events-none absolute inset-x-0 top-full overflow-hidden md:hidden">
           <div ref={mobilePanel} className="mr-auto w-[min(18rem,calc(100vw-2rem))]">
@@ -102,10 +106,10 @@ export function WorkspaceShell({
         </div>
       </header>
       <div data-workspace-columns data-sidebar-open={sidebarMenu.open}>
-        <aside className="sticky top-[calc(var(--dev-banner-height,0px)+var(--workspace-header-height,4rem))] hidden min-w-0 self-start overflow-hidden md:block">
+        <aside className="sticky top-[calc(var(--dev-banner-height,0px)+var(--workspace-header-height,4rem))] hidden h-[calc(100dvh-var(--dev-banner-height,0px)-var(--workspace-header-height,4rem))] min-w-0 self-start border-e border-outline-variant bg-surface-container-low md:block">
           <div
             id={sidebarMenu.id}
-            className="max-h-[calc(100dvh-var(--dev-banner-height,0px)-var(--workspace-header-height,4rem))] overflow-y-auto border-b border-e border-outline-variant bg-surface-container-low p-3"
+            className="h-full overflow-y-auto p-3"
             onKeyDown={(event) => {
               if (sidebarMenu.open && event.key === "Escape") {
                 event.stopPropagation();
@@ -122,9 +126,7 @@ export function WorkspaceShell({
             <div className="mt-3 grid gap-2 border-t border-outline-variant pt-3">{account}</div>
           </div>
         </aside>
-        <main className="mx-auto w-full min-w-0 max-w-[1280px] px-4 pb-24 pt-5 sm:px-6 md:pb-10 md:pt-7">
-          {children}
-        </main>
+        <main className={`${workspaceContentWidth} pb-24 pt-5 md:pb-10 md:pt-7`}>{children}</main>
       </div>
       <nav
         aria-label="Mobile workspace"
