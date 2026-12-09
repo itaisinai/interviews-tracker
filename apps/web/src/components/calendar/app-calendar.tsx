@@ -47,7 +47,7 @@ export function AppCalendar<Event extends CalendarEvent = CalendarEvent>({
 
 function renderAppCalendarEvent(event: AppCalendarEvent): ReactNode {
   return (
-    <Surface tone={event.isFuture ? "selected" : "muted"} padding="compact">
+    <Surface tone="muted" padding="compact">
       <Inline wrap after="tight">
         <Badge tone={event.isFuture ? "active" : "neutral"}>{event.isFuture ? "Upcoming" : "Meeting"}</Badge>
         {event.time ? (

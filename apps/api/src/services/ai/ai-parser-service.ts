@@ -455,7 +455,7 @@ export class OpenAiParserService implements AiParserService {
         "You are given a structured email object and derived hints from calendar/text extraction.",
         "Use the structured email and calendar contents to determine the interaction draft yourself.",
         "Use the derived date and notes only as supporting context, not as a type or stage guess.",
-        "If a confirmed meeting explicitly says Phone Call, the type should be Phone Call, not Interview.",
+        "Classify confirmed phone calls using the phone-call rules, including the Hiring Manager Interview exception.",
         "If the email clearly describes a phone call and the stage is not more specific, stage can be Interview.",
         "Prefer the derived date when it comes from a calendar invite or explicit meeting time.",
         "",

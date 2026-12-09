@@ -66,7 +66,7 @@ test("a pipeline row opens details, while its menu stays on the list", () =>
   })
 );
 
-test("the next interview is the earliest upcoming visible interview and opens a regular drawer", () =>
+test("the next visible interview opens a drawer whose Fullscreen action opens the opportunity", () =>
   inWorkspace(async (page, go) => {
     await go("/opportunities");
     const banner = page.getByRole("region", { name: "Next interview" });
@@ -93,9 +93,52 @@ test("the next interview is the earliest upcoming visible interview and opens a 
 
     await trigger.tap();
     await drawer.getByRole("button", { name: "Fullscreen" }).click();
-    await page.waitForURL("**/opportunities/lumenfold?interaction=round-one");
-    await page.getByRole("dialog", { name: "Focused interview" }).waitFor();
+    await page.waitForURL("**/opportunities/lumenfold");
+    await page.getByRole("heading", { name: "Lumenfold" }).waitFor();
+    await waitForClosed(page.locator("dialog"));
   }, { viewport: { width: 390, height: 900 }, hasTouch: true })
+);
+
+test("the interaction editor offers Hiring Manager Interview as a type", () =>
+  inWorkspace(async (page, go) => {
+    await go("/opportunities");
+    await openInterview(page).click();
+    const drawer = interactionDrawer(page);
+    await drawer.getByRole("button", { name: "Edit", exact: true }).click();
+    const type = drawer.getByRole("combobox", { name: /^Type\b/ });
+    await type.selectOption({ label: "Hiring Manager Interview" });
+    assert.equal(await type.inputValue(), "Hiring Manager Interview");
+  })
+);
+
+test("the interaction drawer shows the saved agenda above notes", () =>
+  inWorkspace(async (page, go) => {
+    const agenda = "Discuss system design.\nReview the implementation plan.";
+    await mockApi(page, "/api/interactions", async (route) => {
+      const response = await route.fetch();
+      const interactions = await response.json();
+      await route.fulfill({
+        response,
+        json: interactions.map((item) =>
+          item.slug === "round-one" ? { ...item, agenda, notes: "Bring a diagram." } : item
+        ),
+      });
+    });
+
+    await go("/opportunities");
+    await openInterview(page).click();
+    const drawer = interactionDrawer(page);
+    const agendaHeading = drawer.getByRole("heading", { name: "Agenda", exact: true });
+    const notesHeading = drawer.getByRole("heading", { name: "Notes", exact: true });
+    const agendaText = drawer.getByText(agenda, { exact: true });
+    await agendaText.waitFor();
+    assert.equal(await agendaText.textContent(), agenda);
+    assert.ok((await agendaHeading.boundingBox()).y < (await notesHeading.boundingBox()).y);
+
+    await drawer.getByRole("button", { name: "Edit", exact: true }).click();
+    assert.equal(await drawer.getByRole("textbox", { name: /^Agenda\b/ }).inputValue(), agenda);
+    assert.equal(await agendaHeading.count(), 0);
+  })
 );
 
 test("Escape closes nested feedback and email dialogs while keeping the parent and restoring focus", () =>
@@ -126,6 +169,48 @@ test("Escape closes nested feedback and email dialogs while keeping the parent a
   })
 );
 
+test("the dashboard crosses out completed interactions and keeps ongoing ones readable", () =>
+  inWorkspace(async (page, go) => {
+    await mockApi(page, "/api/interactions", async (route) => {
+      const response = await route.fetch();
+      const interactions = await response.json();
+      const completed = interactions.find((item) => item.slug === "prior-round");
+      const today = { ...completed, status: "DONE", date: "2026-01-07T09:00:00.000Z" };
+      const yesterday = { ...completed, id: "old-completed", slug: "old-completed", status: "DONE" };
+      await route.fulfill({
+        response,
+        json: [...interactions.filter((item) => item.slug !== completed.slug), today, yesterday],
+      });
+    });
+    await mockApi(page, "/api/dashboard", async (route) => {
+      const response = await route.fetch();
+      const dashboard = await response.json();
+      const interview = dashboard.upcomingInteractions.find((item) => item.slug === "round-one");
+      const call = dashboard.upcomingInteractions.find((item) => item.slug === "early-call");
+      dashboard.upcomingInteractions = [
+        { ...interview, date: "2026-01-07T10:00:00.000Z", endDate: "2026-01-07T11:00:00.000Z" },
+        { ...call, date: "2026-01-07T11:30:00.000Z", endDate: "2026-01-07T12:30:00.000Z" },
+      ];
+      await route.fulfill({ response, json: dashboard });
+    });
+
+    await go("/");
+    const ended = page.getByRole("button", { name: /Open interaction for .* \(ended\)/ });
+    const ongoing = page.getByRole("button", { name: "Open interaction for Lumenfold", exact: true });
+    await ended.nth(1).waitFor();
+    assert.equal(await ended.count(), 2);
+    for (const row of await ended.all()) {
+      assert.equal(
+        await row.locator(".line-through").evaluate((element) => getComputedStyle(element).textDecorationLine),
+        "line-through"
+      );
+    }
+    assert.equal(await ongoing.locator(".line-through").count(), 0);
+    await ended.filter({ hasText: "Pollen Quay" }).click();
+    await interactionDrawer(page).waitFor();
+  })
+);
+
 test("calendar hover previews a day and keyboard selection opens its agenda", () =>
   inWorkspace(async (page, go) => {
     await go("/");
@@ -147,6 +232,39 @@ test("calendar hover previews a day and keyboard selection opens its agenda", ()
     const agenda = page.getByRole("region", { name: "Calendar day agenda" });
     await agenda.getByRole("button", { name: /Lumenfold.*Technical Interview/ }).click();
     await interactionDrawer(page).waitFor();
+  })
+);
+
+test("calendar preview aligns borders for past and upcoming interactions", () =>
+  inWorkspace(async (page, go) => {
+    await mockApi(page, "/api/interactions", async (route) => {
+      const response = await route.fetch();
+      const interactions = await response.json();
+      const sameDay = interactions.map((interaction) =>
+        interaction.slug === "prior-round"
+          ? { ...interaction, date: "2026-01-07T10:00:00.000Z", stage: "Technical Interview" }
+          : interaction
+      );
+      await route.fulfill({ response, json: sameDay });
+    });
+    await go("/");
+    await page.getByRole("button", { name: /January 7:.*Phone Call/ }).hover();
+    const preview = page.getByRole("region", { name: "Calendar day preview" });
+    const past = preview.getByRole("button", { name: /Meeting.*Pollen Quay/ });
+    const upcoming = preview.getByRole("button", { name: /Upcoming.*Lumenfold/ });
+    await past.waitFor();
+    await upcoming.waitFor();
+
+    const borders = await preview.getByRole("button").evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const { firstElementChild: card } = button;
+        const { left, width } = card.getBoundingClientRect();
+        const { borderTop, borderTopLeftRadius } = getComputedStyle(card);
+        return { left, width, borderTop, borderTopLeftRadius };
+      })
+    );
+    assert.equal(borders.length, 2);
+    assert.deepEqual(borders[0], borders[1]);
   })
 );
 
@@ -276,6 +394,31 @@ test("the legacy edit URL redirects to its actual opportunity", () =>
       go("/opportunities/lumenfold/edit?source=legacy#details"),
     ]);
     await page.getByRole("heading", { name: "Lumenfold", exact: true }).waitFor();
+  })
+);
+
+test("the desktop brand icon and label align with the sidebar destinations", () =>
+  inWorkspace(async (page, go) => {
+    await go("/");
+    const brand = page.getByRole("banner").getByText("Interview Tracker", { exact: true }).filter({ visible: true });
+    const sidebar = page.getByRole("navigation", { name: "Workspace", exact: true });
+    const dashboard = sidebar.getByRole("link", { name: "Dashboard", exact: true });
+    for (const width of [768, 1360, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      const brandPosition = await brand.evaluate((label) => ({
+        icon: label.parentElement.querySelector("svg").getBoundingClientRect().left,
+        label: label.getBoundingClientRect().left,
+      }));
+      const navPosition = await dashboard.evaluate((link) => {
+        const label = document.createRange();
+        label.selectNode(link.lastChild);
+        return {
+          icon: link.querySelector("svg").getBoundingClientRect().left,
+          label: label.getBoundingClientRect().left,
+        };
+      });
+      assert.deepEqual(brandPosition, navPosition, `${width}px viewport`);
+    }
   })
 );
 
@@ -691,6 +834,14 @@ test("an empty focus query still allows inline interaction selection", () =>
     await page.keyboard.press("Escape");
     await waitForClosed(page.locator("dialog"));
     assert.equal(await timelineEntry.evaluate((element) => document.activeElement === element), true);
+
+    await timelineEntry.click();
+    const initialHistoryLength = await page.evaluate(() => history.length);
+    await drawer.getByRole("button", { name: "Fullscreen" }).click();
+    await waitForClosed(page.locator("dialog"));
+    assert.ok(page.url().endsWith(path));
+    assert.equal(await page.evaluate(() => history.length), initialHistoryLength);
+    assert.equal(await timelineEntry.evaluate((element) => document.activeElement === element), true);
   })
 );
 
@@ -872,6 +1023,7 @@ test("timeline summary, follow-up link and delete are independent actions", () =
     const bookingUrl = fixture.origin + "/synthetic-booking";
     const opportunityUrl = fixture.origin + "/api/opportunities/lumenfold";
     const deletedInteractions = [];
+    let includeLatestFollowUp = false;
     await context.route(bookingUrl, (route) =>
       route.fulfill({ contentType: "text/html", body: "<main><h1>Synthetic booking destination</h1></main>" })
     );
@@ -884,7 +1036,10 @@ test("timeline summary, follow-up link and delete are independent actions", () =
       const response = await route.fetch();
       const opportunity = await response.json();
       const call = opportunity.interactions.find(({ slug }) => slug === "early-call");
-      call.followUp = "Select an interview time: " + bookingUrl;
+      call.date = "2026-01-09T16:00:00.000Z";
+      call.followUp = includeLatestFollowUp ? "Select an interview time: " + bookingUrl : null;
+      const interview = opportunity.interactions.find(({ slug }) => slug === "round-one");
+      interview.followUp = "Review the interview feedback.";
       if (deletedInteractions.length) {
         opportunity.interactions = opportunity.interactions.filter(({ slug }) => slug !== "early-call");
       }
@@ -896,6 +1051,15 @@ test("timeline summary, follow-up link and delete are independent actions", () =
     const summary = main.getByRole("button", { name: /Phone Call/ });
     const callRow = main.getByRole("listitem").filter({ has: page.getByRole("button", { name: /Phone Call/ }) });
     const drawer = interactionDrawer(page);
+    const nextAction = main.getByText("Next action", { exact: true });
+    await callRow.waitFor();
+    assert.equal(await nextAction.count(), 0);
+
+    includeLatestFollowUp = true;
+    await page.reload();
+    await nextAction.waitFor();
+    assert.equal(await main.getByText("Review the interview feedback.", { exact: true }).count(), 0);
+
     for (const key of ["Enter", "Space"]) {
       await summary.press(key);
       const selected = drawer.getByRole("button", { name: /Phone Call/ });
@@ -935,6 +1099,7 @@ test("timeline summary, follow-up link and delete are independent actions", () =
     assert.deepEqual(deletedInteractions, ["/api/interactions/early-call"]);
     const survivingInterview = main.getByRole("button", { name: /Technical Interview/ });
     await survivingInterview.waitFor();
+    await main.getByText("Review the interview feedback.", { exact: true }).waitFor();
     await page.reload();
     await survivingInterview.waitFor();
     assert.equal(await callRow.count(), 0);

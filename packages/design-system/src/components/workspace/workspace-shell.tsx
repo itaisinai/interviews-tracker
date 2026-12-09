@@ -78,10 +78,10 @@ export function WorkspaceShell({
         ref={header}
         className="sticky top-[var(--dev-banner-height,0px)] z-40 border-b border-outline-variant bg-surface-container-lowest"
       >
-        <div className="mx-auto flex min-h-16 max-w-[1536px] items-center justify-between gap-2 px-4 md:px-6">
+        <div className="flex min-h-16 items-center justify-between gap-2 px-4 md:ps-5 md:pe-6">
           <div className="hidden min-w-0 items-center gap-2 md:flex">
-            {sidebarControl}
             {brand}
+            <div className="shrink-0">{sidebarControl}</div>
           </div>
           <div className="flex min-w-0 items-center gap-2 md:hidden">
             {mobileControls ? <div ref={mobileTrigger}>{mobileControls}</div> : null}
@@ -115,7 +115,7 @@ export function WorkspaceShell({
           >
             <nav
               aria-label="Workspace"
-              className="grid gap-1 [&_a[aria-current]]:bg-[rgb(var(--color-action-wash))] [&_a[aria-current]]:font-semibold [&_a[aria-current]]:text-primary [&_a]:flex [&_a]:min-h-11 [&_a]:min-w-0 [&_a]:items-center [&_a]:gap-2.5 [&_a]:rounded-lg [&_a]:px-2.5 [&_a]:text-on-surface-variant [&_a:hover]:bg-surface-container"
+              className="grid gap-1 [&_a[aria-current]]:bg-[rgb(var(--color-action-wash))] [&_a[aria-current]]:font-semibold [&_a[aria-current]]:text-primary [&_a]:grid [&_a]:min-h-11 [&_a]:min-w-0 [&_a]:grid-cols-[2rem_minmax(0,1fr)] [&_a]:items-center [&_a]:gap-2 [&_a]:rounded-lg [&_a]:px-2 [&_a]:text-on-surface-variant [&_a>svg]:justify-self-center [&_a:hover]:bg-surface-container"
             >
               {navigation}
             </nav>

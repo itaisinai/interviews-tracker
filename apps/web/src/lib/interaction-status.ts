@@ -8,6 +8,7 @@ const overdueInteractionTypes = [
   "Interview",
   "Phone Interview",
   "Phone Call",
+  "Hiring Manager Interview",
   "Technical Interview",
   "HR Screen",
   "Recruiter Screen",

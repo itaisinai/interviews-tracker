@@ -188,6 +188,17 @@ export function InteractionSummaryPanel({
       {/* Quick Info */}
       <QuickInfoCard interaction={interaction} />
 
+      {!isEditing && interaction.agenda?.trim() ? (
+        <Surface>
+          <Text as="h3" size="detail" weight="strong" after="normal">
+            Agenda
+          </Text>
+          <Text size="detail" preserveWhitespace>
+            {interaction.agenda}
+          </Text>
+        </Surface>
+      ) : null}
+
       {/* Notes */}
       <NotesCard notes={interaction.notes ?? null} />
 

@@ -74,7 +74,8 @@ export const emailInteractionParserSkill = `
 - Type must be exactly one of: ${interactionTypeSchema.options.join(", ")}.
 - A request to choose an interview time is an Email with status NEEDS_FOLLOW_UP. Use the email receipt date, leave stage, endDate and meetingLink null, and include the booking link in followUp when available.
 - A confirmed calendar or interview invitation => Interview
-- If a confirmed meeting explicitly says Phone Call, type must be Phone Call.
+- If a confirmed meeting explicitly says Phone Call, type must be Phone Call unless the hiring-manager rule applies.
+- For a confirmed phone call with the hiring manager or an interviewer whose stated role is technical, use type Hiring Manager Interview. Use the interviewer's role, not the job opening or the sender's title.
 - If the invite is clearly a phone call, do not collapse it into a generic Interview.
 - Recruiter outreach or general recruiter message => Email
 - Assignment message => Home Assignment

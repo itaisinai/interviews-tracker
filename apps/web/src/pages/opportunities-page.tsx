@@ -42,7 +42,14 @@ type OpportunityListItem = Awaited<ReturnType<typeof api.opportunitiesList>>[num
 
 const deleteMutationKey = ["delete-opportunity"];
 
-const interviewTypes = new Set(["Interview", "Technical Interview", "HR Screen", "Recruiter Screen", "Onsite"]);
+const interviewTypes = new Set([
+  "Interview",
+  "Hiring Manager Interview",
+  "Technical Interview",
+  "HR Screen",
+  "Recruiter Screen",
+  "Onsite",
+]);
 
 const sortOptions = [
   { value: "updated", label: "Newest update" },

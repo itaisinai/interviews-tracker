@@ -54,6 +54,7 @@ export const interactionTypeLabels: Record<InteractionType, string> = {
   Email: "Email",
   "Phone Call": "Phone Call",
   Interview: "Interview",
+  "Hiring Manager Interview": "Hiring Manager Interview",
   "Technical Interview": "Technical Interview",
   "HR Screen": "HR Screen",
   "Recruiter Screen": "Recruiter Screen",

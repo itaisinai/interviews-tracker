@@ -32,7 +32,8 @@ export const interactionTextParserSkill = `
 - Type must be exactly one of: ${interactionTypeSchema.options.join(", ")}.
 - If the message looks like a recruiter outreach, use type Email.
 - If it is a scheduled interview or invite, use type Interview.
-- If the text explicitly says Phone Call, use type Phone Call.
+- If the text explicitly says Phone Call, use type Phone Call unless the hiring-manager rule applies.
+- For a phone call with the hiring manager or an interviewer whose stated role is technical, use type Hiring Manager Interview. Use the interviewer's role, not the job opening or the sender's title.
 - If it is a home assignment, use type Home Assignment.
 - If it is a follow-up, use type Follow-up.
 - If it is an offer, use type Offer.

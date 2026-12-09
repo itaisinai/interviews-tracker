@@ -231,7 +231,7 @@ dialog[open][data-overlay-motion][data-overlay-state="closing"]::backdrop {
   }
 
   [data-workspace-columns][data-sidebar-open="false"] aside nav a {
-    justify-content: center;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

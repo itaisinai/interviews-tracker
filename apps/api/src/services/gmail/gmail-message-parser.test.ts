@@ -343,6 +343,21 @@ test("imports a phone interview booking invitation as an email awaiting follow-u
   assert.equal(confirmed.type, "Phone Call");
   assert.equal(confirmed.date, "2026-12-07T12:00:00.000Z");
   assert.equal(confirmed.meetingLink, "https://meet.google.com/abc-defg-hij");
+
+  const hiringManagerCall = deriveInteractionFromStructuredEmail({
+    ...email,
+    subject: "Confirmed phone interview with Avery Example (Engineering Manager)",
+    plainText: "Confirmed for Mon 7 Dec 2026 14:00 (GMT+2).",
+  });
+  assert.equal(hiringManagerCall.type, "Hiring Manager Interview");
+  assert.equal(hiringManagerCall.personRole, "Engineering Manager");
+
+  const recruiterCall = deriveInteractionFromStructuredEmail({
+    ...email,
+    subject: "Confirmed phone interview with Avery Example (Technical Recruiter)",
+    plainText: "Confirmed for Mon 7 Dec 2026 14:00 (GMT+2).",
+  });
+  assert.equal(recruiterCall.type, "Phone Call");
 });
 
 test("keeps confirmed interviews with quoted booking requests on the meeting parsing path", async () => {

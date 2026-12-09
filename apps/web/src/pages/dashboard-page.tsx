@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { useQuery } from "@tanstack/react-query";
@@ -25,7 +25,8 @@ import { AppCalendar } from "../components/calendar";
 import { InteractionsDrawer } from "../components/interactions-drawer";
 import { buildInteractionCalendarEvents } from "../components/interactions-flow";
 import { api } from "../lib/api";
-import { formatDateTime, initials } from "../lib/format";
+import { formatDateTime, initials, isSameLocalDay } from "../lib/format";
+import { promoteOverdueInteractionStatusForRead } from "../lib/interaction-status";
 import type { Opportunity } from "../lib/types";
 
 function PipelineRecords({ opportunities }: { opportunities: Opportunity[] }) {
@@ -54,6 +55,11 @@ function PipelineRecords({ opportunities }: { opportunities: Opportunity[] }) {
 export function DashboardPage() {
   const navigate = useNavigate();
   const [selectedInteractionId, setSelectedInteractionId] = useState<string | null>(null);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const { data, isError, error, refetch, isFetching } = useQuery({
     queryKey: ["dashboard"],
     queryFn: api.dashboard,
@@ -77,6 +83,17 @@ export function DashboardPage() {
     return <PageErrorState title="Dashboard" description={error.message} onRetry={() => void refetch()} />;
   if (!data)
     return <PageLoadingState title="Dashboard" description="Loading your pipeline and upcoming interactions." />;
+
+  // The dashboard endpoint omits completed interactions. Keep today's completed rows in the list.
+  const displayedInteractions = new Map(data.upcomingInteractions.map((item) => [item.slug, item]));
+  for (const item of interactions.data ?? []) {
+    if (item.status === "DONE" && isSameLocalDay(new Date(item.date), now)) {
+      displayedInteractions.set(item.slug, item);
+    }
+  }
+  const interactionRows = [...displayedInteractions.values()].sort(
+    (left, right) => new Date(left.date).getTime() - new Date(right.date).getTime()
+  );
 
   const totalPipeline = data.counts.activeProcesses + data.counts.potential;
   const pipelineHealth = Math.round((data.counts.activeProcesses / Math.max(1, totalPipeline)) * 100);
@@ -116,21 +133,24 @@ export function DashboardPage() {
                 </Button>
               }
             >
-              {data.upcomingInteractions.length ? (
+              {interactionRows.length ? (
                 <RecordList>
-                  {data.upcomingInteractions.map((item) => {
+                  {interactionRows.map((item) => {
                     const label = item.jobOpportunity?.company?.name ?? item.type;
+                    const { status } = promoteOverdueInteractionStatusForRead(item, now);
+                    const completed = status === "DONE" || status === "NEEDS_FOLLOW_UP";
                     return (
                       <Button
                         key={item.slug}
                         variant="list-row"
                         size="content"
-                        aria-label={`Open interaction for ${label}`}
+                        aria-label={`Open interaction for ${label}${completed ? " (ended)" : ""}`}
                         onClick={() => setSelectedInteractionId(item.slug)}
                       >
                         <TableIdentity
                           initials={initials(label)}
                           label={<bdi>{label}</bdi>}
+                          struckThrough={completed}
                           detail={
                             <>
                               <bdi>{formatDateTime(item.date)}</bdi> · {item.type}
