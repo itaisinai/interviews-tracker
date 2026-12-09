@@ -10,7 +10,8 @@ export type SearchResult = {
 };
 
 export interface CompanySearchProvider {
-  search(query: string, scope?: "linkedin-company"): Promise<SearchResult[]>;
+  search(query: string, scope?: "linkedin-company" | { domain: string }): Promise<SearchResult[]>;
+  getPageContents?(url: string, query: string): Promise<SearchResult | null>;
 }
 
 export type ResearchSource = {
