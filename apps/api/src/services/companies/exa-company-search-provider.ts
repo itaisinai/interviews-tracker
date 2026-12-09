@@ -36,12 +36,13 @@ type ExaContentsResponse = {
 export class ExaCompanySearchProvider implements CompanySearchProvider {
   constructor(private readonly apiKey = process.env.EXA_API_KEY) {}
 
-  async search(query: string): Promise<SearchResult[]> {
+  async search(query: string, scope?: "linkedin-company"): Promise<SearchResult[]> {
     if (!this.apiKey) {
       throw new Error("EXA_API_KEY is required for company research.");
     }
 
-    const timer = createTimer("search", "exa company search", { query });
+    const linkedinSearch = scope === "linkedin-company";
+    const timer = createTimer("search", "exa company search", { query, scope });
     const response = await fetch("https://api.exa.ai/search", {
       method: "POST",
       headers: {
@@ -51,10 +52,10 @@ export class ExaCompanySearchProvider implements CompanySearchProvider {
       body: JSON.stringify({
         query,
         type: "auto",
-        category: "company",
         numResults: 5,
-        text: true,
+        ...(linkedinSearch ? { includeDomains: ["linkedin.com"] } : { category: "company", text: true }),
       }),
+      signal: linkedinSearch ? AbortSignal.timeout(10_000) : undefined,
     });
 
     if (!response.ok) {
@@ -83,7 +84,7 @@ export class ExaCompanySearchProvider implements CompanySearchProvider {
       })
       .filter((result): result is SearchResult => result !== null);
 
-    const hydrated = await this.hydrateMissingContents(results, query);
+    const hydrated = linkedinSearch ? results : await this.hydrateMissingContents(results, query);
     timer.end({ results: hydrated.length });
     return hydrated;
   }

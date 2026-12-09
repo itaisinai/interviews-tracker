@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { createTimer } from "../../lib/logger.js";
+import { createTimer, logger } from "../../lib/logger.js";
 import {
   companyResearchExistingDataSchema,
   companyResearchInputSchema,
@@ -13,6 +13,7 @@ import {
   createCompanySearchProvider,
   type SearchResult,
 } from "./company-search-provider.js";
+import { findLinkedinCompanyPage } from "./linkedin-company-evidence.js";
 
 type CompanyResearchExistingData = z.infer<typeof companyResearchExistingDataSchema>;
 export type CompanyResearchInput = z.infer<typeof companyResearchInputSchema>;
@@ -207,18 +208,6 @@ function extractEmployeesFromText(text: string) {
   return null;
 }
 
-function inferLinkedinUrlFromEvidence(evidence: ResearchEvidence[]) {
-  for (const group of evidence) {
-    for (const result of group.results) {
-      if (getHostname(result.url).includes("linkedin.com")) {
-        return result.url;
-      }
-    }
-  }
-
-  return null;
-}
-
 function getSourceUrlEvidence(employeesSource: string | null, sourceUrl: string) {
   return employeesSource ? `${employeesSource} (${sourceUrl})` : null;
 }
@@ -378,14 +367,11 @@ export function buildResearchNote(result: CompanyResearchResult) {
 function mergeResearchResult(
   input: CompanyResearchInput,
   extracted: CompanyResearchResult,
+  linkedinUrl: string | null,
   evidenceUrls: string[],
   evidence: ResearchEvidence[]
 ): CompanyResearchResult {
   const existing = input.existingCompanyData ?? {};
-  const linkedinUrl =
-    normalizeText(input.linkedinUrl) ||
-    normalizeText(extracted.linkedinUrl) ||
-    normalizeText(inferLinkedinUrlFromEvidence(evidence));
   const funding = mergeValue(existing.funding, extracted.funding);
   const investmentRounds = mergeValue(existing.investmentRounds, extracted.investmentRounds);
   const inferredEmployees = existing.employees ? null : inferEmployeesFromEvidence(evidence);
@@ -404,7 +390,7 @@ function mergeResearchResult(
       input.companyName,
       existing.companySearchName ?? extracted.companySearchName
     ),
-    linkedinUrl: linkedinUrl.length > 0 ? linkedinUrl : null,
+    linkedinUrl,
     funding,
     investmentRounds,
     employees,
@@ -481,10 +467,9 @@ function createResearchExtractor(): ResearchExtractor {
                 "Use only the supplied evidence. Do not invent facts, dates, funding amounts, investors, headcount, customers, or product details.",
                 "companyName is the canonical display name from evidence. companySearchName is only an English/Latin search alias for Gmail and web search. Use it when the input company name is Hebrew or non-Latin, or when evidence clearly shows a common English spelling. For example, טוקו can become Toko or Toku if evidence supports it. Return null if no useful alias is supported.",
                 "Prefer the most reliable sources: company site/blog, Crunchbase, TechCrunch, Calcalist, Globes, CTech, Geektime, VC portfolio pages, LinkedIn/company pages.",
-                "If the evidence includes an official LinkedIn company page URL, return it in linkedinUrl.",
+                "Copy the supplied linkedinUrl or return null if it was not supplied.",
                 "If evidence is weak or conflicting, be conservative, return nulls, and mention uncertainty in rawImportantNotes.",
                 "If existing company data is already present, preserve it unless the evidence is clearly more specific.",
-                "If a LinkedIn URL is provided, treat it as a strong identifier and include it in linkedinUrl in the response unless the evidence proves a different official LinkedIn company page.",
                 "For employees field: return ONLY the number or range. Valid formats: '2800', '1-10', '51-200', '10000+'. Do NOT add words like 'Approximately', '~', 'around', 'about'. Just the raw number or range.",
                 "rawImportantNotes should only contain genuinely important information that doesn't fit in other fields (e.g., conflicting data, unique insights, warnings). Do NOT repeat URLs, LinkedIn links, or data that's already captured in other fields. Keep it concise and only include truly noteworthy items.",
                 "Return compact but useful CRM data.",
@@ -577,14 +562,32 @@ export class CompanyResearchService {
       companyName: normalizeText(input.companyName),
       roleTitle: normalizeText(input.roleTitle) || undefined,
       knownContext: normalizeText(input.knownContext) || undefined,
-      linkedinUrl: normalizeText(input.linkedinUrl) || undefined,
+      linkedinUrl:
+        normalizeText(input.linkedinUrl) ||
+        (!input.forceResearch && normalizeText(input.existingCompanyData?.linkedinUrl)) ||
+        undefined,
       existingCompanyData: input.forceResearch ? {} : (input.existingCompanyData ?? {}),
       forceResearch: input.forceResearch ?? false,
     };
 
     const existing = normalizedInput.existingCompanyData ?? {};
     const queries = buildCompanyResearchQueries(normalizedInput);
-    const evidence = await this.collectEvidence(queries);
+    const searchName = normalizeText(existing.companySearchName) || normalizedInput.companyName;
+    const [evidence, linkedinEvidence] = await Promise.all([
+      this.collectEvidence(queries),
+      normalizedInput.linkedinUrl ? null : this.collectLinkedinEvidence(searchName),
+    ]);
+
+    const linkedinPage = normalizedInput.linkedinUrl
+      ? null
+      : findLinkedinCompanyPage(
+          [normalizedInput.companyName, searchName],
+          [...(linkedinEvidence?.results ?? []), ...evidence.flatMap((item) => item.results)]
+        );
+    if (linkedinPage && linkedinEvidence?.results.includes(linkedinPage.result)) {
+      evidence.push({ query: linkedinEvidence.query, results: [linkedinPage.result] });
+    }
+    const linkedinUrl = normalizedInput.linkedinUrl ?? linkedinPage?.url ?? null;
 
     if (evidence.length === 0) {
       const result = mergeResearchResult(
@@ -592,7 +595,7 @@ export class CompanyResearchService {
         {
           companyName: normalizedInput.companyName,
           companySearchName: existing.companySearchName ?? null,
-          linkedinUrl: normalizedInput.linkedinUrl ?? null,
+          linkedinUrl,
           funding: existing.funding ?? null,
           totalRaised: null,
           roundsCount: null,
@@ -609,6 +612,7 @@ export class CompanyResearchService {
           confidence: "LOW",
           rawImportantNotes: ["No reliable company research results were found."],
         },
+        linkedinUrl,
         [],
         evidence
       );
@@ -619,7 +623,7 @@ export class CompanyResearchService {
       companyName: normalizedInput.companyName,
       roleTitle: normalizedInput.roleTitle,
       knownContext: normalizedInput.knownContext,
-      linkedinUrl: normalizedInput.linkedinUrl,
+      linkedinUrl,
       existingCompanyData: existing,
       evidence,
       missingFields: getMissingResearchFields(existing),
@@ -628,6 +632,7 @@ export class CompanyResearchService {
     const result = mergeResearchResult(
       normalizedInput,
       extracted,
+      linkedinUrl,
       evidence.flatMap((item) => item.results.map((result) => result.url)).filter(isValidUrl),
       evidence
     );
@@ -638,6 +643,17 @@ export class CompanyResearchService {
       ]);
     }
     return result;
+  }
+
+  private async collectLinkedinEvidence(companyName: string): Promise<ResearchEvidence | null> {
+    const query = `${companyName} official LinkedIn company page`;
+    try {
+      const results = await this.provider.search(query, "linkedin-company");
+      return results.length ? { query, results } : null;
+    } catch (error) {
+      logger.error("company_linkedin_search_failed", error, { companyName });
+      return null;
+    }
   }
 
   private async collectEvidence(queries: string[]): Promise<ResearchEvidence[]> {
