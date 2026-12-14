@@ -25,7 +25,6 @@ import { Badge } from "../components/badge";
 import { ContactsList } from "../components/contacts/contacts-list";
 import { InteractionsDrawer } from "../components/interactions-drawer";
 import { ParticipantsCard } from "../components/interactions-drawer/participants-card";
-import { InterviewPreparation } from "../components/interview-preparation";
 import { CompanyDetailsModern } from "../components/opportunity-detail/company-details-modern";
 import { SourceBadge } from "../components/opportunity-detail/source-badge";
 import { Timeline } from "../components/timeline";
@@ -267,7 +266,6 @@ export function OpportunityDetailPage() {
               <div id="contacts-section">
                 <ContactsList opportunitySlug={opportunitySlug} companyName={data.company.name} />
               </div>
-              <InterviewPreparation opportunity={data} />
             </Stack>
           }
           secondary={<CompanyDetailsModern opportunity={data} />}
