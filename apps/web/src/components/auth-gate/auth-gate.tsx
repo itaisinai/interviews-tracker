@@ -1,8 +1,8 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 
 import { Auth0Provider, useAuth0 } from "@auth0/auth0-react";
 
-import { AccessPanel, Button, DetailList, MaterialIcon, WorkspaceBrand } from "@interviews-tracker/design-system";
+import { AccessPanel, Button, DetailList, WorkspaceBrand } from "@interviews-tracker/design-system";
 
 import { setAccessTokenGetter } from "../../lib/api";
 
@@ -18,12 +18,73 @@ const auth0ClientId = import.meta.env.VITE_AUTH0_CLIENT_ID as string | undefined
 const auth0Audience = import.meta.env.VITE_AUTH0_AUDIENCE as string | undefined;
 const allowedEmail = (import.meta.env.VITE_ALLOWED_EMAIL as string | undefined)?.trim().toLowerCase();
 
+const tokenAuthorizationParams = {
+  audience: auth0Audience,
+  scope: "openid profile email",
+};
+
+/** Auth0 error codes that mean the session is gone and a fresh sign-in will fix it. */
+const reloginErrorCodes = [
+  "login_required",
+  "consent_required",
+  "interaction_required",
+  "missing_refresh_token",
+  "invalid_grant",
+];
+const knownErrorCodes = [...reloginErrorCodes, "access_denied"];
+
+const autoReloginKey = "auth:auto-relogin-at";
+const autoReloginWindowMs = 60_000;
+
+type AuthFailure = { code: string | undefined; message: string; details: string };
+
+function describeAuthError(error: unknown, fallbackMessage: string): AuthFailure {
+  const message = error instanceof Error ? error.message : fallbackMessage;
+  const reportedCode = (error as { error?: unknown } | null)?.error;
+  const code =
+    typeof reportedCode === "string" && reportedCode
+      ? reportedCode
+      : knownErrorCodes.find((candidate) => message.includes(candidate));
+
+  return { code, message, details: `Error code: ${code ?? "unknown"}\n${message}` };
+}
+
+function readAutoReloginAt() {
+  try {
+    return Number(window.sessionStorage.getItem(autoReloginKey)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function writeAutoReloginAt(value: number | null) {
+  try {
+    if (value === null) window.sessionStorage.removeItem(autoReloginKey);
+    else window.sessionStorage.setItem(autoReloginKey, String(value));
+  } catch {
+    // Storage can be unavailable (private mode); the guard then degrades to no guard.
+  }
+}
+
+type TokenFailure = AuthFailure & { kind: "relogin" | "relogin-blocked" | "unknown" };
+
 function AuthenticatedOnly({ children }: { children: ReactNode }) {
-  const { error, getAccessTokenSilently, isAuthenticated, isLoading, loginWithRedirect, user } = useAuth0();
+  const { error, getAccessTokenSilently, isAuthenticated, isLoading, loginWithRedirect, logout, user } = useAuth0();
   const [isTokenGetterReady, setIsTokenGetterReady] = useState(false);
-  const [tokenError, setTokenError] = useState<string | null>(null);
+  const [tokenFailure, setTokenFailure] = useState<TokenFailure | null>(null);
+  const [tokenAttempt, setTokenAttempt] = useState(0);
   const email = user?.email?.trim().toLowerCase();
   const hasAllowedEmail = Boolean(allowedEmail && email && email === allowedEmail);
+
+  const signIn = useCallback(
+    () =>
+      loginWithRedirect({
+        authorizationParams: { ...tokenAuthorizationParams, connection: "google-oauth2" },
+        appState: { returnTo: window.location.pathname + window.location.search },
+      }),
+    [loginWithRedirect]
+  );
+  const signOut = () => void logout({ logoutParams: { returnTo: window.location.origin } });
 
   useEffect(() => {
     let cancelled = false;
@@ -32,20 +93,15 @@ function AuthenticatedOnly({ children }: { children: ReactNode }) {
       if (!isAuthenticated || !hasAllowedEmail) {
         setAccessTokenGetter(undefined);
         setIsTokenGetterReady(false);
-        setTokenError(null);
+        setTokenFailure(null);
         return;
       }
 
       try {
         setIsTokenGetterReady(false);
-        setTokenError(null);
+        setTokenFailure(null);
 
-        const token = await getAccessTokenSilently({
-          authorizationParams: {
-            audience: auth0Audience,
-            scope: "openid profile email",
-          },
-        });
+        const token = await getAccessTokenSilently({ authorizationParams: tokenAuthorizationParams });
 
         if (!token) {
           throw new Error("Auth0 returned an empty access token");
@@ -53,33 +109,35 @@ function AuthenticatedOnly({ children }: { children: ReactNode }) {
 
         if (cancelled) return;
 
-        setAccessTokenGetter(() =>
-          getAccessTokenSilently({
-            authorizationParams: {
-              audience: auth0Audience,
-              scope: "openid profile email",
-            },
-          })
-        );
-
+        writeAutoReloginAt(null);
+        setAccessTokenGetter(() => getAccessTokenSilently({ authorizationParams: tokenAuthorizationParams }));
         setIsTokenGetterReady(true);
-      } catch (error) {
+      } catch (caught) {
         if (cancelled) return;
 
         setAccessTokenGetter(undefined);
         setIsTokenGetterReady(false);
 
-        const message = error instanceof Error ? error.message : "Failed to get Auth0 access token";
-        setTokenError(message);
+        const failure = describeAuthError(caught, "Failed to get Auth0 access token");
 
-        if (message.includes("login_required") || message.includes("consent_required")) {
-          void loginWithRedirect({
-            authorizationParams: {
-              audience: auth0Audience,
-              scope: "openid profile email",
-              connection: "google-oauth2",
-            },
-          });
+        if (!failure.code || !reloginErrorCodes.includes(failure.code)) {
+          setTokenFailure({ ...failure, kind: "unknown" });
+          return;
+        }
+
+        const now = Date.now();
+        if (now - readAutoReloginAt() < autoReloginWindowMs) {
+          setTokenFailure({ ...failure, kind: "relogin-blocked" });
+          return;
+        }
+
+        writeAutoReloginAt(now);
+        setTokenFailure({ ...failure, kind: "relogin" });
+        try {
+          await signIn();
+        } catch (redirectError) {
+          if (cancelled) return;
+          setTokenFailure({ ...describeAuthError(redirectError, "Failed to start sign-in"), kind: "unknown" });
         }
       }
     }
@@ -91,25 +149,53 @@ function AuthenticatedOnly({ children }: { children: ReactNode }) {
       setAccessTokenGetter(undefined);
       setIsTokenGetterReady(false);
     };
-  }, [getAccessTokenSilently, hasAllowedEmail, isAuthenticated, loginWithRedirect]);
+    // tokenAttempt re-runs token acquisition when the user presses "Try again".
+  }, [getAccessTokenSilently, hasAllowedEmail, isAuthenticated, signIn, tokenAttempt]);
 
   if (isLoading) {
-    return <AccessPanel brand={brand} title="Loading" description="Checking your session." />;
+    return (
+      <AccessPanel
+        brand={brand}
+        title="Checking your session"
+        description="One moment while we confirm you're signed in."
+      />
+    );
   }
 
   if (error) {
-    return (
-      <AccessPanel brand={brand} title="Login Error" description={error.message}>
-        <Button
-          variant="primary"
-          onClick={() =>
-            void loginWithRedirect({
-              authorizationParams: { connection: "google-oauth2" },
-            })
-          }
+    const failure = describeAuthError(error, error.message);
+
+    if (failure.code === "access_denied") {
+      return (
+        <AccessPanel
+          brand={brand}
+          tone="warning"
+          icon="block"
+          title="Sign-in was cancelled"
+          description="You didn't finish signing in with Google."
+          details={{ content: failure.details }}
         >
-          <MaterialIcon name="login" />
-          Try Again
+          <Button variant="primary" layout="full" leadingIcon="login" onClick={() => void signIn()}>
+            Try again
+          </Button>
+        </AccessPanel>
+      );
+    }
+
+    return (
+      <AccessPanel
+        brand={brand}
+        tone="error"
+        icon="error"
+        title="We couldn't sign you in"
+        description="Something went wrong while signing in. Try again in a moment."
+        details={{ content: failure.details }}
+      >
+        <Button variant="primary" layout="full" leadingIcon="login" onClick={() => void signIn()}>
+          Try again
+        </Button>
+        <Button variant="secondary" layout="full" leadingIcon="logout" onClick={signOut}>
+          Sign out
         </Button>
       </AccessPanel>
     );
@@ -119,18 +205,10 @@ function AuthenticatedOnly({ children }: { children: ReactNode }) {
     return (
       <AccessPanel
         brand={brand}
-        title="Sign in"
-        description="Use your authorized Google account to access Interview Tracker."
+        title="Sign in to Interview Tracker"
+        description="Use your authorized Google account to continue."
       >
-        <Button
-          variant="primary"
-          onClick={() =>
-            void loginWithRedirect({
-              authorizationParams: { connection: "google-oauth2" },
-            })
-          }
-        >
-          <MaterialIcon name="login" />
+        <Button variant="primary" layout="full" leadingIcon="login" onClick={() => void signIn()}>
           Continue with Google
         </Button>
       </AccessPanel>
@@ -141,38 +219,84 @@ function AuthenticatedOnly({ children }: { children: ReactNode }) {
     return (
       <AccessPanel
         brand={brand}
-        title="Access Denied"
-        description="This Google account is not allowed to access this workspace."
+        tone="warning"
+        icon="person_off"
+        title="This account doesn't have access"
+        description={`${user?.email ?? "This Google account"} isn't authorized for this workspace.`}
       >
         <DetailList items={[{ label: "Account", value: user?.email ?? "No email returned by Auth0" }]} />
+        <Button variant="primary" layout="full" leadingIcon="logout" onClick={signOut}>
+          Use a different account
+        </Button>
       </AccessPanel>
     );
   }
 
-  if (tokenError) {
+  if (tokenFailure?.kind === "relogin") {
     return (
-      <AccessPanel brand={brand} title="Token Error" description={tokenError}>
+      <AccessPanel
+        brand={brand}
+        icon="login"
+        title="Signing you in again"
+        description="Your session expired, so we're taking you to Google sign-in."
+        details={{ content: tokenFailure.details }}
+      />
+    );
+  }
+
+  if (tokenFailure?.kind === "relogin-blocked") {
+    return (
+      <AccessPanel
+        brand={brand}
+        tone="warning"
+        icon="schedule"
+        title="Your session expired"
+        description="Sign in again to pick up where you left off."
+        details={{ content: tokenFailure.details }}
+      >
+        <Button variant="primary" layout="full" leadingIcon="login" onClick={() => void signIn()}>
+          Sign in again
+        </Button>
+        <Button variant="secondary" layout="full" leadingIcon="logout" onClick={signOut}>
+          Use a different account
+        </Button>
+      </AccessPanel>
+    );
+  }
+
+  if (tokenFailure) {
+    return (
+      <AccessPanel
+        brand={brand}
+        tone="error"
+        icon="error"
+        title="We couldn't connect to your workspace"
+        description="You're signed in, but we couldn't reach your data. Try again, or sign out and back in."
+        details={{ content: tokenFailure.details }}
+      >
         <Button
           variant="primary"
-          onClick={() =>
-            void loginWithRedirect({
-              authorizationParams: {
-                audience: auth0Audience,
-                scope: "openid profile email",
-                connection: "google-oauth2",
-              },
-            })
-          }
+          layout="full"
+          leadingIcon="refresh"
+          onClick={() => setTokenAttempt((attempt) => attempt + 1)}
         >
-          <MaterialIcon name="login" />
-          Try Again
+          Try again
+        </Button>
+        <Button variant="secondary" layout="full" leadingIcon="logout" onClick={signOut}>
+          Sign out
         </Button>
       </AccessPanel>
     );
   }
 
   if (!isTokenGetterReady) {
-    return <AccessPanel brand={brand} title="Loading" description="Preparing your API session." />;
+    return (
+      <AccessPanel
+        brand={brand}
+        title="Getting your workspace ready"
+        description="Connecting to your interview data."
+      />
+    );
   }
 
   return <>{children}</>;
@@ -185,11 +309,23 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
 
   if (!auth0Domain || !auth0ClientId || !auth0Audience || !allowedEmail) {
+    const missing = Object.entries({
+      VITE_AUTH0_DOMAIN: auth0Domain,
+      VITE_AUTH0_CLIENT_ID: auth0ClientId,
+      VITE_AUTH0_AUDIENCE: auth0Audience,
+      VITE_ALLOWED_EMAIL: allowedEmail,
+    })
+      .filter(([, value]) => !value)
+      .map(([name]) => name);
+
     return (
       <AccessPanel
         brand={brand}
-        title="Auth0 Not Configured"
-        description="Set VITE_AUTH0_DOMAIN, VITE_AUTH0_CLIENT_ID, VITE_AUTH0_AUDIENCE, and VITE_ALLOWED_EMAIL to use the app."
+        tone="error"
+        icon="settings"
+        title="Sign-in isn't set up"
+        description="This deployment is missing its authentication settings."
+        details={{ content: `Missing environment variables: ${missing.join(", ")}` }}
       />
     );
   }
