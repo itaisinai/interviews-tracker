@@ -29,9 +29,12 @@ export interface InteractionDetails {
   }>;
 }
 
-export async function getInteractionDetails(interactionId: string): Promise<InteractionDetails | null> {
-  const interaction = await prisma.interaction.findUnique({
-    where: { id: interactionId },
+export async function getInteractionDetails(
+  interactionId: string,
+  ownerEmail: string
+): Promise<InteractionDetails | null> {
+  const interaction = await prisma.interaction.findFirst({
+    where: { id: interactionId, ownerEmail },
     include: {
       jobOpportunity: {
         select: {
@@ -41,6 +44,7 @@ export async function getInteractionDetails(interactionId: string): Promise<Inte
             select: {
               name: true,
               contacts: {
+                where: { ownerEmail },
                 select: {
                   name: true,
                   title: true,

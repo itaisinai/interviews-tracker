@@ -71,7 +71,14 @@ export function SettingsPage() {
         {gmailConnected && <IgnoredEmailsCard />}
         <PanelGrid>
           {lists.map(([title, kind, key, icon]) => (
-            <OptionList key={kind} title={title} kind={kind} icon={icon} items={(data?.[key] ?? []) as Option[]} />
+            <OptionList
+              key={kind}
+              title={title}
+              kind={kind}
+              icon={icon}
+              items={(data?.[key] ?? []) as Option[]}
+              canDelete={data?.canDeleteOptions === true}
+            />
           ))}
         </PanelGrid>
       </Stack>
@@ -79,7 +86,19 @@ export function SettingsPage() {
   );
 }
 
-function OptionList({ title, kind, icon, items }: { title: string; kind: string; icon: string; items: Option[] }) {
+function OptionList({
+  title,
+  kind,
+  icon,
+  items,
+  canDelete,
+}: {
+  title: string;
+  kind: string;
+  icon: string;
+  items: Option[];
+  canDelete: boolean;
+}) {
   const [label, setLabel] = useState("");
   const queryClient = useQueryClient();
   const mutation = useMutation({
@@ -123,17 +142,19 @@ function OptionList({ title, kind, icon, items }: { title: string; kind: string;
               <Inline as="span">
                 {" "}
                 {item.label}
-                <Button
-                  variant="danger"
-                  size="sm"
-                  aria-label={`Delete option ${item.label}`}
-                  leadingIcon="close"
-                  loading={deleteOption.isPending && deleteOption.variables === item.id}
-                  onClick={() => {
-                    if (window.confirm(`Delete option "${item.label}"? Existing records will be detached from it.`))
-                      deleteOption.mutate(item.id);
-                  }}
-                />
+                {canDelete ? (
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    aria-label={`Delete option ${item.label}`}
+                    leadingIcon="close"
+                    loading={deleteOption.isPending && deleteOption.variables === item.id}
+                    onClick={() => {
+                      if (window.confirm(`Delete option "${item.label}"? Existing records will be detached from it.`))
+                        deleteOption.mutate(item.id);
+                    }}
+                  />
+                ) : null}
               </Inline>
             </Badge>
           ))}

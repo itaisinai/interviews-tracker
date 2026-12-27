@@ -227,7 +227,7 @@ export async function getOpportunitySummaryRecord(slugOrId: string, ownerEmail: 
 
 export async function createOpportunityRecord(input: OpportunityInput, ownerEmail: string, companyId: string) {
   // Get company name for slug generation
-  const company = await prisma.company.findUnique({ where: { id: companyId }, select: { name: true } });
+  const company = await prisma.company.findFirst({ where: { id: companyId, ownerEmail }, select: { name: true } });
   if (!company) throw new Error("Company not found");
 
   try {
@@ -310,7 +310,7 @@ export async function updateOpportunityRecord(
       if (!slug || companyChanged || roleChanged) {
         let companyName = existing.company.name;
         if (companyChanged) {
-          const company = await tx.company.findUnique({ where: { id: companyId }, select: { name: true } });
+          const company = await tx.company.findFirst({ where: { id: companyId, ownerEmail }, select: { name: true } });
           if (!company) throw new Error("Company not found");
           companyName = company.name;
         }

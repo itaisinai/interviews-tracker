@@ -1,5 +1,6 @@
 import { prisma } from "../../lib/prisma.js";
 import { serializeInteraction, serializeInteractionEmails } from "../../lib/serializers.js";
+import { NotFoundError } from "../../lib/slug-resolver.js";
 import { resolveInteractionId } from "../../repositories/interaction-repository.js";
 import { getAccessTokenForEmail } from "../gmail/gmail-auth.js";
 import { fetchJson } from "../gmail/gmail-http.js";
@@ -208,9 +209,14 @@ export async function removeEmailFromInteraction(params: {
     throw new Error(`Unauthorized: interaction belongs to ${interaction.ownerEmail}`);
   }
 
-  await prisma.interactionEmail.delete({
-    where: { id: emailId },
+  // Scope by interaction so an email id from another interaction cannot be deleted
+  const { count } = await prisma.interactionEmail.deleteMany({
+    where: { id: emailId, interactionId },
   });
+
+  if (count === 0) {
+    throw new NotFoundError("Attached email not found");
+  }
 
   // Re-aggregate remaining emails
   await aggregateInteractionEmails(interactionId);

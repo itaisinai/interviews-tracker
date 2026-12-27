@@ -1,4 +1,6 @@
+import type { Prisma } from "@prisma/client";
 import { Router } from "express";
+import { z } from "zod";
 
 import type { AuthenticatedRequest } from "../lib/http.js";
 import { asyncHandler } from "../lib/http.js";
@@ -6,11 +8,40 @@ import { prisma } from "../lib/prisma.js";
 import { personResearchInputSchema } from "../lib/schemas.js";
 import { serializePerson } from "../lib/serializers.js";
 import { resolveOpportunitySlug } from "../lib/slug-resolver.js";
+import { findOrCreateCompanyByName } from "../repositories/company-repository.js";
+import { resolveOpportunityId } from "../repositories/opportunity-repository.js";
 import { createPersonWithSlug, resolvePersonId } from "../repositories/person-repository.js";
 import { applyParsedJobToTimeline, parseCurrentJobDescription } from "../services/people/parse-current-job-service.js";
 import { getPersonResearchService } from "../services/people/person-research-service.js";
 
 export const peopleRouter = Router();
+
+// Request bodies that reach Prisma. `company` is accepted as a name only and resolved per owner,
+// so a relation payload (connect, create, update, delete) can never be passed through.
+const optionalText = z.string().nullish();
+const companyName = z.string().trim();
+
+const personUpdateSchema = z.object({
+  name: optionalText,
+  email: optionalText,
+  linkedinUrl: optionalText,
+  title: optionalText,
+  company: companyName.nullish(),
+  avatarUrl: optionalText,
+});
+
+const jobUpdateSchema = z.object({
+  updatedTimeline: z.array(
+    z
+      .object({
+        company: companyName,
+        positions: z.array(z.object({ title: optionalText }).passthrough()),
+      })
+      .passthrough()
+  ),
+});
+
+const createPersonTargetSchema = z.object({ jobOpportunityId: z.string().min(1).nullish() });
 
 // Log all requests to people routes
 peopleRouter.use((req, _res, next) => {
@@ -129,12 +160,7 @@ peopleRouter.post(
   "/:personId/apply-job-update",
   asyncHandler(async (request: AuthenticatedRequest, response) => {
     const { personId: slugOrId } = request.params;
-    const { updatedTimeline } = request.body;
-
-    if (!updatedTimeline || !Array.isArray(updatedTimeline)) {
-      response.status(400).json({ error: "updatedTimeline is required" });
-      return;
-    }
+    const { updatedTimeline } = jobUpdateSchema.parse(request.body);
 
     // Resolve slug or ID to internal ID
     const personId = await resolvePersonId(slugOrId, request.auth.email);
@@ -147,7 +173,7 @@ peopleRouter.post(
     const updated = await prisma.personResearch.update({
       where: { personId },
       data: {
-        experience: updatedTimeline,
+        experience: updatedTimeline as Prisma.InputJsonValue,
       },
       include: {
         person: true,
@@ -160,7 +186,9 @@ peopleRouter.post(
       await prisma.person.update({
         where: { id: personId },
         data: {
-          company: currentJob.company,
+          companyId: currentJob.company
+            ? await findOrCreateCompanyByName(currentJob.company, request.auth.email)
+            : undefined,
           title: currentJob.positions[0]?.title || null,
         },
       });
@@ -254,7 +282,7 @@ peopleRouter.put(
   "/:personId",
   asyncHandler(async (request: AuthenticatedRequest, response) => {
     const { personId: slugOrId } = request.params;
-    const { name, email, linkedinUrl, title, company, avatarUrl } = request.body;
+    const { name, email, linkedinUrl, title, company, avatarUrl } = personUpdateSchema.parse(request.body);
 
     console.log("[UPDATE PERSON] Updating person:", slugOrId);
 
@@ -265,6 +293,14 @@ peopleRouter.put(
       return;
     }
 
+    // Same rule as POST /: only fill in a missing company. Saving research must not move an existing
+    // contact off their company; a job change goes through apply-job-update.
+    const current = company
+      ? await prisma.person.findUnique({ where: { id: personId }, select: { companyId: true } })
+      : null;
+    const companyId =
+      company && !current?.companyId ? await findOrCreateCompanyByName(company, request.auth.email) : undefined;
+
     const person = await prisma.person.update({
       where: { id: personId },
       data: {
@@ -272,7 +308,7 @@ peopleRouter.put(
         email: email || undefined,
         linkedinUrl: linkedinUrl || undefined,
         title: title || undefined,
-        company: company || undefined,
+        companyId,
         avatarUrl: avatarUrl || undefined,
       },
       include: { research: true },
@@ -316,26 +352,13 @@ peopleRouter.delete(
 peopleRouter.get(
   "/:personId",
   asyncHandler(async (request: AuthenticatedRequest, response) => {
-    const { personId } = request.params;
-
-    // Try finding by ID first (for backward compatibility), then by slug
-    let person = await prisma.person.findUnique({
-      where: { id: personId },
-      include: { research: true },
-    });
-
-    // If not found by ID, try slug
-    if (!person) {
-      person = await prisma.person.findUnique({
-        where: {
-          ownerEmail_slug: {
-            ownerEmail: request.auth.email,
-            slug: personId,
-          },
-        },
-        include: { research: true },
-      });
-    }
+    const personId = await resolvePersonId(request.params.personId, request.auth.email);
+    const person = personId
+      ? await prisma.person.findUnique({
+          where: { id: personId },
+          include: { research: true },
+        })
+      : null;
 
     if (!person) {
       response.status(404).json({ error: "Person not found" });
@@ -350,7 +373,18 @@ peopleRouter.get(
 peopleRouter.post(
   "/",
   asyncHandler(async (request: AuthenticatedRequest, response) => {
-    const { name, email, linkedinUrl, title, avatarUrl, opportunitySlug, jobOpportunityId: providedId } = request.body;
+    const { name, email, linkedinUrl, title, avatarUrl, opportunitySlug } = request.body;
+    const { jobOpportunityId: providedId } = createPersonTargetSchema.parse(request.body);
+
+    // A supplied opportunity must belong to the caller; reject before any write
+    let providedOpportunityId: string | null = null;
+    if (providedId) {
+      providedOpportunityId = await resolveOpportunityId(providedId, request.auth.email);
+      if (!providedOpportunityId) {
+        response.status(404).json({ error: "Opportunity not found" });
+        return;
+      }
+    }
 
     // Resolve slug to ID and get company if provided
     let companyId: string | null = null;
@@ -363,9 +397,9 @@ peopleRouter.post(
         });
         companyId = opportunity?.companyId || null;
       }
-    } else if (providedId) {
+    } else if (providedOpportunityId) {
       const opportunity = await prisma.jobOpportunity.findUnique({
-        where: { id: providedId },
+        where: { id: providedOpportunityId },
         select: { companyId: true },
       });
       companyId = opportunity?.companyId || null;

@@ -128,7 +128,7 @@ async function executeToolCall(toolCall: ToolCall, ownerEmail: string): Promise<
       if (!args.interactionId || typeof args.interactionId !== "string") {
         throw new Error("interactionId is required for getInteractionDetails");
       }
-      return getInteractionDetails(args.interactionId);
+      return getInteractionDetails(args.interactionId, ownerEmail);
 
     case "searchOpportunities":
       if (!args.companyName || typeof args.companyName !== "string") {

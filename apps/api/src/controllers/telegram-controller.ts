@@ -1,6 +1,7 @@
-import type { Request, Response } from "express";
+import type { Response } from "express";
 import { z } from "zod";
 
+import type { AuthenticatedRequest } from "../lib/http.js";
 import { createTimer, logError, logInfo } from "../lib/logger.js";
 import { createOpportunityFromText } from "../services/opportunities/opportunity-text-ingestion-service.js";
 import { classifyMessageIntent } from "../services/telegram/telegram-intent-classifier.js";
@@ -16,7 +17,8 @@ const telegramMessageSchema = z.object({
   text: z.string().trim().min(1),
 });
 
-export async function telegramMessageHandler(request: Request, response: Response) {
+export async function telegramMessageHandler(request: AuthenticatedRequest, response: Response) {
+  const ownerEmail = request.auth.email;
   const input = telegramMessageSchema.parse(request.body);
   const timer = createTimer("telegram", "process message", {
     text: input.text.substring(0, 50),
@@ -65,7 +67,7 @@ export async function telegramMessageHandler(request: Request, response: Respons
 
     if (intent.intent === "CREATE_OPPORTUNITY") {
       try {
-        const opportunity = await createOpportunityFromText(input.text);
+        const opportunity = await createOpportunityFromText(input.text, ownerEmail);
         botResponse = formatOpportunityCreatedMessage(opportunity, webAppBaseUrl);
         opportunityData = opportunity;
       } catch (error: any) {
@@ -84,12 +86,6 @@ export async function telegramMessageHandler(request: Request, response: Respons
       }
     } else {
       try {
-        // Get owner email for queries
-        const ownerEmail = process.env.ALLOWED_EMAIL?.trim().toLowerCase();
-        if (!ownerEmail) {
-          throw new Error("Cannot query opportunities: ALLOWED_EMAIL not configured");
-        }
-
         const queryResponse = await answerOpportunityQuery({
           query: input.text,
           ownerEmail,

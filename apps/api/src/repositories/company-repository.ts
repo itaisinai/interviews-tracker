@@ -5,6 +5,7 @@ import { appendSlugCollisionSuffix, createCompanySlug } from "@interviews-tracke
 
 import { prisma } from "../lib/prisma.js";
 import { companyInputSchema } from "../lib/schemas.js";
+import { NotFoundError } from "../lib/slug-resolver.js";
 
 export type CompanyInput = z.infer<typeof companyInputSchema>;
 
@@ -81,6 +82,13 @@ export async function resolveCompanyId(slugOrId: string, ownerEmail: string) {
 
   const bySlug = await prisma.company.findFirst({ where: { slug: slugOrId, ownerEmail }, select: { id: true } });
   return bySlug?.id ?? null;
+}
+
+/** Resolve a caller-supplied company reference, rejecting anything the caller does not own (404). */
+export async function requireOwnedCompanyId(slugOrId: string, ownerEmail: string) {
+  const id = await resolveCompanyId(slugOrId, ownerEmail);
+  if (!id) throw new NotFoundError("Company not found");
+  return id;
 }
 
 /**

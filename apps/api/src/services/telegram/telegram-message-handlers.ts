@@ -6,7 +6,6 @@
 import { logError } from "../../lib/logger.js";
 
 import { editTelegramMessage, forwardOpportunityTextToBackend, sendTelegramMessage } from "./telegram-api-client.js";
-import { isAuthorizedTelegramUser } from "./telegram-auth.js";
 import { answerOpportunityQuery } from "./telegram-query-answerer.js";
 import {
   formatErrorMessage,
@@ -76,11 +75,6 @@ export async function handleOpportunityQuery(message: TelegramMessage) {
   const loadingMessageId = (loadingResponse as { result?: { message_id?: number } }).result?.message_id;
 
   try {
-    // Authorize the telegram user before accessing sensitive data
-    if (!isAuthorizedTelegramUser(message.fromUserId ?? null, message.chatId)) {
-      throw new Error("Unauthorized: This bot can only be used by authorized users");
-    }
-
     // Get owner email (same logic as opportunity creation)
     const ownerEmail = process.env.ALLOWED_EMAIL?.trim().toLowerCase();
 

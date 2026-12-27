@@ -1,7 +1,7 @@
 import { Router } from "express";
 
 import { telegramMessageHandler } from "../controllers/telegram-controller.js";
-import { asyncHandler } from "../lib/http.js";
+import { asyncHandler, type AuthenticatedRequest } from "../lib/http.js";
 import { logger } from "../lib/logger.js";
 
 export const telegramRouter = Router();
@@ -21,4 +21,4 @@ telegramRouter.use((req, _res, next) => {
  * Endpoint for Telegram bot operations
  * Mimics the Telegram webhook flow without requiring actual Telegram integration
  */
-telegramRouter.post("/query", asyncHandler(telegramMessageHandler));
+telegramRouter.post("/query", asyncHandler<AuthenticatedRequest>(telegramMessageHandler));

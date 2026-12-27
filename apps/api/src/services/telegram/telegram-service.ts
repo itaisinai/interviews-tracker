@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { logError, logInfo } from "../../lib/logger.js";
 
+import { isAuthorizedTelegramUser } from "./telegram-auth.js";
 import { handleHelpCommand, handleStartCommand, handleUnknownCommand, isCommand } from "./telegram-commands.js";
 import { classifyMessageIntent } from "./telegram-intent-classifier.js";
 import { handleOpportunityCreation, handleOpportunityQuery } from "./telegram-message-handlers.js";
@@ -59,6 +60,11 @@ export async function handleTelegramUpdate(update: TelegramUpdate) {
     fromUserId: message.fromUserId,
     username: message.username,
   });
+
+  // Authorize once, before any command, LLM call or backend call
+  if (!isAuthorizedTelegramUser(message.fromUserId, message.chatId)) {
+    return { ignored: true, reason: "unauthorized" };
+  }
 
   // Handle commands
   if (isCommand(message.text)) {

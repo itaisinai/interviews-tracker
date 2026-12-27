@@ -2,6 +2,15 @@ import { prisma } from "../../lib/prisma.js";
 
 import { invalidateOptionsCache } from "./option-catalog-cache.js";
 
+/**
+ * Option lists are shared by all users and deleting one detaches it from everyone's records,
+ * so only the configured owner may delete. Denies when ALLOWED_EMAIL is unset.
+ */
+export function canDeleteOptions(email: string) {
+  const owner = process.env.ALLOWED_EMAIL?.trim().toLowerCase();
+  return Boolean(owner) && email.trim().toLowerCase() === owner;
+}
+
 export async function createDomainOption(label: string) {
   const option = await prisma.domainOption.upsert({ where: { label }, create: { label }, update: {} });
   invalidateOptionsCache();
