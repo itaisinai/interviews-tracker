@@ -1,6 +1,9 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 
+import type { IconTone } from "../material-icon/icon.js";
 import { MaterialIcon } from "../material-icon/index.js";
+
+import { DisclosurePanel } from "./disclosure-panel";
 
 type WorkspaceMenuProps = {
   id: string;
@@ -199,26 +202,65 @@ export function WorkspaceAvatar({
   );
 }
 
+export type AccessPanelTone = "neutral" | "info" | "warning" | "error";
+
+const accessPanelToneStyles: Record<AccessPanelTone, { tile: string; icon: IconTone }> = {
+  neutral: { tile: "bg-surface-container", icon: "muted" },
+  info: { tile: "bg-[rgb(var(--color-info-background))]", icon: "info" },
+  warning: { tile: "bg-warning-container", icon: "warning" },
+  error: { tile: "bg-error-container", icon: "danger" },
+};
+
 export function AccessPanel({
   title,
   description,
   brand,
+  tone = "neutral",
+  icon,
+  details,
   children,
 }: {
   title: string;
   description: string;
   brand?: ReactNode;
+  tone?: AccessPanelTone;
+  /** MaterialIcon name shown in a status tile above the title. */
+  icon?: string;
+  /** Raw diagnostic text, collapsed behind a "Technical details" disclosure. */
+  details?: { label?: string; content: string };
   children?: ReactNode;
 }) {
+  const toneStyle = accessPanelToneStyles[tone];
+  const isAlert = tone === "warning" || tone === "error";
+
   return (
     <main className="grid min-h-dvh place-items-center bg-background px-4 py-10 text-on-background">
-      <section className="grid w-full max-w-md gap-5 rounded-2xl border border-outline-variant bg-surface-container-lowest p-6 sm:p-8">
-        {brand}
-        <div>
-          <h1 className="text-headline-md font-semibold tracking-tight">{title}</h1>
-          <p className="mt-2 break-words text-body-md text-on-surface-variant">{description}</p>
+      <section className="grid w-full min-w-0 max-w-md grid-cols-[minmax(0,1fr)] gap-5 justify-self-center rounded-2xl border border-outline-variant bg-surface-container-lowest p-6 sm:p-8">
+        {brand ? (
+          <>
+            {brand}
+            <hr className="border-outline-variant" />
+          </>
+        ) : null}
+        <div className="grid min-w-0 gap-4">
+          {icon ? (
+            <span aria-hidden="true" className={`grid size-12 place-items-center rounded-xl ${toneStyle.tile}`}>
+              <MaterialIcon name={icon} size={24} tone={toneStyle.icon} />
+            </span>
+          ) : null}
+          <div className="min-w-0" role={isAlert ? "alert" : undefined}>
+            <h1 className="text-headline-md font-semibold tracking-tight">{title}</h1>
+            <p className="mt-2 text-body-md text-on-surface-variant [overflow-wrap:anywhere]">{description}</p>
+          </div>
         </div>
-        {children}
+        {children ? <div className="grid min-w-0 gap-2">{children}</div> : null}
+        {details ? (
+          <DisclosurePanel title={details.label ?? "Technical details"} icon="code">
+            <pre className="whitespace-pre-wrap font-mono text-label-md text-on-surface-variant [overflow-wrap:anywhere] select-all">
+              {details.content}
+            </pre>
+          </DisclosurePanel>
+        ) : null}
       </section>
     </main>
   );
