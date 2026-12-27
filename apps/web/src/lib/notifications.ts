@@ -42,7 +42,6 @@ export function notificationTarget(notification: AppNotification) {
     : `/opportunities/${notification.opportunitySlug}`;
 }
 
-export const NOTIFICATIONS_STORAGE_KEY = "careerflow.notifications";
 export const UNLINKED_INTERACTIONS_MESSAGE = "Update interactions to keep your timeline in sync";
 
 export type InteractionNotificationSource = Pick<Interaction, "slug" | "jobOpportunityId" | "gmailMessageId"> & {

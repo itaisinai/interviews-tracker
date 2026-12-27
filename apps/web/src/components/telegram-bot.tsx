@@ -15,6 +15,8 @@ import {
 
 import { useLocalStorage } from "../hooks/use-local-storage";
 import { api } from "../lib/api";
+import { useCurrentUser } from "../lib/current-user";
+import { CHAT_STORAGE_KEY, readUserData, writeUserData } from "../lib/user-storage";
 
 interface Message {
   role: "user" | "bot";
@@ -38,28 +40,10 @@ interface TelegramResponse {
   error?: string;
 }
 
-const STORAGE_KEY = "telegram-bot-messages";
-
-function loadMessages(): Message[] {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (!stored) return [];
-    const parsed = JSON.parse(stored);
-    return parsed.map((msg: { role: string; text: string; timestamp: string }) => ({
-      ...msg,
-      timestamp: new Date(msg.timestamp),
-    }));
-  } catch {
-    return [];
-  }
-}
-
-function saveMessages(messages: Message[]) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
-  } catch {
-    // Ignore storage errors
-  }
+function loadMessages(user: string): Message[] {
+  const stored = readUserData(CHAT_STORAGE_KEY, user);
+  if (!Array.isArray(stored)) return [];
+  return stored.map((msg: Message) => ({ ...msg, timestamp: new Date(msg.timestamp) }));
 }
 
 function formatMarkdown(text: string): JSX.Element {
@@ -129,7 +113,8 @@ function formatMarkdown(text: string): JSX.Element {
 
 export function TelegramBot() {
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>(() => loadMessages());
+  const user = useCurrentUser();
+  const [messages, setMessages] = useState<Message[]>(() => loadMessages(user));
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -147,8 +132,8 @@ export function TelegramBot() {
 
   // Save messages to localStorage whenever they change
   useEffect(() => {
-    saveMessages(messages);
-  }, [messages]);
+    writeUserData(CHAT_STORAGE_KEY, user, messages);
+  }, [messages, user]);
 
   useEffect(() => {
     if (isOpen) messagesEndRef.current?.scrollIntoView({ block: "nearest" });

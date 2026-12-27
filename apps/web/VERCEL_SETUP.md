@@ -23,7 +23,6 @@ VITE_API_BASE_URL=https://api.interviews.trackylab.com
 VITE_AUTH0_DOMAIN=dev-c1s005zh8spezp0e.us.auth0.com
 VITE_AUTH0_CLIENT_ID=hlI5kn4lePStXeHJohsGqyKnyoBHJtTW
 VITE_AUTH0_AUDIENCE=https://interviews-tracker-api.com
-VITE_ALLOWED_EMAIL=itai.sinai@gmail.com
 VITE_DEV_MODE_BYPASS_AUTH=false
 ```
 
@@ -56,9 +55,6 @@ vercel env add VITE_AUTH0_CLIENT_ID production
 
 vercel env add VITE_AUTH0_AUDIENCE production
 # When prompted, enter: https://interviews-tracker-api.com
-
-vercel env add VITE_ALLOWED_EMAIL production
-# When prompted, enter: itai.sinai@gmail.com
 
 vercel env add VITE_DEV_MODE_BYPASS_AUTH production
 # When prompted, enter: false

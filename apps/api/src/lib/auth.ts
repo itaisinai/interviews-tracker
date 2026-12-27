@@ -22,6 +22,30 @@ function normalizeDomain(domain: string) {
     .replace(/\/$/, "");
 }
 
+/**
+ * Who may use the API: the ALLOWED_EMAILS list plus the owner (ALLOWED_EMAIL).
+ * With neither set the list is empty and everyone is refused; dev mode never reaches this check.
+ */
+function getAllowedEmails() {
+  return new Set(
+    [...(process.env.ALLOWED_EMAILS?.split(",") ?? []), process.env.ALLOWED_EMAIL ?? ""]
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean)
+  );
+}
+
+/** Values of the direct or namespaced `email_verified` claim. */
+function getEmailVerifiedClaims(payload: JWTPayload) {
+  return Object.entries(payload)
+    .filter(([key]) => key === "email_verified" || key.endsWith("/email_verified"))
+    .map(([, value]) => String(value).toLowerCase());
+}
+
+function denyAccess(response: Response) {
+  // The web app shows its access-denied screen for this code, unlike other 403 responses
+  response.status(403).json({ message: "Access denied", code: "ACCESS_DENIED" });
+}
+
 function getAuthConfig() {
   const domain = process.env.AUTH0_DOMAIN;
   const audience = process.env.AUTH0_AUDIENCE;
@@ -32,16 +56,10 @@ function getAuthConfig() {
 
   const normalizedDomain = normalizeDomain(domain);
 
-  // Optional: allowlist of permitted emails (comma-separated)
-  // If not set or empty, all authenticated users are allowed
-  const allowedEmails = process.env.ALLOWED_EMAILS?.trim()
-    .split(",")
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean);
-
   return {
     audience,
-    allowedEmails: allowedEmails && allowedEmails.length > 0 ? new Set(allowedEmails) : undefined,
+    allowedEmails: getAllowedEmails(),
+    requireVerifiedEmail: process.env.AUTH_REQUIRE_VERIFIED_EMAIL?.trim().toLowerCase() === "true",
     issuer: `https://${normalizedDomain}/`,
     jwksUrl: new URL(`https://${normalizedDomain}/.well-known/jwks.json`),
   };
@@ -113,14 +131,20 @@ export async function requireAuth(request: Request, response: Response, next: Ne
 
     if (!email) {
       logger.warn("authentication_failed", { reason: "missing_email_claim" });
-      response.status(403).json({ message: "Access denied" });
+      denyAccess(response);
       return;
     }
 
-    // If allowlist is configured, check if user is permitted
-    if (config.allowedEmails && !config.allowedEmails.has(email)) {
+    const verified = getEmailVerifiedClaims(payload);
+    if (verified.includes("false") || (config.requireVerifiedEmail && !verified.includes("true"))) {
+      logger.warn("authentication_failed", { reason: "email_not_verified", email });
+      denyAccess(response);
+      return;
+    }
+
+    if (!config.allowedEmails.has(email)) {
       logger.warn("authentication_failed", { reason: "email_not_in_allowlist", email });
-      response.status(403).json({ message: "Access denied" });
+      denyAccess(response);
       return;
     }
 

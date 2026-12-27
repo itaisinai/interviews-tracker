@@ -37,7 +37,7 @@ function interaction(slug, day, hour, type, jobOpportunity) {
   };
 }
 
-function fixtureResponses() {
+export function fixtureResponses() {
   const lumen = opportunity("lumenfold", "Lumenfold", "Platform Engineer", "TECHNICAL_SCHEDULED");
   const pollen = opportunity("pollen-quay", "Pollen Quay", "Product Designer", "PHONE_SCHEDULED");
   const earlyInterview = interaction("round-one", 8, 10, "Technical Interview", lumen);

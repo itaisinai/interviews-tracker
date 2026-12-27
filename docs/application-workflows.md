@@ -32,7 +32,7 @@ Purpose: reduce manual interaction entry by finding relevant email/calendar cont
 Flow:
 
 1. User connects Gmail through Google OAuth.
-2. API stores encrypted refresh credentials for the owner.
+2. Google returns to the API, which forwards the code to the web app; the signed-in user who started the flow completes it, and the API stores encrypted refresh credentials for that user.
 3. User opens an opportunity and starts Gmail import.
 4. API searches Gmail using company/role context.
 5. User or AI-assisted flow selects a relevant message.

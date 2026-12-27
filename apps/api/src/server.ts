@@ -23,6 +23,7 @@ import { aiRouter } from "./routes/ai.js";
 import { companiesRouter } from "./routes/companies.js";
 import { dashboardRouter } from "./routes/dashboard.js";
 import { gmailRouter } from "./routes/gmail.js";
+import { gmailCallbackHandler } from "./routes/gmail-callback.js";
 import { healthRouter } from "./routes/health.js";
 import { interactionsRouter } from "./routes/interactions.js";
 import { jobImportsRouter } from "./routes/job-imports.js";
@@ -33,7 +34,6 @@ import { optionsRouter } from "./routes/options.js";
 import { peopleRouter } from "./routes/people.js";
 import { telegramRouter } from "./routes/telegram.js";
 import { webhooksRouter } from "./routes/webhooks.js";
-import { completeGmailOAuth } from "./services/gmail/gmail-service.js";
 
 // Store start time for diagnostics
 process.env.START_TIME = new Date().toISOString();
@@ -105,42 +105,7 @@ app.get("/api/ready", async (_request, response) => {
   }
 });
 
-app.get("/api/gmail/callback", async (request, response, _next) => {
-  try {
-    const code = typeof request.query.code === "string" ? request.query.code : undefined;
-    const state = typeof request.query.state === "string" ? request.query.state : undefined;
-    const error = typeof request.query.error === "string" ? request.query.error : undefined;
-    const frontendOrigin =
-      (process.env.FRONTEND_ORIGIN ?? "http://localhost:5173").split(",")[0] ?? "http://localhost:5173";
-
-    if (error) {
-      const redirect = new URL(frontendOrigin);
-      redirect.searchParams.set("gmailError", error);
-      response.redirect(redirect.toString());
-      return;
-    }
-
-    if (!code || !state) {
-      const redirect = new URL(frontendOrigin);
-      redirect.searchParams.set("gmailError", "Missing Gmail OAuth code or state.");
-      response.redirect(redirect.toString());
-      return;
-    }
-
-    const { redirectTo } = await completeGmailOAuth(code, state);
-    response.redirect(redirectTo);
-  } catch (caughtError) {
-    logger.error("gmail_oauth_callback_failed", caughtError);
-    const frontendOrigin =
-      (process.env.FRONTEND_ORIGIN ?? "http://localhost:5173").split(",")[0] ?? "http://localhost:5173";
-    const redirect = new URL(frontendOrigin);
-    redirect.searchParams.set(
-      "gmailError",
-      caughtError instanceof Error ? caughtError.message : "Gmail connection failed"
-    );
-    response.redirect(redirect.toString());
-  }
-});
+app.get("/api/gmail/callback", gmailCallbackHandler);
 app.use("/webhooks", webhooksRouter);
 app.use("/api", requireAuth);
 app.use("/api/admin", adminRouter);

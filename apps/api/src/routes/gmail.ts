@@ -1,5 +1,6 @@
 import type { Request } from "express";
 import { Router } from "express";
+import { z } from "zod";
 
 import { asyncHandler } from "../lib/http.js";
 import { createTimer } from "../lib/logger.js";
@@ -7,6 +8,7 @@ import { prisma } from "../lib/prisma.js";
 import { gmailConnectRequestSchema } from "../lib/schemas.js";
 import { getAiParserService } from "../services/ai/ai-parser-service.js";
 import {
+  completeGmailOAuth,
   createGmailAuthUrl,
   disconnectGmail,
   findGmailOpportunityCandidates,
@@ -60,6 +62,21 @@ gmailRouter.post(
     const authUrl = createGmailAuthUrl(request.auth.email, returnTo);
     timer.end();
     response.json({ authUrl });
+  })
+);
+
+const completeConnectSchema = z.object({ code: z.string().min(1), state: z.string().min(1) });
+
+gmailRouter.post(
+  "/connect/complete",
+  asyncHandler(async (request, response) => {
+    if (!request.auth?.email) {
+      response.status(401).json({ message: "Missing authenticated email." });
+      return;
+    }
+
+    const { code, state } = completeConnectSchema.parse(request.body);
+    response.json(await completeGmailOAuth({ code, state, auth0Email: request.auth.email }));
   })
 );
 

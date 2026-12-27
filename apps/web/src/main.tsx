@@ -9,12 +9,14 @@ import { AppErrorBoundary } from "./components/app-layout/app-error-boundary";
 import { AuthGate } from "./components/auth-gate";
 import { NotificationsProvider } from "./components/notifications";
 import { queryClient } from "./lib/query-client";
+import { removeUnscopedUserData } from "./lib/user-storage";
 import { initialTheme } from "./lib/workspace-theme";
 
 import "@interviews-tracker/design-system/styles/tokens.css";
 import "@interviews-tracker/design-system/styles/web.css";
 
 document.documentElement.dataset.theme = initialTheme();
+removeUnscopedUserData();
 
 function LegacyOpportunityEditRedirect() {
   const { slug = "" } = useParams();

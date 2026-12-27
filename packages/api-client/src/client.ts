@@ -85,6 +85,13 @@ export function setAccessTokenGetter(getter: AccessTokenGetter | undefined) {
   accessTokenGetter = getter;
 }
 
+let accessDeniedHandler: (() => void) | undefined;
+
+/** Called when the API refuses this account altogether, as opposed to refusing one action. */
+export function setAccessDeniedHandler(handler: (() => void) | undefined) {
+  accessDeniedHandler = handler;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!accessTokenGetter) {
     throw new Error("API auth token is not ready");
@@ -110,7 +117,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
 
   if (!response.ok) {
-    throw await getApiError(response);
+    const error = await getApiError(response);
+    if (response.status === 403 && error.code === "ACCESS_DENIED") accessDeniedHandler?.();
+    throw error;
   }
 
   if (response.status === 204) {
@@ -225,6 +234,8 @@ export const api = {
   gmailStatus: () => request<GmailStatus>("/gmail/status"),
   gmailConnect: (body: { returnTo?: string }) =>
     request<GmailConnectResponse>("/gmail/connect", { method: "POST", body: JSON.stringify(body) }),
+  gmailCompleteConnect: (body: { code: string; state: string }) =>
+    request<{ connected: boolean }>("/gmail/connect/complete", { method: "POST", body: JSON.stringify(body) }),
   gmailDisconnect: () => request<void>("/gmail/connection", { method: "DELETE" }),
   gmailSearch: (opportunitySlug: string) =>
     request<GmailSearchResponse>(`/opportunities/${opportunitySlug}/gmail/search`),

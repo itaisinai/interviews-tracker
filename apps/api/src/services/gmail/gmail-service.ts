@@ -32,6 +32,7 @@ export type GmailEmailExtractionAnalysis = z.infer<typeof gmailEmailExtractionAn
 export type GmailParsedInteraction = z.infer<typeof gmailInteractionDraftSchema>;
 
 export {
+  buildGmailCallbackRedirect,
   completeGmailOAuth,
   createGmailAuthUrl,
   disconnectGmail,
@@ -44,8 +45,8 @@ export {
   GMAIL_RECONNECT_REQUIRED_CODE,
   GMAIL_RECONNECT_REQUIRED_MESSAGE,
   GMAIL_SCOPE,
+  GmailOAuthStateError,
   GmailReconnectRequiredError,
-  handleGmailCallback,
   resolveRefreshTokenForOAuthCallback,
   STATE_TTL_MS,
 } from "./gmail-auth.js";

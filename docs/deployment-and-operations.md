@@ -127,10 +127,41 @@ VITE_API_BASE_URL
 VITE_AUTH0_DOMAIN
 VITE_AUTH0_CLIENT_ID
 VITE_AUTH0_AUDIENCE
-VITE_ALLOWED_EMAIL
 ```
 
 Optional services include Sentry and external research providers such as Exa/Perplexity depending on the configured provider path.
+
+## Who can sign in
+
+The API alone decides. Allowed addresses are `ALLOWED_EMAIL` (the owner, always included) plus the optional
+comma-separated `ALLOWED_EMAILS`, compared case-insensitively. An account outside the list gets `403` with code
+`ACCESS_DENIED`, and the web app shows its access-denied screen. The web app has no allowlist of its own.
+Changes take effect when the ECS service restarts.
+
+The access token must carry the email, and should say whether it is verified. Both come from an Auth0
+post-login Action (Actions, Library, then add it to the Login flow):
+
+```js
+exports.onExecutePostLogin = async (event, api) => {
+  const namespace = "https://interviews-tracker";
+  api.accessToken.setCustomClaim(`${namespace}/email`, event.user.email);
+  api.accessToken.setCustomClaim(`${namespace}/email_verified`, event.user.email_verified === true);
+};
+```
+
+If an Action already adds the email, add only the `email_verified` line to it. A token that says the email is
+unverified is always rejected. A token without the claim is accepted unless `AUTH_REQUIRE_VERIFIED_EMAIL=true`.
+To require it:
+
+1. Deploy the Action and confirm the owner's Auth0 user shows a verified email.
+2. Wait for access tokens issued before the Action to expire, or sign out and in again.
+3. Set `AUTH_REQUIRE_VERIFIED_EMAIL=true` in Parameter Store and restart the service.
+
+## Gmail connection
+
+`GMAIL_REDIRECT_URI` points at the API (`/api/gmail/callback`). That route stores nothing: it sends the browser
+back to the web app (the first `FRONTEND_ORIGIN`), which completes the connection with an authenticated
+`POST /api/gmail/connect/complete`. Only the user who started the flow can complete it, within 10 minutes.
 
 ## Secret verification
 

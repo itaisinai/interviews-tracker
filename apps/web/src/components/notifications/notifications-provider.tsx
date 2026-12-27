@@ -1,36 +1,32 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 
 import { useQuery } from "@tanstack/react-query";
 
 import { api } from "../../lib/api";
+import { useCurrentUser } from "../../lib/current-user";
 import {
   activeNotifications,
   type AppNotification,
   buildUnlinkedInteractionNotifications,
   fromPersistentNotification,
-  NOTIFICATIONS_STORAGE_KEY,
   syncNotifications,
 } from "../../lib/notifications";
+import { NOTIFICATIONS_STORAGE_KEY, readUserData, writeUserData } from "../../lib/user-storage";
 
 import { NotificationsContext, type NotificationsContextValue } from "./notifications-context";
 
-function readStoredNotifications() {
-  if (typeof window === "undefined") return [];
-  try {
-    const value = window.localStorage.getItem(NOTIFICATIONS_STORAGE_KEY);
-    return value ? (JSON.parse(value) as AppNotification[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeStoredNotifications(notifications: AppNotification[]) {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(notifications));
+function readStoredNotifications(user: string) {
+  const stored = readUserData(NOTIFICATIONS_STORAGE_KEY, user);
+  return Array.isArray(stored) ? (stored as AppNotification[]) : [];
 }
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
-  const [notifications, setNotifications] = useState<AppNotification[]>(readStoredNotifications);
+  const user = useCurrentUser();
+  const [notifications, setNotifications] = useState<AppNotification[]>(() => readStoredNotifications(user));
+  const writeStoredNotifications = useCallback(
+    (next: AppNotification[]) => writeUserData(NOTIFICATIONS_STORAGE_KEY, user, next),
+    [user]
+  );
   const interactionsQuery = useQuery({
     queryKey: ["interactions", "notifications"],
     queryFn: api.interactions,
@@ -56,7 +52,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       writeStoredNotifications(next);
       return next;
     });
-  }, [interactionsQuery.data]);
+  }, [interactionsQuery.data, writeStoredNotifications]);
 
   useEffect(() => {
     if (!persistentQuery.data) return;
@@ -69,7 +65,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       writeStoredNotifications(next);
       return next;
     });
-  }, [interactionsQuery.data, persistentQuery.data]);
+  }, [interactionsQuery.data, persistentQuery.data, writeStoredNotifications]);
 
   useEffect(() => {
     const loadedPersistentUnread = notifications.filter(
@@ -131,7 +127,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         });
       },
     };
-  }, [notifications, persistentQuery, unreadQuery]);
+  }, [notifications, persistentQuery, unreadQuery, writeStoredNotifications]);
 
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>;
 }

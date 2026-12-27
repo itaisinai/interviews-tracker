@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { ZodError } from "zod";
 
-import { GmailReconnectRequiredError } from "../services/gmail/gmail-service.js";
+import { GmailOAuthStateError, GmailReconnectRequiredError } from "../services/gmail/gmail-service.js";
 import { PersonResearchProviderError } from "../services/people/exa-provider.js";
 
 import { logger } from "./logger.js";
@@ -29,6 +29,10 @@ export function errorHandler(error: unknown, request: Request, response: Respons
   if (error instanceof GmailReconnectRequiredError) {
     const gmailError = error as GmailReconnectRequiredError;
     return response.status(gmailError.statusCode).json({ code: gmailError.code, message: gmailError.message });
+  }
+
+  if (error instanceof GmailOAuthStateError) {
+    return response.status(error.statusCode).json({ message: error.message });
   }
 
   if (error instanceof PersonResearchProviderError) {
