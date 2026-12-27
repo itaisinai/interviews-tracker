@@ -252,6 +252,31 @@ export async function updateCompanyRecord(slugOrId: string, input: Partial<Compa
   return company;
 }
 
+/**
+ * Set only the facts the caller's company does not have yet; a saved value is never replaced or cleared.
+ * For facts that arrive with something else, such as a new opportunity. Explicit company edits use updateCompanyRecord.
+ */
+export async function fillEmptyCompanyFields(
+  companyId: string,
+  facts: Prisma.CompanyUncheckedUpdateManyInput,
+  ownerEmail: string
+) {
+  let filled = 0;
+  for (const [field, value] of Object.entries(facts)) {
+    if (typeof value !== "string" || !value.trim()) continue;
+    // Relation ids are null when unset; text can also have been saved as "".
+    const empty: Prisma.CompanyWhereInput[] = [{ [field]: null }];
+    if (!field.endsWith("Id")) empty.push({ [field]: "" });
+    // The emptiness check is part of the write, so a concurrent edit cannot be overwritten.
+    const result = await prisma.company.updateMany({
+      where: { id: companyId, ownerEmail, OR: empty },
+      data: { [field]: value },
+    });
+    filled += result.count;
+  }
+  return filled;
+}
+
 export async function deleteCompanyRecord(slugOrId: string, ownerEmail: string) {
   const id = await resolveCompanyId(slugOrId, ownerEmail);
   if (!id) return false;
