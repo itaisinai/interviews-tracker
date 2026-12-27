@@ -20,7 +20,10 @@ test("identifies the company only from a participant's own domain", () => {
   const port = { companyName: "Port.io" };
   assert.equal(hasCompanyParticipant("Who: Dana dana@port.io", port), true);
   assert.equal(hasCompanyParticipant("Who: Dana dana@eu.port.io", port), true);
+  assert.equal(hasCompanyParticipant("Who: Dana dana@port.co.il", port), true);
   assert.equal(hasCompanyParticipant("Who: Dana dana@support.com", port), false);
+  assert.equal(hasCompanyParticipant("Who: Dana dana@port.com.attacker.org", port), false);
+  assert.equal(hasCompanyParticipant("Who: Dana dana@port.attacker.co.il", port), false);
   assert.equal(hasCompanyParticipant("Who: Dana dana@other.com. We use Port", port), false);
   assert.equal(
     hasCompanyParticipant("dana@other.com https://teams.microsoft.com/l/1", { companyName: "Microsoft" }),
