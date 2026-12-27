@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { createTimer } from "../lib/logger.js";
 import { interactionInputSchema, jobStatusSchema, opportunitySourceSchema } from "../lib/schemas.js";
+import { requireOwnedCompanyId } from "../repositories/company-repository.js";
 import {
   getOpportunityRecord,
   getOpportunitySummaryRecord,
@@ -110,7 +111,7 @@ export function getOpportunityHandler(request: AuthenticatedRequest) {
   return getOpportunity(request.params.slugOrId, request.auth.email);
 }
 
-export function updateOpportunityHandler(request: AuthenticatedRequest) {
+export async function updateOpportunityHandler(request: AuthenticatedRequest) {
   // Support partial updates (PATCH-style)
   // Don't validate companyId/companyName requirement for updates - repository will use existing
   const partialSchema = z.object({
@@ -130,7 +131,13 @@ export function updateOpportunityHandler(request: AuthenticatedRequest) {
     domainIds: z.array(z.string()).optional(),
   });
 
-  return updateOpportunity(request.params.slugOrId, partialSchema.parse(request.body), request.auth.email);
+  const input = partialSchema.parse(request.body);
+
+  // companyId is not an updatable field here (the schema drops it), but a foreign one is still refused
+  const { companyId } = z.object({ companyId: z.string().nullish() }).parse(request.body);
+  if (companyId) await requireOwnedCompanyId(companyId, request.auth.email);
+
+  return updateOpportunity(request.params.slugOrId, input, request.auth.email);
 }
 
 export function deleteOpportunityHandler(request: AuthenticatedRequest) {

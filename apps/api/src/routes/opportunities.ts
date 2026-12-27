@@ -28,6 +28,7 @@ import {
   serializeOpportunity,
   serializePerson,
 } from "../lib/serializers.js";
+import { resolveOpportunityId } from "../repositories/opportunity-repository.js";
 
 type AuthenticatedRequest = Request & { auth: { email: string } };
 
@@ -236,13 +237,15 @@ opportunitiesRouter.get(
   "/:slugOrId/contacts",
   asyncHandler(async (request, response) => {
     const { slugOrId } = request.params;
+    const ownerEmail = (request as AuthenticatedRequest).auth.email;
 
-    const opportunity = await prisma.jobOpportunity.findFirst({
-      where: {
-        OR: [{ id: slugOrId }, { slug: slugOrId }],
-      },
-      include: { company: true },
-    });
+    const opportunityId = await resolveOpportunityId(slugOrId, ownerEmail);
+    const opportunity = opportunityId
+      ? await prisma.jobOpportunity.findFirst({
+          where: { id: opportunityId, ownerEmail },
+          select: { companyId: true },
+        })
+      : null;
 
     if (!opportunity) {
       response.status(404).json({ error: "Opportunity not found" });
@@ -250,7 +253,7 @@ opportunitiesRouter.get(
     }
 
     const contacts = await prisma.person.findMany({
-      where: { companyId: opportunity.company.id },
+      where: { companyId: opportunity.companyId, ownerEmail },
       include: { research: true, company: true },
       orderBy: { updatedAt: "desc" },
     });

@@ -2,7 +2,7 @@ import type { z } from "zod";
 
 import { logger } from "../../lib/logger.js";
 import type { opportunityInputSchema } from "../../lib/schemas.js";
-import { findOrCreateCompanyByName } from "../../repositories/company-repository.js";
+import { findOrCreateCompanyByName, requireOwnedCompanyId } from "../../repositories/company-repository.js";
 import {
   createOpportunityRecord,
   deleteOpportunityRecord,
@@ -40,7 +40,7 @@ export async function createOpportunity(
   let companyId: string;
 
   if (input.companyId) {
-    companyId = input.companyId;
+    companyId = await requireOwnedCompanyId(input.companyId, ownerEmail);
     logger.operational("create_opportunity_called", { source: "api", companyId });
   } else if (input.companyName) {
     // Auto-create or find company by name for backward compatibility
@@ -119,10 +119,12 @@ export async function updateOpportunity(id: string, input: Partial<OpportunityIn
   // Handle company change if companyName provided (optional for partial updates)
   let companyId: string | undefined;
 
+  const suppliedCompanyId = input.companyId ? await requireOwnedCompanyId(input.companyId, ownerEmail) : undefined;
+
   if (input.companyName) {
     companyId = await findOrCreateCompanyByName(input.companyName, ownerEmail);
-  } else if (input.companyId) {
-    companyId = input.companyId;
+  } else {
+    companyId = suppliedCompanyId;
   }
 
   const opportunity = await updateOpportunityRecord(id, input, ownerEmail, companyId);

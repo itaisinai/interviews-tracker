@@ -133,7 +133,7 @@ export const api = {
       advancedStatusOpportunities: Opportunity[];
       needingFollowUp: Opportunity[];
     }>("/dashboard"),
-  options: () => request<OptionsResponse>("/options"),
+  options: () => request<OptionsResponse & { canDeleteOptions?: boolean }>("/options"),
   addDomain: (label: string) => request("/options/domain", { method: "POST", body: JSON.stringify({ label }) }),
   addOption: (kind: string, label: string) =>
     request(`/options/${kind}`, { method: "POST", body: JSON.stringify({ label }) }),

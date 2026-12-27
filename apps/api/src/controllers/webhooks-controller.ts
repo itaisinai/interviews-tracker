@@ -29,7 +29,13 @@ export async function createOpportunityFromWebhookHandler(request: Request) {
   });
 
   try {
-    const opportunity = await createOpportunityFromText(input.text, undefined, "TELEGRAM");
+    // The webhook has no authenticated user, so it acts for the configured owner
+    const ownerEmail = process.env.ALLOWED_EMAIL?.trim().toLowerCase();
+    if (!ownerEmail) {
+      throw new Error("Cannot create opportunity: ALLOWED_EMAIL not configured");
+    }
+
+    const opportunity = await createOpportunityFromText(input.text, ownerEmail, "TELEGRAM");
     timer.end({ opportunityId: opportunity.id, company: opportunity.company.name });
     return { opportunity };
   } catch (error) {

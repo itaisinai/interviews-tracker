@@ -59,18 +59,11 @@ export async function buildOpportunityInputFromParsedJobDescription(
 
 export async function createOpportunityFromText(
   text: string,
-  ownerEmail?: string,
+  ownerEmail: string,
   source: "TELEGRAM" | "CHATBOT" = "CHATBOT"
 ) {
   const parsed = await getAiParserService().parseJobDescription(text);
   const input = await buildOpportunityInputFromParsedJobDescription(parsed, source);
 
-  // For webhook calls without auth, use ALLOWED_EMAIL as the owner
-  const owner = ownerEmail ?? process.env.ALLOWED_EMAIL?.trim().toLowerCase();
-
-  if (!owner) {
-    throw new Error("Cannot create opportunity: no owner email provided and ALLOWED_EMAIL not configured");
-  }
-
-  return createOpportunity(input, owner);
+  return createOpportunity(input, ownerEmail);
 }
