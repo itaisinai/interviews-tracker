@@ -34,7 +34,7 @@ test("job parser prompt includes the reusable Alta guidance", () => {
   assert.match(prompt, /AI ingestion engine for a personal Job Search CRM, not a summarizer/);
   assert.match(
     prompt,
-    /Highest priority: company name, role title, process stage, recruiter or company reached out, next expected action/
+    /Highest priority: company name \(actual employer\), product\/division \(if mentioned\), role title, process stage/
   );
   assert.match(prompt, /Never invent salary, funding, dates, team size, customers, or technologies/);
   assert.match(prompt, /"חברת Alta" => companyName: Alta/);
@@ -49,7 +49,7 @@ test("openai parser regression for the Alta recruiter message", async () => {
   globalThis.fetch = (async (_input, init) => {
     requestBodies.push(String(init?.body ?? ""));
 
-    return new Response(JSON.stringify({ output_text: JSON.stringify(expected) }), {
+    return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(expected) } }] }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
     });
@@ -70,9 +70,9 @@ test("openai parser regression for the Alta recruiter message", async () => {
     assert.deepEqual(parsed.role.techStack, expected.role.techStack);
 
     const request = JSON.parse(requestBodies[0] ?? "{}") as {
-      input?: Array<{ role?: string; content?: Array<{ type?: string; text?: string }> }>;
+      messages?: Array<{ role?: string; content?: string }>;
     };
-    const systemPrompt = request.input?.[0]?.content?.[0]?.text ?? "";
+    const systemPrompt = request.messages?.[0]?.content ?? "";
 
     assert.match(systemPrompt, /AI ingestion engine for a personal Job Search CRM, not a summarizer/);
     assert.match(systemPrompt, /"חברת Alta" => companyName: Alta/);
@@ -90,19 +90,25 @@ test("openai interaction parser schema includes meetingLink", async () => {
 
     return new Response(
       JSON.stringify({
-        output_text: JSON.stringify({
-          date: "2026-06-14T10:00:00.000Z",
-          type: "Interview",
-          stage: "Interview",
-          status: "SCHEDULED",
-          personName: null,
-          personRole: null,
-          agenda: null,
-          meetingLink: "https://meet.google.com/abc-defg-hij",
-          notes: null,
-          outcome: null,
-          followUp: null,
-        }),
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                date: "2026-06-14T10:00:00.000Z",
+                type: "Interview",
+                stage: "Interview",
+                status: "SCHEDULED",
+                personName: null,
+                personRole: null,
+                agenda: null,
+                meetingLink: "https://meet.google.com/abc-defg-hij",
+                notes: null,
+                outcome: null,
+                followUp: null,
+              }),
+            },
+          },
+        ],
       }),
       {
         status: 200,
@@ -122,11 +128,12 @@ test("openai interaction parser schema includes meetingLink", async () => {
     assert.equal(parsed.meetingLink, "https://meet.google.com/abc-defg-hij");
 
     const request = JSON.parse(requestBodies[0] ?? "{}") as {
-      text?: { format?: { schema?: { required?: string[]; properties?: Record<string, unknown> } } };
+      response_format?: { json_schema?: { schema?: { required?: string[]; properties?: Record<string, unknown> } } };
     };
 
-    assert.ok(request.text?.format?.schema?.required?.includes("meetingLink"));
-    assert.ok(Object.hasOwn(request.text?.format?.schema?.properties ?? {}, "meetingLink"));
+    const schema = request.response_format?.json_schema?.schema;
+    assert.ok(schema?.required?.includes("meetingLink"));
+    assert.ok(Object.hasOwn(schema?.properties ?? {}, "meetingLink"));
   } finally {
     globalThis.fetch = originalFetch;
   }

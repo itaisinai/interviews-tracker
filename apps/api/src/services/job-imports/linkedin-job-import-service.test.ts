@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { randomUUID } from "node:crypto";
+import test, { after, before, describe } from "node:test";
+
+import { prisma } from "../../lib/prisma.js";
+import { stubOutboundFetch, useIsolationDatabase } from "../../test-support/isolation.js";
+import { companyResearchJobService } from "../background-jobs/company-research-job-service.js";
 
 import {
   extractLinkedinJobIdFromUrl,
@@ -7,6 +12,8 @@ import {
   LinkedinJobImportService,
   type NormalizedLinkedinJob,
 } from "./linkedin-job-import-service.js";
+
+const enabled = useIsolationDatabase();
 
 const normalized: NormalizedLinkedinJob = {
   company: {
@@ -90,27 +97,47 @@ test("valid LinkedIn import maps LLM output into createOpportunity input", async
   assert.equal(createOwner, "user@example.com");
   assert.deepEqual(createInput, {
     companyName: "Example Company",
-    companySearchName: "Example Company",
     roleTitle: "Senior Full Stack Engineer",
     pipelineType: "POTENTIAL",
     status: "RESEARCH_LEAD",
     source: "LINKEDIN",
     jobUrl: "https://www.linkedin.com/jobs/view/4428934873/",
     sourceUrl: "https://www.linkedin.com/jobs/view/4428934873/",
-    linkedinUrl: "https://www.linkedin.com/company/example/",
     linkedinJobId: "4428934873",
-    location: "Tel Aviv District, Israel",
-    companyDescription: "Builds useful developer tools.",
-    productDescription: "Industry: Developer Tools",
-    techStack: "TypeScript, Node.js, React",
     notes:
       "Senior full-stack role on developer tooling.\n\nEmployment type: Full-time\n\nSeniority: Senior\n\nWorkplace type: hybrid\n\nWork on product engineering.\n\nResponsibilities:\n- Build APIs\n\nRequirements:\n- TypeScript\n- Node.js\n\nNice to have:\n- React\n\nOriginal job description:\nOriginal LinkedIn description",
     nextStep: "Review imported LinkedIn job details",
     domainIds: [],
+    companySearchName: "example company",
+    companyLinkedinUrl: "https://www.linkedin.com/company/example/",
+    location: "Tel Aviv District, Israel",
+    companyDescription: "Builds useful developer tools.",
+    productDescription: "Industry: Developer Tools",
+    techStack: "TypeScript, Node.js, React",
   });
   assert.equal(result.created, true);
   assert.equal(result.duplicate, false);
   assert.deepEqual(result.warnings, ["Check compensation manually"]);
+});
+
+test("valid LinkedIn import passes extracted company details to createOpportunity", async () => {
+  let createInput: Record<string, unknown> = {};
+  const service = new LinkedinJobImportService({
+    normalizer: { normalize: async () => normalized },
+    findDuplicate: async () => null,
+    findExistingByCompanyRole: async () => null,
+    createOpportunity: async (input) => {
+      createInput = input;
+      return { id: "opp_1" };
+    },
+  });
+  await service.importFromLinkedin(
+    { sourceUrl: "https://www.linkedin.com/jobs/view/4428934873/", rawText: "Senior Full Stack Engineer" },
+    "user@example.com"
+  );
+  assert.equal(createInput.location, "Tel Aviv District, Israel");
+  assert.equal(createInput.companyDescription, "Builds useful developer tools.");
+  assert.equal(createInput.techStack, "TypeScript, Node.js, React");
 });
 
 test("duplicate LinkedIn import returns existing opportunity without normalizing or creating", async () => {
@@ -249,4 +276,116 @@ test("LinkedIn import returns duplicate when normalized company and role match a
   assert.equal(result.duplicate, true);
   assert.equal(result.opportunityId, "manual_opp");
   assert.match(result.warnings.join("\n"), /same company and role title/);
+});
+
+describe("LinkedIn import company details (database)", { skip: !enabled }, () => {
+  const run = randomUUID().slice(0, 8);
+  const owner = `li-a-${run}@example.test`;
+  const other = `li-b-${run}@example.test`;
+  const owners = [owner, other];
+  const enqueue = companyResearchJobService.enqueue;
+  const imported = {
+    searchName: "example company",
+    linkedinUrl: "https://www.linkedin.com/company/example/",
+    location: "Tel Aviv District, Israel",
+    description: "Builds useful developer tools.",
+    productDescription: "Industry: Developer Tools",
+    techStack: "TypeScript, Node.js, React",
+  };
+  const saved = {
+    searchName: "saved search name",
+    linkedinUrl: "https://www.linkedin.com/company/saved/",
+    location: "Saved HQ",
+    description: "Saved description",
+    productDescription: "Saved product",
+    techStack: "Saved stack",
+  };
+
+  before(() => {
+    stubOutboundFetch();
+    companyResearchJobService.enqueue = () => {};
+  });
+
+  after(async () => {
+    companyResearchJobService.enqueue = enqueue;
+    await prisma.jobOpportunity.deleteMany({ where: { ownerEmail: { in: owners } } });
+    await prisma.company.deleteMany({ where: { ownerEmail: { in: owners } } });
+    await prisma.$disconnect();
+  });
+
+  async function runImport(ownerEmail: string, result: NormalizedLinkedinJob, jobId: string) {
+    const service = new LinkedinJobImportService({ normalizer: { normalize: async () => result } });
+    const response = await service.importFromLinkedin(
+      { sourceUrl: `https://www.linkedin.com/jobs/view/${jobId}/`, rawText: "Useful content" },
+      ownerEmail
+    );
+    assert.equal(response.created, true);
+  }
+
+  const job = (companyName: string, roleTitle = "Engineer"): NormalizedLinkedinJob => ({
+    ...normalized,
+    company: { ...normalized.company, name: companyName },
+    opportunity: { ...normalized.opportunity, title: roleTitle },
+  });
+
+  const read = (ownerEmail: string, name: string) =>
+    prisma.company.findFirstOrThrow({
+      where: { ownerEmail, name },
+      select: {
+        searchName: true,
+        linkedinUrl: true,
+        location: true,
+        description: true,
+        productDescription: true,
+        techStack: true,
+      },
+    });
+
+  test("a new company is created with the imported details", async () => {
+    await runImport(owner, job("Example Company"), "1001");
+    assert.deepEqual(await read(owner, "Example Company"), imported);
+  });
+
+  test("saved details are never overwritten, and another user's company is untouched", async () => {
+    await prisma.company.create({ data: { ownerEmail: owner, name: "Saved Co", slug: "saved-co", ...saved } });
+    await prisma.company.create({ data: { ownerEmail: other, name: "Saved Co", slug: "saved-co" } });
+
+    await runImport(owner, job("Saved Co"), "2001");
+
+    assert.deepEqual(await read(owner, "Saved Co"), saved);
+    assert.deepEqual(await read(other, "Saved Co"), {
+      searchName: null,
+      linkedinUrl: null,
+      location: null,
+      description: null,
+      productDescription: null,
+      techStack: null,
+    });
+    assert.equal(await prisma.company.count({ where: { ownerEmail: owner, name: "Saved Co" } }), 1);
+  });
+
+  test("only the empty details of an existing company are filled", async () => {
+    await prisma.company.create({
+      data: { ownerEmail: owner, name: "Partial Co", slug: "partial-co", location: "Saved HQ", techStack: "" },
+    });
+
+    await runImport(owner, job("partial co"), "3001");
+
+    assert.deepEqual(await read(owner, "Partial Co"), {
+      ...imported,
+      searchName: "partial co",
+      location: "Saved HQ",
+    });
+  });
+
+  test("an import without details clears nothing", async () => {
+    await prisma.company.create({ data: { ownerEmail: owner, name: "Kept Co", slug: "kept-co", ...saved } });
+    const bare = job("Kept Co");
+    bare.company = { name: "Kept Co", linkedinUrl: null, website: null, description: null, industry: null };
+    bare.opportunity = { ...bare.opportunity, location: null, technologies: [] };
+
+    await runImport(owner, bare, "4001");
+
+    assert.deepEqual(await read(owner, "Kept Co"), saved);
+  });
 });

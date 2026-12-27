@@ -4,7 +4,6 @@ import { linkedinJobIdentity } from "@interviews-tracker/core";
 
 import { createTimer } from "../../lib/logger.js";
 import { prisma } from "../../lib/prisma.js";
-import type { opportunityInputSchema } from "../../lib/schemas.js";
 import { type AiParserService, getAiParserService } from "../ai/ai-parser-service.js";
 import { createOpportunity } from "../opportunities/opportunity-service.js";
 
@@ -79,7 +78,7 @@ const normalizedLinkedinJobSchema = z.object({
 });
 
 export type NormalizedLinkedinJob = z.infer<typeof normalizedLinkedinJobSchema>;
-type OpportunityInput = z.infer<typeof opportunityInputSchema>;
+type OpportunityInput = Parameters<typeof createOpportunity>[0];
 
 export interface LinkedinJobNormalizer {
   normalize(input: LinkedinJobImportInput): Promise<NormalizedLinkedinJob>;
@@ -220,6 +219,8 @@ type ExistingOpportunityResult = {
   linkedinJobId?: string | null;
 };
 
+const fact = (value: string | null | undefined) => value?.trim() || undefined;
+
 export type LinkedinJobImportDependencies = {
   normalizer?: LinkedinJobNormalizer;
   findDuplicate?: (input: LinkedinJobImportInput, ownerEmail: string) => Promise<ExistingOpportunityResult | null>;
@@ -288,6 +289,8 @@ export class LinkedinJobImportService {
       .filter(Boolean)
       .join("\n\n");
 
+    const industry = fact(normalized.company.industry);
+
     const opportunity = await this.createOpportunityRecord(
       {
         companyName: normalized.company.name,
@@ -301,6 +304,12 @@ export class LinkedinJobImportService {
         notes: notes || undefined,
         nextStep: "Review imported LinkedIn job details",
         domainIds: [],
+        companySearchName: normalized.company.name.toLowerCase().trim(),
+        companyLinkedinUrl: fact(normalized.company.linkedinUrl),
+        location: fact(normalized.opportunity.location) ?? fact(input.location),
+        companyDescription: fact(normalized.company.description),
+        productDescription: industry && `Industry: ${industry}`,
+        techStack: fact(normalized.opportunity.technologies.join(", ")),
       },
       ownerEmail
     );

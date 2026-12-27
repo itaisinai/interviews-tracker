@@ -10,6 +10,7 @@ import {
 } from "@interviews-tracker/design-system";
 
 import { setAccessTokenGetter } from "../../lib/api";
+import { CurrentUserContext } from "../../lib/current-user";
 
 interface DevModeBannerProps {
   userEmail: string;
@@ -73,7 +74,7 @@ export function DevModeAuthBypass({ userEmail, children }: DevModeAuthBypassProp
   return (
     <>
       <DevModeBanner userEmail={userEmail} />
-      {children}
+      <CurrentUserContext.Provider value={userEmail.toLowerCase()}>{children}</CurrentUserContext.Provider>
     </>
   );
 }

@@ -20,7 +20,9 @@ import {
 } from "@interviews-tracker/design-system";
 
 import { initials } from "../../lib/format";
+import { signOutUser } from "../../lib/sign-out";
 import { useWorkspaceTheme } from "../../lib/workspace-theme";
+import { GmailConnectReturn } from "../gmail-connect-return";
 import { NotificationsBell } from "../notifications";
 import { TelegramBot } from "../telegram-bot";
 
@@ -130,11 +132,7 @@ export function AppLayout() {
                     ))}
                 </RecordList>
               </nav>
-              <Button
-                variant="secondary"
-                leadingIcon="logout"
-                onClick={() => void logout({ logoutParams: { returnTo: window.location.origin } })}
-              >
+              <Button variant="secondary" leadingIcon="logout" onClick={() => signOutUser(logout)}>
                 Sign out
               </Button>
             </Stack>
@@ -170,7 +168,7 @@ export function AppLayout() {
             leadingIcon="logout"
             aria-label="Sign out"
             title="Sign out"
-            onClick={() => void logout({ logoutParams: { returnTo: window.location.origin } })}
+            onClick={() => signOutUser(logout)}
           >
             {!sidebarCollapsed && "Sign out"}
           </Button>
@@ -202,6 +200,7 @@ export function AppLayout() {
         </AppErrorBoundary>
       </WorkspaceShell>
       <TelegramBot />
+      <GmailConnectReturn />
     </BreadcrumbsContext.Provider>
   );
 }

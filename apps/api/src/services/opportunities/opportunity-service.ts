@@ -2,7 +2,11 @@ import type { z } from "zod";
 
 import { logger } from "../../lib/logger.js";
 import type { opportunityInputSchema } from "../../lib/schemas.js";
-import { findOrCreateCompanyByName, requireOwnedCompanyId } from "../../repositories/company-repository.js";
+import {
+  fillEmptyCompanyFields,
+  findOrCreateCompanyByName,
+  requireOwnedCompanyId,
+} from "../../repositories/company-repository.js";
 import {
   createOpportunityRecord,
   deleteOpportunityRecord,
@@ -33,6 +37,8 @@ export async function createOpportunity(
     customersTraction?: string | null;
     techStack?: string | null;
     backendFrontendSplit?: string | null;
+    companyLinkedinUrl?: string | null;
+    companySearchName?: string | null;
   },
   ownerEmail: string
 ) {
@@ -54,7 +60,7 @@ export async function createOpportunity(
     throw new Error("Either companyId or companyName must be provided");
   }
 
-  // Enrich company with parsed data if provided
+  // Company facts that came with the opportunity only fill what the company does not have yet
   const {
     location,
     funding,
@@ -65,38 +71,29 @@ export async function createOpportunity(
     customersTraction,
     techStack,
     backendFrontendSplit,
+    companyLinkedinUrl,
+    companySearchName,
     ...opportunityInput
   } = input;
 
-  if (
-    location ||
-    funding ||
-    employeesRangeId ||
-    companyStageId ||
-    companyDescription ||
-    productDescription ||
-    customersTraction ||
-    techStack ||
-    backendFrontendSplit
-  ) {
-    const { updateCompanyRecord } = await import("../../repositories/company-repository.js");
-    await updateCompanyRecord(
-      companyId,
-      {
-        location,
-        funding,
-        employeesRangeId,
-        companyStageId,
-        description: companyDescription,
-        productDescription,
-        customersTraction,
-        techStack,
-        backendFrontendSplit,
-      },
-      ownerEmail
-    );
-    logger.operational("company_enriched_from_opportunity_creation", { companyId });
-  }
+  const filled = await fillEmptyCompanyFields(
+    companyId,
+    {
+      location,
+      funding,
+      employeesRangeId,
+      companyStageId,
+      description: companyDescription,
+      productDescription,
+      customersTraction,
+      techStack,
+      backendFrontendSplit,
+      linkedinUrl: companyLinkedinUrl,
+      searchName: companySearchName,
+    },
+    ownerEmail
+  );
+  if (filled) logger.operational("company_enriched_from_opportunity_creation", { companyId });
 
   logger.operational("create_opportunity_started", { companyId });
   const opportunity = await createOpportunityRecord(opportunityInput, ownerEmail, companyId);

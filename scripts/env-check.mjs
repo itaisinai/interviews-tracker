@@ -35,7 +35,6 @@ const frontendRequired = [
   "VITE_AUTH0_DOMAIN",
   "VITE_AUTH0_CLIENT_ID",
   "VITE_AUTH0_AUDIENCE",
-  "VITE_ALLOWED_EMAIL",
 ];
 const backendRequired = [
   "DATABASE_URL",
@@ -77,10 +76,6 @@ printSection(
 console.log(
   `AUTH0_AUDIENCE match: ${rootEnv.AUTH0_AUDIENCE && rootEnv.VITE_AUTH0_AUDIENCE && rootEnv.AUTH0_AUDIENCE === rootEnv.VITE_AUTH0_AUDIENCE ? "MATCH" : "MISMATCH"}`
 );
-console.log(
-  `ALLOWED_EMAIL match: ${rootEnv.ALLOWED_EMAIL && rootEnv.VITE_ALLOWED_EMAIL && rootEnv.ALLOWED_EMAIL === rootEnv.VITE_ALLOWED_EMAIL ? "MATCH" : "MISMATCH"}`
-);
-
 if (missing.length > 0) {
   console.error(`Missing required env vars: ${missing.join(", ")}`);
   process.exitCode = 1;

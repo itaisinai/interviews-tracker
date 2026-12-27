@@ -1,10 +1,13 @@
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 import { Auth0Provider, useAuth0 } from "@auth0/auth0-react";
 
 import { AccessPanel, Button, DetailList, WorkspaceBrand } from "@interviews-tracker/design-system";
 
-import { setAccessTokenGetter } from "../../lib/api";
+import { setAccessDeniedHandler, setAccessTokenGetter } from "../../lib/api";
+import { CurrentUserContext } from "../../lib/current-user";
+import { queryClient } from "../../lib/query-client";
+import { signOutUser } from "../../lib/sign-out";
 
 import { DevModeAuthBypass } from "./dev-mode-bypass";
 
@@ -16,7 +19,6 @@ const devModeUserEmail = (import.meta.env.VITE_DEV_MODE_USER_EMAIL as string | u
 const auth0Domain = import.meta.env.VITE_AUTH0_DOMAIN as string | undefined;
 const auth0ClientId = import.meta.env.VITE_AUTH0_CLIENT_ID as string | undefined;
 const auth0Audience = import.meta.env.VITE_AUTH0_AUDIENCE as string | undefined;
-const allowedEmail = (import.meta.env.VITE_ALLOWED_EMAIL as string | undefined)?.trim().toLowerCase();
 
 const tokenAuthorizationParams = {
   audience: auth0Audience,
@@ -73,8 +75,17 @@ function AuthenticatedOnly({ children }: { children: ReactNode }) {
   const [isTokenGetterReady, setIsTokenGetterReady] = useState(false);
   const [tokenFailure, setTokenFailure] = useState<TokenFailure | null>(null);
   const [tokenAttempt, setTokenAttempt] = useState(0);
-  const email = user?.email?.trim().toLowerCase();
-  const hasAllowedEmail = Boolean(allowedEmail && email && email === allowedEmail);
+  const userId = user?.email?.trim().toLowerCase() || user?.sub || null;
+  // The API decides who may use the workspace; remember which account it refused
+  const [deniedUser, setDeniedUser] = useState<string | null>(null);
+  const isDenied = Boolean(userId && deniedUser === userId);
+
+  // Auth0 can swap the account under a running tab (signed in elsewhere): drop the other one's cache
+  const previousUser = useRef(userId);
+  if (previousUser.current !== userId) {
+    if (previousUser.current) queryClient.clear();
+    previousUser.current = userId;
+  }
 
   const signIn = useCallback(
     () =>
@@ -84,13 +95,13 @@ function AuthenticatedOnly({ children }: { children: ReactNode }) {
       }),
     [loginWithRedirect]
   );
-  const signOut = () => void logout({ logoutParams: { returnTo: window.location.origin } });
+  const signOut = () => signOutUser(logout);
 
   useEffect(() => {
     let cancelled = false;
 
     async function prepareToken() {
-      if (!isAuthenticated || !hasAllowedEmail) {
+      if (!isAuthenticated) {
         setAccessTokenGetter(undefined);
         setIsTokenGetterReady(false);
         setTokenFailure(null);
@@ -110,6 +121,7 @@ function AuthenticatedOnly({ children }: { children: ReactNode }) {
         if (cancelled) return;
 
         writeAutoReloginAt(null);
+        setAccessDeniedHandler(() => setDeniedUser(userId));
         setAccessTokenGetter(() => getAccessTokenSilently({ authorizationParams: tokenAuthorizationParams }));
         setIsTokenGetterReady(true);
       } catch (caught) {
@@ -146,11 +158,12 @@ function AuthenticatedOnly({ children }: { children: ReactNode }) {
 
     return () => {
       cancelled = true;
+      setAccessDeniedHandler(undefined);
       setAccessTokenGetter(undefined);
       setIsTokenGetterReady(false);
     };
     // tokenAttempt re-runs token acquisition when the user presses "Try again".
-  }, [getAccessTokenSilently, hasAllowedEmail, isAuthenticated, signIn, tokenAttempt]);
+  }, [getAccessTokenSilently, isAuthenticated, signIn, tokenAttempt, userId]);
 
   if (isLoading) {
     return (
@@ -215,7 +228,7 @@ function AuthenticatedOnly({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!hasAllowedEmail) {
+  if (isDenied) {
     return (
       <AccessPanel
         brand={brand}
@@ -289,7 +302,7 @@ function AuthenticatedOnly({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!isTokenGetterReady) {
+  if (!isTokenGetterReady || !userId) {
     return (
       <AccessPanel
         brand={brand}
@@ -299,7 +312,11 @@ function AuthenticatedOnly({ children }: { children: ReactNode }) {
     );
   }
 
-  return <>{children}</>;
+  return (
+    <CurrentUserContext.Provider key={userId} value={userId}>
+      {children}
+    </CurrentUserContext.Provider>
+  );
 }
 
 export function AuthGate({ children }: { children: ReactNode }) {
@@ -308,12 +325,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
     return <DevModeAuthBypass userEmail={devModeUserEmail}>{children}</DevModeAuthBypass>;
   }
 
-  if (!auth0Domain || !auth0ClientId || !auth0Audience || !allowedEmail) {
+  if (!auth0Domain || !auth0ClientId || !auth0Audience) {
     const missing = Object.entries({
       VITE_AUTH0_DOMAIN: auth0Domain,
       VITE_AUTH0_CLIENT_ID: auth0ClientId,
       VITE_AUTH0_AUDIENCE: auth0Audience,
-      VITE_ALLOWED_EMAIL: allowedEmail,
     })
       .filter(([, value]) => !value)
       .map(([name]) => name);

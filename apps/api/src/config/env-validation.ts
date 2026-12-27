@@ -20,6 +20,8 @@ const REQUIRED_VARIABLES = [
 
 const _OPTIONAL_VARIABLES = [
   "PORT",
+  "ALLOWED_EMAILS",
+  "AUTH_REQUIRE_VERIFIED_EMAIL",
   "FRONTEND_ORIGIN",
   "AI_PROVIDER",
   "OPENAI_API_KEY",
@@ -244,6 +246,14 @@ export function validateEnvironment(): void {
       const chatIds = process.env.TELEGRAM_ALLOWED_CHAT_IDS?.split(",").filter(Boolean).length || 0;
       console.log(`✅ Telegram authorization configured: ${userIds} allowed user(s), ${chatIds} allowed chat(s)`);
     }
+  }
+
+  // Misconfiguring these must not stop the server; report what is in effect
+  const listed = process.env.ALLOWED_EMAILS?.split(",").filter((email) => email.trim()).length ?? 0;
+  console.log(`✅ Sign-in allowlist: ALLOWED_EMAIL plus ${listed} address(es) from ALLOWED_EMAILS`);
+  const requireVerified = process.env.AUTH_REQUIRE_VERIFIED_EMAIL?.trim().toLowerCase();
+  if (requireVerified && requireVerified !== "true" && requireVerified !== "false") {
+    console.warn('⚠️  AUTH_REQUIRE_VERIFIED_EMAIL must be "true" or "false"; treating it as false');
   }
 
   // Success

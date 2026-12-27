@@ -13,7 +13,7 @@ import {
 } from "./gmail-crypto.js";
 import { fetchJson, GmailApiRequestError } from "./gmail-http.js";
 import type { GmailAttachmentResponse, GmailProfileResponse } from "./gmail-message-utils.js";
-import { getSettings, type GmailSettings, requireSettings } from "./gmail-settings.js";
+import { getFirstFrontendOrigin, getSettings, type GmailSettings, requireSettings } from "./gmail-settings.js";
 
 export type GmailStatus = {
   configured: boolean;
@@ -332,12 +332,41 @@ export function getRefreshTokenForOAuthCallback(input: {
   return decryptText(existingConnection.refreshTokenEncrypted, settings.encryptionSecret);
 }
 
-export async function completeGmailOAuth(code: string, state: string) {
+export class GmailOAuthStateError extends Error {
+  constructor(
+    message: string,
+    readonly statusCode: 400 | 403
+  ) {
+    super(message);
+    this.name = "GmailOAuthStateError";
+  }
+}
+
+/** Verify that the state was signed here, is current, and was issued to this user. */
+function verifyOwnState(state: string, auth0Email: string, settings: GmailSettings) {
+  let parsedState: ReturnType<typeof verifyState>;
+  try {
+    parsedState = verifyState(state, settings.encryptionSecret);
+  } catch (error) {
+    throw new GmailOAuthStateError(error instanceof Error ? error.message : "Invalid Gmail OAuth state.", 400);
+  }
+
+  if (parsedState.auth0Email !== auth0Email) {
+    throw new GmailOAuthStateError(
+      "This Gmail authorization was started by a different account. Connect Gmail again from Settings.",
+      403
+    );
+  }
+
+  return parsedState;
+}
+
+export async function completeGmailOAuth(input: { code: string; state: string; auth0Email: string }) {
   const settings = requireSettings();
   const timer = createTimer("gmail", "connect", {});
   try {
-    const parsedState = verifyState(state, settings.encryptionSecret);
-    const tokens = await exchangeCodeForTokens(code, settings);
+    const parsedState = verifyOwnState(input.state, input.auth0Email, settings);
+    const tokens = await exchangeCodeForTokens(input.code, settings);
     const existingConnection = await prisma.gmailConnection.findUnique({
       where: { auth0Email: parsedState.auth0Email },
     });
@@ -370,31 +399,44 @@ export async function completeGmailOAuth(code: string, state: string) {
       },
     });
 
-    const redirectTo = new URL(parsedState.returnTo, settings.frontendOrigin).toString();
     timer.end({ email: parsedState.auth0Email });
-    return { redirectTo };
+    return { connected: true };
   } catch (error) {
     timer.fail(error);
     throw error;
   }
 }
 
-export async function handleGmailCallback(input: { code?: string; state?: string; error?: string }) {
-  const state = input.state ?? "";
+/**
+ * Where Google's redirect sends the browser. This route is unauthenticated, so it stores and
+ * exchanges nothing: the web app receives the code and state and completes the connection as
+ * the signed-in user. The query names avoid `code`/`state`, which the Auth0 SDK claims.
+ */
+export function buildGmailCallbackRedirect(input: { code?: string; state?: string; error?: string }) {
+  const origin = new URL(getFirstFrontendOrigin()).origin;
+  let redirect = new URL("/", origin);
+  const settings = getSettings();
+
+  if (input.state && settings) {
+    try {
+      const target = new URL(verifyState(input.state, settings.encryptionSecret).returnTo, origin);
+      // A returnTo such as //other-host would hand the code to another site
+      if (target.origin === origin) redirect = target;
+    } catch {
+      // The completion request reports an invalid or expired state
+    }
+  }
 
   if (input.error) {
-    const settings = requireSettings();
-    const redirectTo = new URL("/", settings.frontendOrigin).toString();
-    const url = new URL(redirectTo);
-    url.searchParams.set("gmailError", input.error);
-    return { redirectTo: url.toString() };
+    redirect.searchParams.set("gmailError", input.error);
+  } else if (!input.code || !input.state) {
+    redirect.searchParams.set("gmailError", "Missing Gmail OAuth code or state.");
+  } else {
+    redirect.searchParams.set("gmailCode", input.code);
+    redirect.searchParams.set("gmailState", input.state);
   }
 
-  if (!input.code || !state) {
-    throw new Error("Missing Gmail OAuth code or state.");
-  }
-
-  return completeGmailOAuth(input.code, state);
+  return redirect.toString();
 }
 
 export async function disconnectGmail(auth0Email: string) {

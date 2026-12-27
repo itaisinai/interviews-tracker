@@ -1,5 +1,3 @@
-import type { z } from "zod";
-
 import type { ParsedJobDescription } from "@interviews-tracker/ai";
 
 import { opportunityInputSchema } from "../../lib/schemas.js";
@@ -8,7 +6,7 @@ import { createDomainOption } from "../options/option-catalog-service.js";
 
 import { createOpportunity } from "./opportunity-service.js";
 
-export type OpportunityTextInput = z.infer<typeof opportunityInputSchema>;
+export type OpportunityTextInput = Parameters<typeof createOpportunity>[0];
 
 function joinLines(lines: string[]) {
   return lines
@@ -36,7 +34,8 @@ export async function buildOpportunityInputFromParsedJobDescription(
     .filter(Boolean)
     .join("\n\n");
 
-  return opportunityInputSchema.parse({
+  // The schema strips company facts, so they are added after it validates the opportunity
+  const opportunity = opportunityInputSchema.parse({
     companyName: parsed.companyName ?? "Unknown company",
     roleTitle: parsed.roleTitle ?? "Software Engineer",
     pipelineType: parsed.pipelineType ?? "POTENTIAL",
@@ -45,6 +44,15 @@ export async function buildOpportunityInputFromParsedJobDescription(
     source,
     nextStep: parsed.process.suggestedNextStep,
     notes: joinLines(parsed.rawImportantNotes),
+    compensationNotes: parsed.role.compensation,
+    domainIds,
+  });
+
+  // The placeholder stands for every unnamed company, so it must not collect one job's facts
+  if (!parsed.companyName) return opportunity;
+
+  return {
+    ...opportunity,
     location: parsed.company.location,
     funding: parsed.company.funding,
     companyDescription: parsed.company.companyDescription,
@@ -52,9 +60,7 @@ export async function buildOpportunityInputFromParsedJobDescription(
     customersTraction: parsed.company.customersTraction,
     techStack: parsed.role.techStack.join(", "),
     backendFrontendSplit: parsed.role.backendFrontendSplit,
-    compensationNotes: parsed.role.compensation,
-    domainIds,
-  });
+  };
 }
 
 export async function createOpportunityFromText(

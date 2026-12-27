@@ -23,7 +23,7 @@ test("canonical identity accepts tracked, localized and search links and rejects
   }
   for (const value of [
     url.replace("linkedin.com", "linkedin.com.invalid"),
-    url.replace(id, role),
+    url.replace(id, "senior-engineer"),
     url.replace("https:", "http:"),
   ])
     assert.equal(linkedinJobIdentity(value), null);

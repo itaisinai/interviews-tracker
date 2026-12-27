@@ -204,7 +204,8 @@ describe("per-user isolation (database)", { skip: !enabled }, () => {
       location: "New a HQ",
     });
     assert.equal(response.status, 201, JSON.stringify(response.body));
-    assert.equal(response.body.company.location, "New a HQ");
+    // A saved company fact is never replaced by creating an opportunity
+    assert.equal(response.body.company.location, "a HQ");
     const update = await callAs(opportunitiesRouter, a, "PUT", `/${A.opportunity.id}`, {
       companyId: A.company.id,
       notes: "mine",
