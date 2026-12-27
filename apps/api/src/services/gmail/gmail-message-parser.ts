@@ -10,6 +10,7 @@ import type {
 } from "@interviews-tracker/integrations";
 
 import { buildCompanySearchTokens, buildCompanySearchVariants } from "./company-search-variants.js";
+import { buildSchedulingPlatformSearchQuery } from "./scheduling-platform.js";
 
 export type {
   GmailDerivedInteraction,
@@ -666,6 +667,9 @@ export function buildGmailSearchQueries(
     if (roleTitle?.trim()) {
       queries.add(`"${variant}" "${roleTitle.trim()}" newer_than:365d`);
     }
+
+    // Booking emails often have no hiring keywords at all.
+    queries.add(buildSchedulingPlatformSearchQuery(variant));
   }
 
   // Domain-based queries are already strict (from:domain)
