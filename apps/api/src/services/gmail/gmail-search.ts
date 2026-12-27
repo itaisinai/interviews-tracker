@@ -24,12 +24,14 @@ import {
 } from "./gmail-message-parser.js";
 import { getOpportunityMessageStates } from "./gmail-message-state.js";
 import {
+  extractPayloadText,
   type GmailListResponse,
   type GmailMessageResponse,
   headerValue,
   mapMessageCandidate,
   senderDomainFromHeader,
 } from "./gmail-message-utils.js";
+import { hasCompanyParticipant, isSchedulingPlatformDomain } from "./scheduling-platform.js";
 
 export function hasMeaningfulJobRelatedSubject(subject: string) {
   const normalizedSubject = subject.toLowerCase();
@@ -198,6 +200,20 @@ export async function searchGmailMessages(input: {
 
     const executedQueries = [...queries, ...relatedDomainQueries];
 
+    // Booking headers and snippets name only the people, so check the participants in the body.
+    const companyBookingIds = new Set<string>();
+    for (const [messageId, message] of messageMap) {
+      const candidate = mapMessageCandidate(message);
+      if (!isSchedulingPlatformDomain(senderDomainFromHeader(candidate.from))) continue;
+      if (belongsToOpportunityCompany(candidate, input)) continue;
+
+      const fullMessage = await fetchJson<GmailMessageResponse>(
+        `https://gmail.googleapis.com/gmail/v1/users/me/messages/${messageId}?format=full`,
+        { headers: { Authorization: `Bearer ${access.accessToken}` } }
+      );
+      if (hasCompanyParticipant(extractPayloadText(fullMessage.payload), input)) companyBookingIds.add(messageId);
+    }
+
     const candidates = Array.from(messageMap.values())
       .map((message) => {
         const candidate = mapMessageCandidate(message);
@@ -221,6 +237,7 @@ export async function searchGmailMessages(input: {
         };
       })
       .filter((candidate) => {
+        if (companyBookingIds.has(candidate.id)) return true;
         if (!belongsToOpportunityCompany(candidate, input)) return false;
 
         // Pre-filter: Remove obvious automated emails before AI classification
@@ -362,15 +379,24 @@ export async function searchGmailMessages(input: {
     const rankedCandidates = sortGmailSearchCandidatesByDate(
       candidates.map((candidate) => ({
         ...candidate,
-        relevance: preferExplicitCompanyMatch({
-          fallback: candidate.relevance,
-          ai: classificationMap.get(candidate.id),
-          subject: candidate.subject,
-          from: candidate.from,
-          companyName: input.companyName,
-          companySearchName: input.companySearchName,
-          companyDomains: input.companyDomains,
-        }),
+        // The classifier sees only the snippet, which cannot show who the booking is with.
+        relevance: companyBookingIds.has(candidate.id)
+          ? {
+              messageId: candidate.id,
+              isRelevant: true,
+              confidence: 0.88,
+              emailType: "INTERVIEW_INVITATION" as const,
+              reason: `Booking with a participant from ${input.companyName}.`,
+            }
+          : preferExplicitCompanyMatch({
+              fallback: candidate.relevance,
+              ai: classificationMap.get(candidate.id),
+              subject: candidate.subject,
+              from: candidate.from,
+              companyName: input.companyName,
+              companySearchName: input.companySearchName,
+              companyDomains: input.companyDomains,
+            }),
       }))
     );
 
