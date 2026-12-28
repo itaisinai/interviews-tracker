@@ -169,6 +169,10 @@ async function loadSettingsIntoForm() {
   const localSettings = await chrome.storage.local.get({ authToken: "" });
   elements.apiBaseUrlInput.value = syncSettings.apiBaseUrl;
   elements.tokenInput.value = localSettings.authToken;
+  // Disabled in the markup until now, so the saved values can't overwrite what the user typed.
+  for (const control of [elements.apiBaseUrlInput, elements.tokenInput, elements.saveSettings, elements.clearToken]) {
+    control.disabled = false;
+  }
   await updateAuthStatus();
 }
 

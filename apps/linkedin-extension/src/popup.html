@@ -51,12 +51,12 @@
           </div>
           <div id="settings" data-ds-layout="settings" hidden>
             <label for="api-base-url">API base URL</label>
-            <template data-ds-control="input" id="api-base-url" type="url" placeholder="http://localhost:4000"></template>
+            <template data-ds-control="input" id="api-base-url" type="url" placeholder="http://localhost:4000" disabled></template>
             <label for="token">Manual auth token (optional)</label>
-            <template data-ds-control="input" id="token" type="password" autocomplete="off" placeholder="For dev/testing only"></template>
+            <template data-ds-control="input" id="token" type="password" autocomplete="off" placeholder="For dev/testing only" disabled></template>
             <div data-ds-layout="settings-actions">
-              <template id="save-settings" data-ds-button data-variant="primary">Save</template>
-              <template id="clear-token" data-ds-button data-variant="secondary">Clear manual token</template>
+              <template id="save-settings" data-ds-button data-variant="primary" disabled>Save</template>
+              <template id="clear-token" data-ds-button data-variant="secondary" disabled>Clear manual token</template>
             </div>
           </div>
         </section>
