@@ -826,7 +826,10 @@ test("a company timeline links to its opportunity, where the full interaction ro
     await go("/companies/lumenfold");
     await page.getByRole("link", { name: "Open Lumenfold Platform Engineer opportunity" }).click();
     await page.waitForURL("**/opportunities/lumenfold");
-    const button = page.getByRole("main").getByRole("button", { name: /Phone Call/ });
+    // The URL changes before the lazy opportunity page replaces the company page, which has the same buttons.
+    const main = page.getByRole("main");
+    await main.getByRole("heading", { name: "Interaction timeline" }).waitFor();
+    const button = main.getByRole("button", { name: /Phone Call/ });
     assert.equal(await button.getAttribute("aria-haspopup"), "dialog");
     // Click the row padding outside the button box and let Playwright verify that the stretched button receives it.
     await button.click({ position: { x: -4, y: 12 } });
