@@ -26,12 +26,9 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
             type="button"
             aria-pressed={value.includes(option.value)}
             onClick={() => toggle(option.value)}
-            className="group relative isolate flex-auto rounded-md px-2 text-label-md font-semibold text-on-surface-variant transition duration-200 hover:bg-surface-container hover:text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary active:scale-95 aria-pressed:text-on-primary motion-reduce:transition-none md:px-3"
+            className="ds-selection relative isolate flex-auto rounded-md px-2 text-label-md font-semibold text-on-surface-variant hover:bg-surface-container hover:text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary active:scale-95 aria-pressed:text-on-primary md:px-3"
           >
-            <span
-              aria-hidden="true"
-              className="absolute inset-0 -z-10 scale-50 rounded-md bg-primary opacity-0 transition duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-aria-pressed:scale-100 group-aria-pressed:opacity-100 motion-reduce:transition-none"
-            />
+            <span aria-hidden="true" className="ds-selection-fill absolute inset-0 -z-10 rounded-md bg-primary" />
             {option.label}
           </button>
         </Fragment>
