@@ -263,8 +263,34 @@ dialog[open][data-overlay-motion][data-overlay-state="closing"]::backdrop {
   min-height: 0;
   overflow: hidden;
 }
+.ds-collapsible[data-axis="inline"] {
+  grid-template-rows: none;
+  grid-template-columns: 0fr;
+  /* Cancels the row's gap while closed. */
+  margin-inline-start: -0.5rem;
+  transition:
+    grid-template-columns 220ms ease,
+    margin 220ms ease,
+    opacity 220ms ease,
+    visibility 0s 220ms;
+}
+.ds-collapsible[data-axis="inline"][data-open="true"] {
+  grid-template-columns: 1fr;
+  margin-inline-start: 0;
+  transition-delay: 0s;
+}
+.ds-collapsible[data-axis="inline"] > .ds-collapsible-content {
+  min-width: 0;
+  white-space: nowrap;
+}
+/* Room for the focus outline, which the clipping would otherwise cut off. */
+.ds-collapsible[data-axis="inline"][data-open="true"] > .ds-collapsible-content {
+  overflow: visible;
+}
 @media (prefers-reduced-motion: reduce) {
-  .ds-collapsible {
+  .ds-collapsible,
+  .ds-collapsible[data-axis="inline"],
+  .ds-collapsible[data-axis="inline"][data-open="true"] {
     transition: none;
   }
 }

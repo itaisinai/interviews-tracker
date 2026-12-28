@@ -8,6 +8,7 @@ import type { OpportunitySource, PipelineType } from "@interviews-tracker/core";
 import {
   ActionGroup,
   Button,
+  Collapsible,
   DataTable,
   DetailList,
   HighlightBanner,
@@ -311,11 +312,12 @@ export function OpportunitiesPage() {
                 variant="ghost"
                 trailingIcon={showMoreFilters ? "keyboard_arrow_up" : "keyboard_arrow_down"}
                 aria-expanded={showMoreFilters}
+                aria-controls="more-filters"
                 onClick={() => setShowMoreFilters(!showMoreFilters)}
               >
                 {showMoreFilters ? "Fewer filters" : "More filters"}
               </Button>
-              {showMoreFilters ? (
+              <Collapsible axis="inline" id="more-filters" open={showMoreFilters}>
                 <Select
                   variant="toolbar"
                   aria-label="Status"
@@ -329,7 +331,7 @@ export function OpportunitiesPage() {
                     </option>
                   ))}
                 </Select>
-              ) : null}
+              </Collapsible>
             </>
           }
           sort={
