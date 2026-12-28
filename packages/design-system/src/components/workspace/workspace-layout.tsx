@@ -133,7 +133,7 @@ export function ListToolbar({
   search: ReactNode;
   filters: ReactNode;
   sort: ReactNode;
-  direction: ReactNode;
+  direction?: ReactNode;
 }) {
   return (
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 min-[435px]:grid-cols-[minmax(0,1fr)_auto] md:flex md:flex-wrap">

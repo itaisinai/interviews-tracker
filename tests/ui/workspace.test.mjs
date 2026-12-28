@@ -66,6 +66,39 @@ test("a pipeline row opens details, while its menu stays on the list", () =>
   })
 );
 
+test("pipeline segments combine, and selecting none shows every opportunity", () =>
+  inWorkspace(async (page, go) => {
+    await go("/opportunities");
+    const rows = page.getByRole("row").getByRole("link");
+    const segment = (name) => page.getByRole("group", { name: "Pipeline" }).getByRole("button", { name, exact: true });
+    await rows.first().waitFor();
+
+    await segment("Potential / research").click();
+    await page.getByText("No matching opportunities").waitFor();
+    await segment("Active").click();
+    assert.equal(await rows.count(), 2);
+    assert.equal(await segment("Potential / research").getAttribute("aria-pressed"), "true");
+
+    await segment("Active").click();
+    await segment("Potential / research").click();
+    assert.equal(await rows.count(), 2);
+  })
+);
+
+test("other filters stay hidden until requested, and an applied one stays visible when they close", () =>
+  inWorkspace(async (page, go) => {
+    await go("/opportunities");
+    const status = page.getByRole("combobox", { name: "Status" });
+    await page.getByRole("button", { name: "More filters" }).waitFor();
+    assert.equal(await status.count(), 0);
+    await page.getByRole("button", { name: "More filters" }).click();
+    await status.selectOption("PHONE_SCHEDULED");
+    await page.getByRole("button", { name: "Fewer filters" }).click();
+    assert.equal(await status.count(), 0);
+    await page.getByRole("button", { name: "Remove status filter" }).waitFor();
+  })
+);
+
 test("the next visible interview opens a drawer whose Fullscreen action opens the opportunity", () =>
   inWorkspace(async (page, go) => {
     await go("/opportunities");

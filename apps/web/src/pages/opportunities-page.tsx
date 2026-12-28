@@ -4,10 +4,11 @@ import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 
-import type { OpportunitySource } from "@interviews-tracker/core";
+import type { OpportunitySource, PipelineType } from "@interviews-tracker/core";
 import {
   ActionGroup,
   Button,
+  Collapsible,
   DataTable,
   DetailList,
   HighlightBanner,
@@ -19,6 +20,7 @@ import {
   PageErrorState,
   PageIntro,
   SearchField,
+  SegmentedControl,
   Select,
   Stack,
   StatusPanel,
@@ -31,7 +33,7 @@ import { Badge } from "../components/badge";
 import { InteractionsDrawer } from "../components/interactions-drawer";
 import { SourceBadge } from "../components/opportunity-detail/source-badge";
 import { api } from "../lib/api";
-import { jobStatusOptions, pipelineTypeOptions } from "../lib/enum-labels";
+import { jobStatusOptions } from "../lib/enum-labels";
 import { formatDate, formatDateTime, initials } from "../lib/format";
 
 import { buildSelectedOpportunityForInteraction } from "./interactions-page-selection";
@@ -59,12 +61,24 @@ const sortOptions = [
 
 type Sort = (typeof sortOptions)[number]["value"];
 
+const pipelineFilterOptions: Array<{ value: PipelineType; label: string }> = [
+  { value: "POTENTIAL", label: "Potential / research" },
+  { value: "ACTIVE_PROCESS", label: "Active" },
+  { value: "ARCHIVED", label: "Archived / rejected" },
+];
+
+function matchesPipeline(item: OpportunityListItem, pipeline: PipelineType) {
+  if (pipeline === "ACTIVE_PROCESS") return item.interactions.length > 0 && item.status !== "REJECTED";
+  if (pipeline === "POTENTIAL") return item.pipelineType === pipeline && item.interactions.length === 0;
+  return item.pipelineType === pipeline;
+}
+
 export function OpportunitiesPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
-  const [pipeline, setPipeline] = useState("");
+  const [pipelines, setPipelines] = useState<PipelineType[]>([]);
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
   const [sort, setSort] = useState<Sort>("updated");
-  const [ascending, setAscending] = useState(false);
   const [details, setDetails] = useState<OpportunityListItem | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [selectedInteractionSlug, setSelectedInteractionSlug] = useState<string | null>(null);
@@ -102,20 +116,14 @@ export function OpportunitiesPage() {
         )
           return false;
         if (status && item.status !== status) return false;
-        if (pipeline === "ACTIVE_PROCESS") return item.interactions.length > 0 && item.status !== "REJECTED";
-        if (pipeline === "POTENTIAL") return item.pipelineType === pipeline && item.interactions.length === 0;
-        return !pipeline || item.pipelineType === pipeline;
+        return !pipelines.length || pipelines.some((pipeline) => matchesPipeline(item, pipeline));
       })
       .sort((a, b) => {
-        const comparison =
-          sort === "updated"
-            ? Date.parse(a.updatedAt) - Date.parse(b.updatedAt)
-            : sort === "company"
-              ? a.company.name.localeCompare(b.company.name)
-              : a.roleTitle.localeCompare(b.roleTitle);
-        return ascending ? comparison : -comparison;
+        if (sort === "company") return a.company.name.localeCompare(b.company.name);
+        if (sort === "role") return a.roleTitle.localeCompare(b.roleTitle);
+        return Date.parse(b.updatedAt) - Date.parse(a.updatedAt);
       });
-  }, [opportunities.data, search, status, pipeline, sort, ascending]);
+  }, [opportunities.data, search, status, pipelines, sort]);
 
   const { bannerInterview, bannerOpportunity, nextByOpportunity, now } = useMemo(() => {
     const now = Date.now();
@@ -170,7 +178,7 @@ export function OpportunitiesPage() {
   function clearFilters() {
     setSearch("");
     setStatus("");
-    setPipeline("");
+    setPipelines([]);
   }
 
   const columns = useMemo<ColumnDef<OpportunityListItem>[]>(
@@ -294,32 +302,36 @@ export function OpportunitiesPage() {
           }
           filters={
             <>
-              <Select
-                variant="toolbar"
-                aria-label="Status"
-                value={status}
-                onChange={(event) => setStatus(event.target.value)}
+              <SegmentedControl
+                label="Pipeline"
+                options={pipelineFilterOptions}
+                value={pipelines}
+                onChange={setPipelines}
+              />
+              <Button
+                variant="ghost"
+                trailingIcon={showMoreFilters ? "keyboard_arrow_up" : "keyboard_arrow_down"}
+                aria-expanded={showMoreFilters}
+                aria-controls="more-filters"
+                onClick={() => setShowMoreFilters(!showMoreFilters)}
               >
-                <option value="">All statuses</option>
-                {jobStatusOptions.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.label}
-                  </option>
-                ))}
-              </Select>
-              <Select
-                variant="toolbar"
-                aria-label="Pipeline"
-                value={pipeline}
-                onChange={(event) => setPipeline(event.target.value)}
-              >
-                <option value="">All pipelines</option>
-                {pipelineTypeOptions.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.label}
-                  </option>
-                ))}
-              </Select>
+                {showMoreFilters ? "Fewer filters" : "More filters"}
+              </Button>
+              <Collapsible axis="inline" id="more-filters" open={showMoreFilters}>
+                <Select
+                  variant="toolbar"
+                  aria-label="Status"
+                  value={status}
+                  onChange={(event) => setStatus(event.target.value)}
+                >
+                  <option value="">All statuses</option>
+                  {jobStatusOptions.map((item) => (
+                    <option key={item.value} value={item.value}>
+                      {item.label}
+                    </option>
+                  ))}
+                </Select>
+              </Collapsible>
             </>
           }
           sort={
@@ -327,27 +339,17 @@ export function OpportunitiesPage() {
               variant="toolbar"
               aria-label="Sort opportunities"
               value={sort}
-              onChange={(event) => {
-                setSort(event.target.value as Sort);
-                setAscending(false);
-              }}
+              onChange={(event) => setSort(event.target.value as Sort)}
             >
               {sortOptions.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.value === "updated" && ascending ? "Oldest update" : option.label}
+                  {option.label}
                 </option>
               ))}
             </Select>
           }
-          direction={
-            <IconButton
-              icon={ascending ? "arrow_upward" : "arrow_downward"}
-              label={ascending ? "Sort descending" : "Sort ascending"}
-              onClick={() => setAscending(!ascending)}
-            />
-          }
         />
-        {status || pipeline || search || opportunities.isFetching ? (
+        {status || pipelines.length || search || opportunities.isFetching ? (
           <ActionGroup>
             {status ? (
               <Button
@@ -360,18 +362,7 @@ export function OpportunitiesPage() {
                 {jobStatusOptions.find((item) => item.value === status)?.label}
               </Button>
             ) : null}
-            {pipeline ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                trailingIcon="close"
-                aria-label="Remove pipeline filter"
-                onClick={() => setPipeline("")}
-              >
-                {pipelineTypeOptions.find((item) => item.value === pipeline)?.label}
-              </Button>
-            ) : null}
-            {status || pipeline || search ? (
+            {status || pipelines.length || search ? (
               <Button size="sm" variant="ghost" onClick={clearFilters}>
                 Clear filters
               </Button>

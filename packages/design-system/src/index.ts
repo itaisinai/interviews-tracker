@@ -49,6 +49,8 @@ export type { PreparationCardProps } from "./components/preparation-card/index.j
 export { PreparationCard } from "./components/preparation-card/index.js";
 export type { SectionHeaderProps } from "./components/section-header/index.js";
 export { SectionHeader } from "./components/section-header/index.js";
+export type { SegmentedControlProps } from "./components/segmented-control/index.js";
+export { SegmentedControl } from "./components/segmented-control/index.js";
 export type { SelectProps } from "./components/select/index.js";
 export { Select } from "./components/select/index.js";
 export { Spinner } from "./components/spinner/index.js";
