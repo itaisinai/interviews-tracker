@@ -14,6 +14,7 @@ import {
 } from "@interviews-tracker/design-system";
 
 import { api } from "../../lib/api";
+import { TIME_FORMAT } from "../../lib/format";
 import type { GmailSearchCandidate } from "../../lib/types";
 
 import { AttachEmailModal } from "./attach-email-modal";
@@ -156,8 +157,7 @@ export function AttachedEmailsCard({ interactionSlug, opportunitySlug, onEmailsA
                             month: "short",
                             day: "numeric",
                             year: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
+                            ...TIME_FORMAT,
                           })
                         : "No date"}
                     </Text>

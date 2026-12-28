@@ -1,3 +1,4 @@
+import { TIME_FORMAT } from "./format";
 import type { CompanySummary, Interaction, Opportunity } from "./types";
 
 export const SEARCH_MIN_QUERY_LENGTH = 2;
@@ -33,9 +34,7 @@ function includesQuery(values: Array<string | null | undefined>, query: string) 
 function formatDate(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("en", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(
-    date
-  );
+  return new Intl.DateTimeFormat("en", { month: "short", day: "numeric", ...TIME_FORMAT }).format(date);
 }
 
 export function buildGlobalSearchResults({

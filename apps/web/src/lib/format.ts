@@ -1,5 +1,16 @@
 import type { JobStatus, PipelineType } from "./types";
 
+// 24-hour clock everywhere. h23 (not hour12: false) so midnight is 00:00, never 24:00.
+export const TIME_FORMAT: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
+
+export function formatTime(value: string | Date) {
+  return new Date(value).toLocaleTimeString(undefined, TIME_FORMAT);
+}
+
+export function formatTimestamp(value: string | number | Date) {
+  return new Date(value).toLocaleString(undefined, { hourCycle: "h23" });
+}
+
 export function titleize(value?: string | null) {
   if (!value) return "-";
   return value
@@ -36,7 +47,7 @@ export function formatDateTime(value?: string | null, referenceDate: Date = new 
   if (!value) return "-";
   const date = new Date(value);
   const formattedDate = date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  const formattedTime = date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
+  const formattedTime = formatTime(date);
   return isSameLocalDay(date, referenceDate)
     ? `Today · ${formattedDate} · ${formattedTime}`
     : `${formattedDate} · ${formattedTime}`;
@@ -47,14 +58,14 @@ export function formatDateTimeRange(startValue?: string | null, endValue?: strin
 
   const startDate = new Date(startValue);
   const formattedDate = startDate.toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" });
-  const startTime = startDate.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
+  const startTime = formatTime(startDate);
 
   if (!endValue) {
     return `${formattedDate}, ${startTime}`;
   }
 
   const endDate = new Date(endValue);
-  const endTime = endDate.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
+  const endTime = formatTime(endDate);
 
   // Calculate duration (full format: 2 hours, 1 hour 30 minutes, 45 minutes)
   const totalMinutes = Math.round((endDate.getTime() - startDate.getTime()) / 60_000);

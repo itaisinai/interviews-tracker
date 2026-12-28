@@ -23,6 +23,7 @@ import {
 
 import { PageIntro } from "../components/app-layout";
 import { api } from "../lib/api";
+import { formatTimestamp } from "../lib/format";
 import type { GmailStatus, Option } from "../lib/types";
 
 const lists = [
@@ -175,7 +176,7 @@ function formatGmailStatusTime(value?: string | null) {
     return "Unknown";
   }
 
-  return date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+  return date.toLocaleString([], { dateStyle: "medium", timeStyle: "short", hourCycle: "h23" });
 }
 
 function GmailIntegrationCard({
@@ -329,7 +330,7 @@ function IgnoredEmailsCard() {
                       <s>{email.subject}</s>
                     </Text>
                     <Text size="detail" tone="muted" before="tight">
-                      {new Date(email.date).toLocaleString()}
+                      {formatTimestamp(email.date)}
                       {email.opportunityId && " · Added from opportunity"}
                     </Text>
                   </div>

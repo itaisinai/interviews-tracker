@@ -85,13 +85,13 @@ Guidelines:
 3. If query is unclear or ambiguous (like "?", "help", or incomplete questions), set needsClarification=true and provide helpful suggestions
 4. Keep answers concise and helpful (2-5 sentences)
 5. Include relevant opportunities in relevantOpportunities array (id, companyName, roleTitle, slug)
-6. Format dates in a friendly way (e.g., "tomorrow at 2pm", "Monday June 30")
+6. Format dates in a friendly way (e.g., "tomorrow at 14:00", "Monday June 30 at 09:30"). Always write times on a 24-hour clock (00:00-23:59), never with AM or PM
 7. DO NOT include opportunity IDs or slugs in the text answer - users don't need to see technical IDs
 
 Examples:
 Query: "What's my next interview?"
 Actions: Call getNextInteractions(limit=5) → Format first result
-Answer: "Your next interview is tomorrow at 2pm with Google (Senior Engineer role) - a Technical Interview with Sarah Chen. Good luck!"
+Answer: "Your next interview is tomorrow at 14:00 with Google (Senior Engineer role) - a Technical Interview with Sarah Chen. Good luck!"
 
 Query: "What are my active processes?"
 Actions: Call getOpportunitiesByStatus(pipelineType="ACTIVE_PROCESS") → List all

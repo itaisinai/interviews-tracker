@@ -13,6 +13,7 @@ import {
   WorkspacePanel,
 } from "@interviews-tracker/design-system";
 
+import { formatTimestamp } from "../../lib/format";
 import type { GmailFlowState } from "../../lib/gmail";
 import type { GmailSearchCandidate } from "../../lib/types";
 
@@ -160,7 +161,7 @@ export function GmailWorkspace({
           >
             <Stack spacing="compact">
               <SupportingText>
-                <bdi>{email.from}</bdi> · <bdi>{new Date(email.date).toLocaleString()}</bdi>
+                <bdi>{email.from}</bdi> · <bdi>{formatTimestamp(email.date)}</bdi>
               </SupportingText>
               {email.snippet ? <Text>{email.snippet}</Text> : null}
               <ActionGroup>
@@ -273,7 +274,7 @@ function TrackedEmails({
                 <Stack spacing="tight">
                   <Text weight="strong">{email.subject}</Text>
                   <SupportingText>
-                    <bdi>{new Date(email.date).toLocaleString()}</bdi>
+                    <bdi>{formatTimestamp(email.date)}</bdi>
                   </SupportingText>
                   {pendingIds?.has(email.id) ? (
                     <ActionGroup>

@@ -11,6 +11,7 @@ import {
   WorkspacePanel,
 } from "@interviews-tracker/design-system";
 
+import { formatTime } from "../../lib/format";
 import type {
   GmailEmailExtractionAnalysis,
   GmailInteractionDraft,
@@ -104,20 +105,12 @@ export function GmailChangesReview({
                 changed={changedInteractionFields.has("date")}
                 formatValue={(start, end) => {
                   const startDate = new Date(start);
-                  const startTime = startDate.toLocaleTimeString(undefined, {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    hour12: false,
-                  });
+                  const startTime = formatTime(startDate);
 
                   if (!end) return startTime;
 
                   const endDate = new Date(end);
-                  const endTime = endDate.toLocaleTimeString(undefined, {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    hour12: false,
-                  });
+                  const endTime = formatTime(endDate);
 
                   const totalMinutes = Math.round((endDate.getTime() - startDate.getTime()) / 60_000);
                   const hours = Math.floor(totalMinutes / 60);

@@ -15,6 +15,7 @@ import {
   WorkspacePanel,
 } from "@interviews-tracker/design-system";
 
+import { formatTimestamp } from "../../lib/format";
 import type { GmailSearchCandidate } from "../../lib/types";
 
 type TrackedGmailEmail = {
@@ -174,7 +175,7 @@ export function GmailEmailSelector({
             }
           >
             <SupportingText>
-              <bdi>{new Date(email.date).toLocaleString()}</bdi>
+              <bdi>{formatTimestamp(email.date)}</bdi>
             </SupportingText>
           </WorkspacePanel>
         ))}
@@ -209,7 +210,7 @@ export function GmailEmailSelector({
           ) : null}
           {lastSyncTime ? (
             <SupportingText>
-              Last synced <bdi>{lastSyncTime.toLocaleString()}</bdi>
+              Last synced <bdi>{formatTimestamp(lastSyncTime)}</bdi>
             </SupportingText>
           ) : null}
         </Stack>
@@ -278,7 +279,7 @@ export function GmailEmailSelector({
                     <Stack spacing="tight">
                       <Inline wrap>
                         <SupportingText>
-                          <bdi>{email.from}</bdi> · <bdi>{new Date(email.date).toLocaleString()}</bdi>
+                          <bdi>{email.from}</bdi> · <bdi>{formatTimestamp(email.date)}</bdi>
                         </SupportingText>
                         {email.relevance.isRelevant ? <Badge tone="green">AI suggested</Badge> : null}
                       </Inline>
