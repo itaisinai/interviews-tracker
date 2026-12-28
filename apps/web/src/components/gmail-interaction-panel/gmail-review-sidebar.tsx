@@ -1,5 +1,6 @@
 import { AlertMessage, Badge, DetailList, Stack, Text, WorkspacePanel } from "@interviews-tracker/design-system";
 
+import { formatTimestamp } from "../../lib/format";
 import type { GmailEmailExtractionAnalysis, GmailStructuredEmail } from "../../lib/types";
 
 type GmailReviewSidebarProps = {
@@ -18,7 +19,7 @@ export function GmailReviewSidebar({ selectedEmail, analysis, confidencePercent 
         <DetailList
           items={[
             { label: "From", value: <bdi>{selectedEmail.fromRaw}</bdi> },
-            { label: "Received", value: <bdi>{new Date(selectedEmail.internalDate).toLocaleString()}</bdi> },
+            { label: "Received", value: <bdi>{formatTimestamp(selectedEmail.internalDate)}</bdi> },
             {
               label: "Confidence",
               value: (

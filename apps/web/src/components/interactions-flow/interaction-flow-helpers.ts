@@ -1,5 +1,5 @@
 import { labelForInteractionType } from "../../lib/enum-labels";
-import { formatDurationBetween } from "../../lib/format";
+import { formatDurationBetween, formatTime } from "../../lib/format";
 import type { Interaction } from "../../lib/types";
 import type { CalendarEvent } from "../calendar";
 
@@ -19,11 +19,6 @@ export type InteractionCalendarEvent = CalendarEvent & {
   date: string;
   isFuture: boolean;
 };
-
-const timeFormatter = new Intl.DateTimeFormat(undefined, {
-  hour: "2-digit",
-  minute: "2-digit",
-});
 
 export function buildOpportunityGroups(interactions: readonly Interaction[]) {
   const groups = new Map<string, InteractionOpportunityGroup>();
@@ -133,7 +128,7 @@ export function buildInteractionCalendarEvents(interactions: readonly Interactio
         id: interaction.slug ?? "unknown",
         date: interaction.date,
         title: titleParts.length > 0 ? titleParts.join(" · ") : labelForInteractionType(interaction.type),
-        time: timeFormatter.format(date),
+        time: formatTime(date),
         isFuture,
       };
     } catch (error) {
@@ -143,7 +138,7 @@ export function buildInteractionCalendarEvents(interactions: readonly Interactio
         id: interaction.slug ?? "error",
         date: interaction.date,
         title: "Error loading interaction",
-        time: new Date(interaction.date).toLocaleTimeString(),
+        time: formatTime(interaction.date),
         isFuture: new Date(interaction.date).getTime() > Date.now(),
       };
     }

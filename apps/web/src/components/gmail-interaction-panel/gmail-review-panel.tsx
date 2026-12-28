@@ -17,6 +17,7 @@ import {
 } from "@interviews-tracker/design-system";
 
 import { interactionStatusOptions, interactionTypeOptions } from "../../lib/enum-labels";
+import { formatTimestamp } from "../../lib/format";
 import type {
   GmailEmailExtractionAnalysis,
   GmailInteractionDraft,
@@ -194,7 +195,7 @@ export function GmailReviewPanel({
                 <Select value={attachTargetId} onChange={(event) => onAttachTargetIdChange(event.target.value)}>
                   {opportunityInteractions.map((interaction) => (
                     <option key={interaction.slug} value={interaction.slug}>
-                      {new Date(interaction.date).toLocaleString()} · {interaction.type}
+                      {formatTimestamp(interaction.date)} · {interaction.type}
                       {interaction.personName ? ` · ${interaction.personName}` : ""}
                     </option>
                   ))}
@@ -214,12 +215,12 @@ export function GmailReviewPanel({
           items={[
             { label: "Source email", value: selectedEmail.subject },
             { label: "From", value: selectedEmail.fromRaw },
-            { label: "Message date", value: new Date(selectedEmail.internalDate).toLocaleString() },
+            { label: "Message date", value: formatTimestamp(selectedEmail.internalDate) },
             ...(selectedEmail.calendar?.start
-              ? [{ label: "Calendar start", value: new Date(selectedEmail.calendar.start).toLocaleString() }]
+              ? [{ label: "Calendar start", value: formatTimestamp(selectedEmail.calendar.start) }]
               : []),
             ...(selectedEmail.calendar?.end
-              ? [{ label: "Calendar end", value: new Date(selectedEmail.calendar.end).toLocaleString() }]
+              ? [{ label: "Calendar end", value: formatTimestamp(selectedEmail.calendar.end) }]
               : []),
             ...(selectedEmail.calendar?.location
               ? [{ label: "Location", value: selectedEmail.calendar.location }]

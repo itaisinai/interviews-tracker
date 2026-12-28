@@ -16,6 +16,7 @@ import {
 import { useLocalStorage } from "../hooks/use-local-storage";
 import { api } from "../lib/api";
 import { useCurrentUser } from "../lib/current-user";
+import { formatTime } from "../lib/format";
 import { CHAT_STORAGE_KEY, readUserData, writeUserData } from "../lib/user-storage";
 
 interface Message {
@@ -291,7 +292,7 @@ export function TelegramBot() {
               <ChatMessage
                 key={index}
                 direction={message.role === "user" ? "sent" : "received"}
-                time={message.timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                time={formatTime(message.timestamp)}
               >
                 {formatMarkdown(message.text)}
               </ChatMessage>

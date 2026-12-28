@@ -22,9 +22,9 @@ function _formatDateForDisplay(isoDate: string): string {
   const isTomorrow = date.toDateString() === tomorrow.toDateString();
 
   const timeStr = date.toLocaleTimeString("en-US", {
-    hour: "numeric",
+    hour: "2-digit",
     minute: "2-digit",
-    hour12: true,
+    hourCycle: "h23",
   });
 
   if (isToday) {
