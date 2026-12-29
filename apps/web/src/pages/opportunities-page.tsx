@@ -76,7 +76,7 @@ function matchesPipeline(item: OpportunityListItem, pipeline: PipelineType) {
 export function OpportunitiesPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
-  const [pipelines, setPipelines] = useState<PipelineType[]>([]);
+  const [pipelines, setPipelines] = useState<PipelineType[]>(["ACTIVE_PROCESS"]);
   const [showMoreFilters, setShowMoreFilters] = useState(false);
   const [sort, setSort] = useState<Sort>("updated");
   const [details, setDetails] = useState<OpportunityListItem | null>(null);
@@ -180,6 +180,10 @@ export function OpportunitiesPage() {
     setStatus("");
     setPipelines([]);
   }
+
+  // The default Active segment is not a filter the user applied, so it alone offers nothing to clear.
+  const pipelinesChanged = pipelines.length > 0 && pipelines.join() !== "ACTIVE_PROCESS";
+  const hasAppliedFilters = Boolean(status || search || pipelinesChanged);
 
   const columns = useMemo<ColumnDef<OpportunityListItem>[]>(
     () => [
@@ -337,6 +341,7 @@ export function OpportunitiesPage() {
           sort={
             <Select
               variant="toolbar"
+              labelPrefix="Sort by:"
               aria-label="Sort opportunities"
               value={sort}
               onChange={(event) => setSort(event.target.value as Sort)}
@@ -349,7 +354,7 @@ export function OpportunitiesPage() {
             </Select>
           }
         />
-        {status || pipelines.length || search || opportunities.isFetching ? (
+        {hasAppliedFilters || opportunities.isFetching ? (
           <ActionGroup>
             {status ? (
               <Button
@@ -362,7 +367,7 @@ export function OpportunitiesPage() {
                 {jobStatusOptions.find((item) => item.value === status)?.label}
               </Button>
             ) : null}
-            {status || pipelines.length || search ? (
+            {hasAppliedFilters ? (
               <Button size="sm" variant="ghost" onClick={clearFilters}>
                 Clear filters
               </Button>
