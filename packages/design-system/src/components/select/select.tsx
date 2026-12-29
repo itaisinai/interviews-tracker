@@ -2,20 +2,25 @@ import { Children, isValidElement, type ReactNode, type SelectHTMLAttributes } f
 
 import { MaterialIcon } from "../material-icon/index.js";
 
-export type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & { variant?: "field" | "toolbar" };
+export type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
+  variant?: "field" | "toolbar";
+  /** Text shown before the selected option. Toolbar variant only. */
+  labelPrefix?: string;
+};
 
 function optionLabel(children: ReactNode, current: SelectProps["value"]): ReactNode {
   const options = Children.toArray(children).filter(isValidElement<{ value: string; children: ReactNode }>);
   return options.find((option) => option.props.value === current)?.props.children ?? options[0]?.props.children;
 }
 
-export function Select({ className = "", variant = "field", children, ...props }: SelectProps) {
+export function Select({ className = "", variant = "field", labelPrefix, children, ...props }: SelectProps) {
   if (variant === "toolbar") {
     const label = optionLabel(children, props.value ?? props.defaultValue);
 
     return (
       <div className="relative inline-flex min-h-11 min-w-0 max-w-full items-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-body-md font-medium text-on-surface focus-within:outline focus-within:outline-2 focus-within:outline-primary has-[:disabled]:opacity-60 md:min-h-10">
         <span aria-hidden="true" className="min-w-0 break-words">
+          {labelPrefix ? <span className="text-on-surface-variant">{labelPrefix} </span> : null}
           {label}
         </span>
         <MaterialIcon name="keyboard_arrow_down" className="text-[16px]" />

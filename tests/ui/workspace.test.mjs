@@ -66,13 +66,16 @@ test("a pipeline row opens details, while its menu stays on the list", () =>
   })
 );
 
-test("pipeline segments combine, and selecting none shows every opportunity", () =>
+test("pipeline starts on Active, segments combine, and selecting none shows every opportunity", () =>
   inWorkspace(async (page, go) => {
     await go("/opportunities");
     const rows = page.getByRole("row").getByRole("link");
     const segment = (name) => page.getByRole("group", { name: "Pipeline" }).getByRole("button", { name, exact: true });
     await rows.first().waitFor();
+    assert.equal(await segment("Active").getAttribute("aria-pressed"), "true");
+    assert.equal(await page.getByRole("button", { name: "Clear filters" }).count(), 0);
 
+    await segment("Active").click();
     await segment("Potential / research").click();
     await page.getByText("No matching opportunities").waitFor();
     await segment("Active").click();
