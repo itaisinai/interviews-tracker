@@ -1,7 +1,6 @@
 import {
   AlertMessage,
   Button,
-  type CompanyExperience,
   DiffReviewRow,
   Inline,
   JobHistoryTimeline,
@@ -9,6 +8,9 @@ import {
   Stack,
   Text,
 } from "@interviews-tracker/design-system";
+
+import { CompanyLogoAttribution } from "../company-logo/company-logo-attribution";
+import { toExperienceTimeline } from "../person-research/research-experience";
 
 type ReviewJobTimelineModalProps = {
   isOpen: boolean;
@@ -49,30 +51,7 @@ export function ReviewJobTimelineModal({
   onApply,
   isApplying,
 }: ReviewJobTimelineModalProps) {
-  // Transform to CompanyExperience format for JobHistoryTimeline
-  const transformToCompanyExperience = (timeline: typeof updatedTimeline): CompanyExperience[] => {
-    return timeline.map((exp) => {
-      const positions = exp.positions.map((pos) => {
-        const [startDate = "", endDate = ""] = (pos.dates || "").split(" - ");
-        return {
-          title: pos.title,
-          startDate: startDate.trim(),
-          endDate: endDate.trim() || "Present",
-          duration: pos.duration || "",
-          description: pos.description,
-        };
-      });
-
-      return {
-        companyName: exp.company,
-        companyUrl: exp.companyUrl,
-        totalDuration: exp.totalDuration || "",
-        positions,
-      };
-    });
-  };
-
-  const updatedExperience = transformToCompanyExperience(updatedTimeline);
+  const updatedExperience = toExperienceTimeline(updatedTimeline);
 
   // Detect changes for highlighting
   const hasChanges = JSON.stringify(currentTimeline) !== JSON.stringify(updatedTimeline);
@@ -143,6 +122,7 @@ export function ReviewJobTimelineModal({
             Updated Timeline
           </Text>
           <JobHistoryTimeline companies={updatedExperience} />
+          {updatedExperience.some((company) => company.companyLogo?.length) ? <CompanyLogoAttribution /> : null}
         </Stack>
       </Stack>
     </Modal>

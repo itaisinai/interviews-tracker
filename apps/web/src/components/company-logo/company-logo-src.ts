@@ -25,6 +25,16 @@ function websiteHostname(websiteUrl?: string | null) {
   }
 }
 
+function logoUrl(path: string, token: string) {
+  const query = new URLSearchParams({
+    token,
+    size: "80",
+    format: "png",
+    fallback: "404",
+  });
+  return `https://img.logo.dev/${path}?${query}`;
+}
+
 export function companyLogoSources(name: string, websiteUrl: string | null | undefined, domains: string[]) {
   const token = logoToken;
   if (!token?.startsWith("pk_")) return [];
@@ -38,7 +48,18 @@ export function companyLogoSources(name: string, websiteUrl: string | null | und
     ...taggedHostnames,
   ];
   const hostnames = new Set(candidates.filter((hostname) => hostname !== undefined));
-  const query = new URLSearchParams({ token, size: "80", format: "png", fallback: "404" });
+  return Array.from(hostnames, (hostname) => logoUrl(hostname, token));
+}
 
-  return Array.from(hostnames, (hostname) => `https://img.logo.dev/${hostname}?${query}`);
+export function experienceLogoSources(name: string, companyUrl?: string | null) {
+  if (!logoToken?.startsWith("pk_")) return [];
+
+  // Researched company links often point at LinkedIn, whose logo is not the employer's.
+  const hostname = websiteHostname(companyUrl);
+  const websiteUrl = hostname && !/(^|\.)linkedin\.com$/.test(hostname) ? companyUrl : undefined;
+  const sources = companyLogoSources(name, websiteUrl, []);
+  const brandName = name.trim();
+  if (brandName) sources.push(logoUrl(`name/${encodeURIComponent(brandName)}`, logoToken));
+
+  return sources;
 }

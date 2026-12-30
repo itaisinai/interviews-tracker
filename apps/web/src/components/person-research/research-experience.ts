@@ -1,6 +1,7 @@
 import type { CompanyExperience } from "@interviews-tracker/design-system";
 
 import type { PersonResearchResult } from "../../lib/types";
+import { experienceLogoSources } from "../company-logo/company-logo-src";
 
 export type ResearchExperience = NonNullable<PersonResearchResult["research"]["experience"]>;
 
@@ -8,6 +9,7 @@ export function toExperienceTimeline(experience: ResearchExperience): CompanyExp
   return experience.map((entry) => ({
     companyName: entry.company,
     companyUrl: entry.companyUrl,
+    companyLogo: experienceLogoSources(entry.company, entry.companyUrl),
     totalDuration: entry.totalDuration ?? "",
     positions: (entry.positions ?? []).map((position) => {
       const [startDate = "", endDate = ""] = (position.dates ?? "").split(" - ");
