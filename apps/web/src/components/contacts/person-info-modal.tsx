@@ -15,6 +15,7 @@ import {
 
 import { initials } from "../../lib/format";
 import type { Person } from "../../lib/types";
+import { CompanyLogoAttribution } from "../company-logo/company-logo-attribution";
 import { type ResearchExperience, toExperienceTimeline } from "../person-research/research-experience";
 
 type PersonInfoModalProps = {
@@ -47,7 +48,12 @@ export function PersonInfoModal({
     : [];
   const timeline = toExperienceTimeline(experience);
   const current = experience
-    .flatMap((entry) => (entry.positions ?? []).map((position) => ({ position, company: entry.company })))
+    .flatMap((entry) =>
+      (entry.positions ?? []).map((position) => ({
+        position,
+        company: entry.company,
+      }))
+    )
     .find(({ position }) => /present|current/i.test(position.dates ?? ""));
   const companyName = typeof person.company === "string" ? person.company : person.company?.name;
   const subtitle = current ? `${current.position.title} at ${current.company}` : (person.title ?? companyName);
@@ -114,6 +120,7 @@ export function PersonInfoModal({
             }
           >
             <JobHistoryTimeline companies={showAllExperience ? timeline : timeline.slice(0, count)} />
+            {timeline.some((company) => company.companyLogo?.length) ? <CompanyLogoAttribution /> : null}
           </WorkspacePanel>
         ) : null}
         {!hasResearch ? <Text tone="muted">No research yet.</Text> : null}

@@ -883,6 +883,50 @@ test("an opportunity renders researched contacts whose company is a related reco
   })
 );
 
+test("a person's experience shows company logos, never LinkedIn's, with initials when none load", () =>
+  inWorkspace(async (page, go) => {
+    const position = { title: "Recruiter", dates: "Jan 2025 - Present" };
+    await page.route("**/api/opportunities/lumenfold/contacts", (route) =>
+      route.fulfill({
+        json: [
+          {
+            slug: "avery-example",
+            name: "Avery Example",
+            company: "Lumenfold",
+            research: {
+              experience: [
+                { company: "Lumenfold", companyUrl: "https://www.linkedin.com/company/lumenfold", positions: [position] },
+                { company: "Unknown Works", positions: [{ title: "Sourcer", dates: "Jan 2020 - Dec 2024" }] },
+              ],
+            },
+          },
+        ],
+      })
+    );
+    const requested = [];
+    await page.route("https://img.logo.dev/**", async (route) => {
+      const { pathname } = new URL(route.request().url());
+      requested.push(pathname);
+      if (pathname !== "/name/Lumenfold") return route.fulfill({ status: 404 });
+      await route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><circle cx="40" cy="40" r="36" fill="teal"/></svg>',
+      });
+    });
+
+    await go("/opportunities/lumenfold");
+    const main = page.getByRole("main");
+    await main.getByRole("button", { name: "Contacts (1)" }).click();
+    await main.getByRole("button", { name: "Avery Example", exact: true }).click();
+    const profile = page.getByRole("dialog", { name: "Avery Example" });
+    await profile.locator('img[src^="https://img.logo.dev/name/Lumenfold?"]').waitFor();
+    await profile.getByText("U", { exact: true }).waitFor();
+    await profile.getByRole("link", { name: "Logos provided by Logo.dev" }).waitFor();
+    assert.ok(!requested.some((path) => path.includes("linkedin")));
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  })
+);
+
 test("a failed page chunk has a loading state, preserves navigation, and can reload", () =>
   inWorkspace(async (page) => {
     let releaseChunk;

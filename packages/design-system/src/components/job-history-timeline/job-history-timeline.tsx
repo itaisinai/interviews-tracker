@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { Button } from "../button/index.js";
+import { IdentityAvatar } from "../workspace/identity-avatar.js";
 
 export type JobPosition = {
   title: string;
@@ -14,7 +15,8 @@ export type JobPosition = {
 
 export type CompanyExperience = {
   companyName: string;
-  companyLogo?: string;
+  /** Logo URLs in order of preference; initials show when none load. */
+  companyLogo?: string | readonly string[];
   totalDuration: string;
   companyUrl?: string;
   positions: JobPosition[];
@@ -50,16 +52,7 @@ export function JobHistoryTimeline({ companies }: JobHistoryTimelineProps) {
     <div className="space-y-6">
       {companies.map((company, companyIndex) => (
         <div key={companyIndex} className="flex gap-3">
-          {/* Company Logo */}
-          {company.companyLogo ? (
-            <img
-              src={company.companyLogo}
-              alt={company.companyName}
-              className="h-12 w-12 flex-shrink-0 rounded-lg object-cover"
-            />
-          ) : (
-            <div className="h-12 w-12 flex-shrink-0 rounded-lg bg-surface-container" />
-          )}
+          <IdentityAvatar initials={company.companyName.trim().charAt(0).toUpperCase()} src={company.companyLogo} />
 
           <div className="min-w-0 flex-1">
             {company.positions.length === 1 ? (

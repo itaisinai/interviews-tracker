@@ -22,6 +22,7 @@ import {
 
 import { initials } from "../../lib/format";
 import type { PersonResearchResult } from "../../lib/types";
+import { CompanyLogoAttribution } from "../company-logo/company-logo-attribution";
 
 import { toExperienceTimeline } from "./research-experience";
 
@@ -209,6 +210,7 @@ export function ReviewResearchModal({
             }
           >
             <JobHistoryTimeline companies={showAllExperience ? experience : experience.slice(0, 2)} />
+            {experience.some((company) => company.companyLogo?.length) ? <CompanyLogoAttribution /> : null}
           </WorkspacePanel>
         ) : null}
         {education.length ? (
