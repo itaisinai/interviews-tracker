@@ -9,12 +9,12 @@ import { gmailConnectRequestSchema } from "../lib/schemas.js";
 import { getAiParserService } from "../services/ai/ai-parser-service.js";
 import {
   completeGmailOAuth,
-  createGmailAuthUrl,
   disconnectGmail,
   findGmailOpportunityCandidates,
   getGmailStatus,
   listAllIgnoredGmailMessages,
   parseGmailEmailToOpportunity,
+  startGmailOAuth,
   unignoreGmailMessage,
 } from "../services/gmail/gmail-service.js";
 
@@ -59,7 +59,7 @@ gmailRouter.post(
       return;
     }
 
-    const authUrl = createGmailAuthUrl(request.auth.email, returnTo);
+    const authUrl = await startGmailOAuth(request.auth.email, returnTo);
     timer.end();
     response.json({ authUrl });
   })

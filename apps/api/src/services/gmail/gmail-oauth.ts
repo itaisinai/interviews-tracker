@@ -181,8 +181,9 @@ export async function getAccessTokenForEmail(auth0Email: string, settings = requ
     return { accessToken, connection };
   } catch (error) {
     if (error instanceof GmailApiRequestError && error.googleError === "invalid_grant") {
-      await prisma.gmailConnection.update({
-        where: { auth0Email },
+      // Match the token too, so a late failure of the old one can't flag a connection that was just replaced
+      await prisma.gmailConnection.updateMany({
+        where: { auth0Email, refreshTokenEncrypted: connection.refreshTokenEncrypted },
         data: { needsReconnect: true, lastError: GMAIL_RECONNECT_REQUIRED_MESSAGE },
       });
       throw new GmailReconnectRequiredError();
@@ -192,7 +193,46 @@ export async function getAccessTokenForEmail(auth0Email: string, settings = requ
   }
 }
 
-export function createGmailAuthUrl(auth0Email: string, returnTo?: string) {
+const VERIFY_INTERVAL_MS = 60 * 60 * 1000;
+const VERIFY_RETRY_MS = 5 * 60 * 1000;
+const VERIFY_TIMEOUT_MS = 3000;
+const nextVerifyAt = new Map<string, number>();
+
+/**
+ * Ask Google whether the saved authorization still works, at most once an hour per user.
+ * Only a definite refusal flags the connection. Any other failure leaves it as it was.
+ */
+async function verifyConnection(auth0Email: string, settings: GmailSettings) {
+  if (Date.now() < (nextVerifyAt.get(auth0Email) ?? 0)) return;
+  // Set before the call, so parallel status requests check once and an inconclusive check retries soon
+  nextVerifyAt.set(auth0Email, Date.now() + VERIFY_RETRY_MS);
+
+  let timer: NodeJS.Timeout | undefined;
+  const check = getAccessTokenForEmail(auth0Email, settings).then(
+    () => void nextVerifyAt.set(auth0Email, Date.now() + VERIFY_INTERVAL_MS),
+    (error) => {
+      if (!(error instanceof GmailReconnectRequiredError)) {
+        logError("gmail", "connection check was inconclusive", { auth0Email, error: String(error) });
+      }
+    }
+  );
+  await Promise.race([
+    check,
+    new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, VERIFY_TIMEOUT_MS);
+    }),
+  ]);
+  clearTimeout(timer);
+}
+
+/** Start connecting, suggesting the Gmail account that is already linked, if there is one. */
+export async function startGmailOAuth(auth0Email: string, returnTo?: string) {
+  requireSettings();
+  const connection = await prisma.gmailConnection.findUnique({ where: { auth0Email } });
+  return createGmailAuthUrl(auth0Email, returnTo, connection?.googleEmail ?? auth0Email);
+}
+
+export function createGmailAuthUrl(auth0Email: string, returnTo?: string, loginHint = auth0Email) {
   const settings = requireSettings();
   const state = signState(
     {
@@ -212,7 +252,7 @@ export function createGmailAuthUrl(auth0Email: string, returnTo?: string) {
     access_type: "offline",
     prompt: "consent",
     include_granted_scopes: "true",
-    login_hint: auth0Email,
+    login_hint: loginHint,
     state,
   });
 
@@ -234,7 +274,11 @@ export async function getGmailStatus(auth0Email: string) {
     };
   }
 
-  const connection = await prisma.gmailConnection.findUnique({ where: { auth0Email } });
+  let connection = await prisma.gmailConnection.findUnique({ where: { auth0Email } });
+  if (connection && !connection.needsReconnect) {
+    await verifyConnection(auth0Email, settings);
+    connection = await prisma.gmailConnection.findUnique({ where: { auth0Email } });
+  }
 
   return {
     configured: true,

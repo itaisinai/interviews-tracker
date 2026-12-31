@@ -1,23 +1,14 @@
-import type { UseMutationResult } from "@tanstack/react-query";
-
 import { Button, StatusPanel } from "@interviews-tracker/design-system";
 
-interface GmailConnectPromptProps {
-  gmailConnect: UseMutationResult<{ authUrl: string }, Error, void>;
-}
+import { useGmailConnect } from "../../../components/gmail-connect-provider";
 
-export function GmailConnectPrompt({ gmailConnect }: GmailConnectPromptProps) {
+export function GmailConnectPrompt() {
+  const { connect, opening } = useGmailConnect();
   return (
     <StatusPanel
       title="Connect your Gmail account"
       action={
-        <Button
-          variant="primary"
-          loading={gmailConnect.isPending}
-          loadingLabel="Connecting..."
-          leadingIcon="link"
-          onClick={() => gmailConnect.mutate()}
-        >
+        <Button variant="primary" loading={opening} loadingLabel="Connecting..." leadingIcon="link" onClick={connect}>
           Connect Gmail
         </Button>
       }

@@ -308,6 +308,10 @@ Select Multiple → Choose Action → Confirm → Execute
 [Reconnect Button]
 ```
 
+For a problem that affects every page, use the `notice` slot of `WorkspaceShell`: a labelled header button on wide
+screens, a strip under the header on narrow ones, and nothing while all is well. See
+[Gmail reconnect](design/gmail-reconnect/design.md).
+
 ---
 
 ### Loading States

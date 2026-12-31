@@ -14,6 +14,7 @@ import {
 
 import { PageIntro } from "../../components/app-layout";
 import { api } from "../../lib/api";
+import { useUnsavedInput } from "../../lib/unsaved-input";
 
 import { ReviewPanel } from "./components/review-panel";
 import { SourcePanel } from "./components/source-panel";
@@ -65,6 +66,8 @@ export function OpportunityFormPage() {
     refetch,
   } = useQuery({ queryKey: ["options"], queryFn: api.options });
 
+  useUnsavedInput(linkedin.hasInput || Boolean(text.trim() || parseResult));
+
   // Auto-trigger parser when LinkedIn job import data is present
   useEffect(() => {
     if (!locationState?.linkedinUrl && locationState?.sourceText && runState === "idle" && !parseResult) {
@@ -78,13 +81,6 @@ export function OpportunityFormPage() {
   const gmailStatus = useQuery({
     queryKey: ["gmail-status"],
     queryFn: api.gmailStatus,
-  });
-
-  const gmailConnect = useMutation({
-    mutationFn: () => api.gmailConnect({ returnTo: "/opportunities/new" }),
-    onSuccess: ({ authUrl }) => {
-      window.location.href = authUrl;
-    },
   });
 
   const gmailSearch = useMutation({
@@ -259,7 +255,6 @@ export function OpportunityFormPage() {
               text={text}
               setText={setText}
               gmailStatus={gmailStatus}
-              gmailConnect={gmailConnect}
               gmailSearch={gmailSearch}
               gmailCandidates={gmailCandidates}
               setGmailCandidates={setGmailCandidates}

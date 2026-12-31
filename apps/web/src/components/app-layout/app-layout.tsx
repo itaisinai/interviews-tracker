@@ -22,12 +22,13 @@ import {
 import { initials } from "../../lib/format";
 import { signOutUser } from "../../lib/sign-out";
 import { useWorkspaceTheme } from "../../lib/workspace-theme";
-import { GmailConnectReturn } from "../gmail-connect-return";
+import { GmailConnectProvider } from "../gmail-connect-provider";
 import { NotificationsBell } from "../notifications";
 import { TelegramBot } from "../telegram-bot";
 
 import { AppErrorBoundary } from "./app-error-boundary";
 import { GlobalSearchBox } from "./global-search-box";
+import { useGmailReconnectNotice } from "./use-gmail-reconnect-notice";
 
 const BreadcrumbsContext = createContext<{
   breadcrumbs: BreadcrumbItem[];
@@ -76,6 +77,15 @@ function WorkspaceNavigation({ mobile = false, compact = false }: { mobile?: boo
 }
 
 export function AppLayout() {
+  return (
+    <GmailConnectProvider>
+      <AppWorkspace />
+    </GmailConnectProvider>
+  );
+}
+
+function AppWorkspace() {
+  const notice = useGmailReconnectNotice();
   const { logout, user } = useAuth0();
   const location = useLocation();
   const [showMore, setShowMore] = useState(false);
@@ -174,6 +184,7 @@ export function AppLayout() {
           </Button>
         }
         search={<GlobalSearchBox placeholder="Search workspace" key={location.pathname} />}
+        notice={notice}
         headerActions={
           <>
             <IconButton
@@ -200,7 +211,6 @@ export function AppLayout() {
         </AppErrorBoundary>
       </WorkspaceShell>
       <TelegramBot />
-      <GmailConnectReturn />
     </BreadcrumbsContext.Provider>
   );
 }

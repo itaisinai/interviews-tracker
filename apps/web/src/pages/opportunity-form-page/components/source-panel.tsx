@@ -37,7 +37,6 @@ interface SourcePanelProps {
   text: string;
   setText: (text: string) => void;
   gmailStatus: UseQueryResult<GmailStatus>;
-  gmailConnect: UseMutationResult<{ authUrl: string }, Error, void>;
   gmailSearch: UseMutationResult<GmailSearchResponse, Error, string | null | undefined>;
   gmailCandidates: GmailCandidatesResult | null;
   setGmailCandidates: (candidates: GmailCandidatesResult | null) => void;
@@ -65,7 +64,6 @@ export function SourcePanel({
   text,
   setText,
   gmailStatus,
-  gmailConnect,
   gmailSearch,
   gmailCandidates,
   setGmailCandidates,
@@ -289,7 +287,7 @@ export function SourcePanel({
             </Stack>
 
             {!gmailStatus.data?.connected ? (
-              <GmailConnectPrompt gmailConnect={gmailConnect} />
+              <GmailConnectPrompt />
             ) : gmailSearch.isPending && !gmailCandidates ? (
               <GmailLoadingState daysBack={daysBack} />
             ) : filteredCandidates.length > 0 ? (

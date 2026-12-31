@@ -283,14 +283,16 @@ dialog[open][data-overlay-motion][data-overlay-state="closing"]::backdrop {
   min-width: 0;
   white-space: nowrap;
 }
-/* Room for the focus outline, which the clipping would otherwise cut off. */
+/* Room for the focus outline, which the clipping would otherwise cut off. Clip until fully open. */
 .ds-collapsible[data-axis="inline"][data-open="true"] > .ds-collapsible-content {
   overflow: visible;
+  transition: overflow 0s 220ms allow-discrete;
 }
 @media (prefers-reduced-motion: reduce) {
   .ds-collapsible,
   .ds-collapsible[data-axis="inline"],
-  .ds-collapsible[data-axis="inline"][data-open="true"] {
+  .ds-collapsible[data-axis="inline"][data-open="true"],
+  .ds-collapsible[data-axis="inline"][data-open="true"] > .ds-collapsible-content {
     transition: none;
   }
 }

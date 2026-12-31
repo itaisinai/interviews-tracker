@@ -48,6 +48,7 @@ export {
   GmailOAuthStateError,
   GmailReconnectRequiredError,
   resolveRefreshTokenForOAuthCallback,
+  startGmailOAuth,
   STATE_TTL_MS,
 } from "./gmail-auth.js";
 export {

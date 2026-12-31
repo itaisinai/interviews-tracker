@@ -19,6 +19,7 @@ export const Default: Story = {};
 export const Secondary: Story = { args: { variant: "secondary" } };
 export const Ghost: Story = { args: { variant: "ghost" } };
 export const Danger: Story = { args: { variant: "danger" } };
+export const Warning: Story = { args: { variant: "warning", leadingIcon: "link_off", children: "Reconnect" } };
 export const Loading: Story = { args: { loading: true, loadingLabel: "Saving..." } };
 export const WithIcon: Story = { args: { leadingIcon: "add", children: "Add item" } };
 
