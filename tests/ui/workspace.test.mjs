@@ -1384,3 +1384,56 @@ test("a Gmail request that finds the connection expired brings up the action", (
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await reconnectGmail(page).waitFor();
   }));
+
+test("the Gmail notice animates in and out, and not at all with reduced motion", async () => {
+  const check = (width, reducedMotion) =>
+    withGmail(
+      healthyGmail,
+      async ({ page, gmail, go }) => {
+        await page.emulateMedia({ reducedMotion });
+        const refetched = () => page.waitForResponse("**/api/gmail/status");
+        const loaded = refetched();
+        await go("/companies");
+        await loaded;
+        await page.evaluate(() => {
+          window.noticeTransitions = 0;
+          document.querySelector("header").addEventListener("transitionrun", (event) => {
+            if (event.target.matches(".ds-collapsible")) window.noticeTransitions += 1;
+          });
+        });
+        const assertAnimated = async (label) => {
+          if (reducedMotion === "no-preference") {
+            await page.waitForFunction(() => window.noticeTransitions > 0);
+            await page.waitForTimeout(300);
+          } else {
+            await page.waitForTimeout(300);
+            assert.equal(await page.evaluate(() => window.noticeTransitions), 0, `${width} ${label}`);
+          }
+          await page.evaluate(() => (window.noticeTransitions = 0));
+        };
+        // Returning to the tab re-checks a status that is over 30 seconds old
+        const returnToTab = async (status, minutes) => {
+          gmail.status = status;
+          await page.clock.setFixedTime(new Date(new Date(fixtureTime).getTime() + minutes * 60_000));
+          const response = refetched();
+          await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+          await response;
+        };
+
+        await returnToTab(expiredGmail, 1);
+        await reconnectGmail(page).waitFor();
+        await assertAnimated("in");
+
+        await returnToTab(healthyGmail, 2);
+        await reconnectGmail(page).waitFor({ state: "detached" });
+        await assertAnimated("out");
+      },
+      { width, height: 800 }
+    );
+  await Promise.all([
+    check(1280, "no-preference"),
+    check(375, "no-preference"),
+    check(1280, "reduce"),
+    check(375, "reduce"),
+  ]);
+});

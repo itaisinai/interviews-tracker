@@ -2,7 +2,9 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 
 import type { IconTone } from "../material-icon/icon.js";
 import { MaterialIcon } from "../material-icon/index.js";
+import { useOverlaySnapshot } from "../overlay/overlay-motion.js";
 
+import { Collapsible } from "./collapsible";
 import { DisclosurePanel } from "./disclosure-panel";
 
 type WorkspaceMenuProps = {
@@ -57,6 +59,8 @@ export function WorkspaceShell({
   children,
 }: WorkspaceShellProps) {
   const workspace = useRef<HTMLDivElement>(null);
+  // Keeps the last notice on screen while it closes
+  const shownNotice = useOverlaySnapshot(Boolean(notice), notice);
   const header = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const root = workspace.current;
@@ -106,23 +110,31 @@ export function WorkspaceShell({
           </div>
           <div className="hidden min-w-0 flex-1 md:block md:max-w-md">{search}</div>
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-            {notice ? <div className="hidden md:block">{notice.action}</div> : null}
+            <div className="hidden md:contents">
+              <Collapsible open={Boolean(notice)} axis="inline">
+                {shownNotice?.action}
+              </Collapsible>
+            </div>
             {headerActions}
           </div>
         </div>
         <p role="status" className="sr-only">
           {notice?.message}
         </p>
-        {notice ? (
-          <div className="flex items-center justify-between gap-3 border-t border-outline-variant bg-warning-container px-4 py-1.5 text-body-md font-semibold text-on-warning-container md:hidden">
-            {/* The status above already announces this message */}
-            <span aria-hidden="true" className="flex min-w-0 items-center gap-2">
-              <MaterialIcon name={notice.icon} size={18} />
-              {notice.message}
-            </span>
-            <div className="shrink-0">{notice.compactAction}</div>
-          </div>
-        ) : null}
+        <div className="md:hidden">
+          <Collapsible open={Boolean(notice)}>
+            {shownNotice ? (
+              <div className="flex items-center justify-between gap-3 border-t border-outline-variant bg-warning-container px-4 py-1.5 text-body-md font-semibold text-on-warning-container">
+                {/* The status above already announces this message */}
+                <span aria-hidden="true" className="flex min-w-0 items-center gap-2">
+                  <MaterialIcon name={shownNotice.icon} size={18} />
+                  {shownNotice.message}
+                </span>
+                <div className="shrink-0">{shownNotice.compactAction}</div>
+              </div>
+            ) : null}
+          </Collapsible>
+        </div>
         {breadcrumbs ? (
           <div data-workspace-columns data-sidebar-open={sidebarMenu.open} className="border-t border-outline-variant">
             <div className={`${workspaceContentWidth} col-start-2 py-2`}>{breadcrumbs}</div>
