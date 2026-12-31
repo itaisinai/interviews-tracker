@@ -22,6 +22,7 @@ import {
 } from "@interviews-tracker/design-system";
 
 import { PageIntro } from "../components/app-layout";
+import { useGmailConnect } from "../components/gmail-connect-provider";
 import { api } from "../lib/api";
 import { formatTimestamp } from "../lib/format";
 import type { GmailStatus, Option } from "../lib/types";
@@ -189,10 +190,7 @@ function GmailIntegrationCard({
   isFetching: boolean;
 }) {
   const queryClient = useQueryClient();
-  const connect = useMutation({
-    mutationFn: () => api.gmailConnect({ returnTo: "/settings" }),
-    onSuccess: (response) => window.location.assign(response.authUrl),
-  });
+  const { connect, opening } = useGmailConnect();
   const disconnect = useMutation({
     mutationFn: api.gmailDisconnect,
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["gmail-status"] }),
@@ -251,14 +249,14 @@ function GmailIntegrationCard({
             <>
               <Button
                 variant="primary"
-                loading={connect.isPending}
+                loading={opening}
                 loadingLabel="Opening..."
                 leadingIcon="link"
-                onClick={() => connect.mutate()}
+                onClick={connect}
               >
                 {needsReconnect ? "Reconnect Gmail" : connected ? "Reconnect" : "Connect Gmail"}
               </Button>
-              {connected ? (
+              {connected || needsReconnect ? (
                 <Button
                   variant="secondary"
                   loading={disconnect.isPending}

@@ -79,6 +79,7 @@ export function useLinkedinImport() {
   const busy = preview.isPending || save.isPending;
   const existing = preview.data?.kind === "existing" ? preview.data.slug : null;
   return {
+    hasInput: Boolean(url.trim() || description.trim() || draft),
     saving: save.isPending,
     source: (
       <form

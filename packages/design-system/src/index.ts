@@ -98,6 +98,7 @@ export {
   ChatMessage,
   ChatMessages,
 } from "./components/workspace/workspace-overlays.js";
+export type { WorkspaceNotice } from "./components/workspace/workspace-shell.js";
 export {
   AccessPanel,
   WorkspaceAvatar,

@@ -8,6 +8,7 @@ export type ButtonVariant =
   | "outlined"
   | "ghost"
   | "danger"
+  | "warning"
   | "chip"
   | "tab"
   | "navigation"
@@ -52,6 +53,7 @@ const styles: Record<ButtonVariant, string> = {
   ghost: "border border-transparent bg-transparent text-on-surface-variant hover:bg-surface-container",
   danger:
     "border border-error bg-[rgb(var(--color-danger-background))] text-[rgb(var(--color-danger-text))] hover:brightness-95",
+  warning: "border border-on-warning-container/45 bg-warning-container text-on-warning-container hover:brightness-95",
   chip: "rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container aria-pressed:border-primary aria-pressed:bg-[rgb(var(--color-action-wash))] aria-pressed:text-primary",
   tab: "rounded-none border-b-2 border-transparent text-on-surface-variant hover:text-on-surface aria-pressed:border-primary aria-pressed:text-primary",
   navigation:

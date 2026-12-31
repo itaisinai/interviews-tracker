@@ -1243,3 +1243,144 @@ test("timeline summary, follow-up link and delete are independent actions", () =
     assert.equal(await callRow.count(), 0);
   })
 );
+
+const expiredGmail = { configured: true, connected: false, needsReconnect: true, googleEmail: "me@gmail.test" };
+const healthyGmail = { ...expiredGmail, connected: true, needsReconnect: false };
+const consentPage = "https://accounts.google.test/consent";
+
+/** Run with a Gmail status that the test can change through `gmail`. */
+async function withGmail(status, run, viewport = { width: 1280, height: 900 }) {
+  const context = await browser.newContext({ viewport, timezoneId: "UTC", locale: "en-US" });
+  const gmail = { status, connect: { json: { authUrl: consentPage } }, connects: [] };
+  try {
+    await context.route("**/*", (route) => {
+      const url = new URL(route.request().url());
+      if (url.href === consentPage) return route.fulfill({ contentType: "text/html", body: "<h1>Google</h1>" });
+      if (url.origin !== fixture.origin) return route.abort();
+      if (url.pathname === "/api/gmail/status") return route.fulfill({ json: gmail.status });
+      if (url.pathname === "/api/gmail/connect") {
+        gmail.connects.push(route.request().postDataJSON());
+        return route.fulfill(gmail.connect);
+      }
+      if (url.pathname === "/api/gmail/connect/complete") {
+        gmail.status = healthyGmail;
+        return route.fulfill({ json: healthyGmail });
+      }
+      return route.continue();
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(6000);
+    await page.clock.setFixedTime(fixtureTime);
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await run({ page, gmail, go: (path) => page.goto(fixture.origin + path) });
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+}
+
+const reconnectGmail = (page) => page.getByRole("banner").getByRole("button", { name: "Reconnect Gmail" });
+
+test("an expired connection shows one Reconnect action that fits every width", async () => {
+  for (const width of [1280, 768, 375, 320]) {
+    await withGmail(
+      expiredGmail,
+      async ({ page, go }) => {
+        await go("/companies");
+        await reconnectGmail(page).waitFor();
+        assert.equal(await reconnectGmail(page).count(), 1, `${width}`);
+        assert.equal(await page.getByText("Gmail is disconnected").last().isVisible(), width < 768, `${width}`);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        assert.ok(overflow <= 0, `${width}px overflows by ${overflow}`);
+      },
+      { width, height: 800 }
+    );
+  }
+});
+
+test("nothing shows when Gmail works, was never connected, or is not configured", async () => {
+  const never = { ...healthyGmail, connected: false, googleEmail: null };
+  for (const status of [healthyGmail, never, { ...expiredGmail, configured: false }]) {
+    await withGmail(status, async ({ page, go }) => {
+      const loaded = page.waitForResponse("**/api/gmail/status");
+      await go("/companies");
+      await loaded;
+      await page.getByRole("heading", { name: "Companies", level: 1 }).waitFor();
+      assert.equal(await reconnectGmail(page).count(), 0);
+      assert.equal(await page.getByText("Gmail is disconnected").count(), 0);
+    });
+  }
+});
+
+test("one click goes to Google, and returning finishes on the same page", () =>
+  withGmail(expiredGmail, async ({ page, gmail, go }) => {
+    await go("/companies?view=all");
+    await reconnectGmail(page).click();
+    await page.waitForURL(consentPage);
+    assert.equal(gmail.connects.length, 1);
+    assert.match(gmail.connects[0].returnTo, /^\/companies\?/);
+
+    await go("/companies?gmailCode=code&gmailState=state");
+    await page.getByRole("dialog", { name: "Gmail connected" }).getByText("Close", { exact: true }).click();
+    await reconnectGmail(page).waitFor({ state: "detached" });
+    assert.equal(new URL(page.url()).pathname, "/companies");
+  }));
+
+test("Back from Google leaves a usable button", () =>
+  withGmail(expiredGmail, async ({ page, go }) => {
+    await go("/companies");
+    await reconnectGmail(page).click();
+    await page.waitForURL(consentPage);
+    await page.goBack();
+    await reconnectGmail(page).click();
+    await page.waitForURL(consentPage);
+  }));
+
+test("a cancelled or failed attempt explains itself and can be retried", () =>
+  withGmail(expiredGmail, async ({ page, gmail, go }) => {
+    await go("/companies?gmailError=access_denied");
+    await page.getByRole("dialog", { name: "Gmail wasn't connected" }).getByRole("button", { name: "Not now" }).click();
+    await page.locator("dialog").waitFor({ state: "detached" });
+
+    gmail.connect = { status: 500, json: { message: "boom" } };
+    await reconnectGmail(page).click();
+    const failed = page.getByRole("dialog", { name: "Couldn't open Google" });
+    await failed.waitFor();
+    gmail.connect = { json: { authUrl: consentPage } };
+    await failed.getByRole("button", { name: "Try again" }).click();
+    await page.waitForURL(consentPage);
+  }));
+
+test("unsaved text on New Opportunity is not lost without asking", () =>
+  withGmail(expiredGmail, async ({ page, gmail, go }) => {
+    await go("/opportunities/new");
+    const text = page.getByRole("textbox", { name: "Job post or recruiter message" });
+    await text.fill("A pasted job post");
+    page.once("dialog", (dialog) => dialog.dismiss());
+    await reconnectGmail(page).click();
+    assert.equal(await text.inputValue(), "A pasted job post");
+    assert.equal(gmail.connects.length, 0);
+
+    page.once("dialog", (dialog) => dialog.accept());
+    await reconnectGmail(page).click();
+    await page.waitForURL(consentPage);
+  }));
+
+test("Settings can remove an expired connection", () =>
+  withGmail(expiredGmail, async ({ page, go }) => {
+    await go("/settings");
+    await page.getByRole("button", { name: "Disconnect" }).waitFor();
+  }));
+
+test("a Gmail request that finds the connection expired brings up the action", () =>
+  withGmail(healthyGmail, async ({ page, gmail, go }) => {
+    await page.route("**/api/gmail/opportunity-candidates**", (route) => {
+      gmail.status = expiredGmail;
+      return route.fulfill({ status: 401, json: { code: "GMAIL_RECONNECT_REQUIRED", message: "Expired" } });
+    });
+    await go("/opportunities/new");
+    await page.getByRole("button", { name: "Search Gmail" }).click();
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await reconnectGmail(page).waitFor();
+  }));

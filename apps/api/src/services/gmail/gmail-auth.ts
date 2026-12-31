@@ -30,6 +30,7 @@ export {
   GmailOAuthStateError,
   GmailReconnectRequiredError,
   resolveRefreshTokenForOAuthCallback,
+  startGmailOAuth,
   STATE_TTL_MS,
 } from "./gmail-oauth.js";
 export type { GmailSettings } from "./gmail-settings.js";

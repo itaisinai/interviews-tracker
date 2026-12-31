@@ -11,6 +11,16 @@ type WorkspaceMenuProps = {
   onEscape: () => void;
 };
 
+/** A problem that needs the user, shown on every page until it is fixed. */
+export type WorkspaceNotice = {
+  icon: string;
+  message: string;
+  /** Shown in the header, where there is room for a full label. */
+  action: ReactNode;
+  /** Shown beside the message in the strip that replaces the header action on narrow screens. */
+  compactAction: ReactNode;
+};
+
 type WorkspaceShellProps = {
   brand: ReactNode;
   mobileBrand?: ReactNode;
@@ -22,6 +32,7 @@ type WorkspaceShellProps = {
   mobileNavigation: ReactNode;
   account: ReactNode;
   search: ReactNode;
+  notice?: WorkspaceNotice;
   headerActions: ReactNode;
   breadcrumbs?: ReactNode;
   children: ReactNode;
@@ -40,6 +51,7 @@ export function WorkspaceShell({
   mobileNavigation,
   account,
   search,
+  notice,
   headerActions,
   breadcrumbs,
   children,
@@ -93,8 +105,24 @@ export function WorkspaceShell({
             {mobileBrand}
           </div>
           <div className="hidden min-w-0 flex-1 md:block md:max-w-md">{search}</div>
-          <div className="flex shrink-0 items-center gap-1 sm:gap-2">{headerActions}</div>
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            {notice ? <div className="hidden md:block">{notice.action}</div> : null}
+            {headerActions}
+          </div>
         </div>
+        <p role="status" className="sr-only">
+          {notice?.message}
+        </p>
+        {notice ? (
+          <div className="flex items-center justify-between gap-3 border-t border-outline-variant bg-warning-container px-4 py-1.5 text-body-md font-semibold text-on-warning-container md:hidden">
+            {/* The status above already announces this message */}
+            <span aria-hidden="true" className="flex min-w-0 items-center gap-2">
+              <MaterialIcon name={notice.icon} size={18} />
+              {notice.message}
+            </span>
+            <div className="shrink-0">{notice.compactAction}</div>
+          </div>
+        ) : null}
         {breadcrumbs ? (
           <div data-workspace-columns data-sidebar-open={sidebarMenu.open} className="border-t border-outline-variant">
             <div className={`${workspaceContentWidth} col-start-2 py-2`}>{breadcrumbs}</div>

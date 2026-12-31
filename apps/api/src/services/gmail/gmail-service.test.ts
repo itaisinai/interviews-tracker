@@ -210,7 +210,7 @@ test("gmail invalid_grant marks connection as reconnect required and maps cleanl
   const originalFetch = globalThis.fetch;
   const gmailConnection = prisma.gmailConnection as any;
   const originalFindUnique = gmailConnection.findUnique;
-  const originalUpdate = gmailConnection.update;
+  const originalUpdate = gmailConnection.updateMany;
   const secret = "gmail-test-secret";
   const encryptedRefreshToken = encryptRefreshToken("revoked-refresh-token", secret);
   const updates: Array<Record<string, unknown>> = [];
@@ -231,10 +231,10 @@ test("gmail invalid_grant marks connection as reconnect required and maps cleanl
     updatedAt: new Date(),
   })) as typeof gmailConnection.findUnique;
 
-  gmailConnection.update = (async (args: { data?: Record<string, unknown> }) => {
+  gmailConnection.updateMany = (async (args: { data?: Record<string, unknown> }) => {
     updates.push(args.data ?? {});
     return {};
-  }) as typeof gmailConnection.update;
+  }) as typeof gmailConnection.updateMany;
 
   globalThis.fetch = (async (input) => {
     const url = String(input);
@@ -278,7 +278,7 @@ test("gmail invalid_grant marks connection as reconnect required and maps cleanl
   } finally {
     globalThis.fetch = originalFetch;
     gmailConnection.findUnique = originalFindUnique;
-    gmailConnection.update = originalUpdate;
+    gmailConnection.updateMany = originalUpdate;
     process.env.GMAIL_CLIENT_ID = originalEnv.GMAIL_CLIENT_ID;
     process.env.GMAIL_CLIENT_SECRET = originalEnv.GMAIL_CLIENT_SECRET;
     process.env.GMAIL_REDIRECT_URI = originalEnv.GMAIL_REDIRECT_URI;

@@ -47,6 +47,7 @@ Rules:
 - Keep email source metadata attached to saved interactions.
 - Prefer explicit dates/times from Gmail/calendar data before asking AI to infer.
 - Hidden/used Gmail states should prevent repeated irrelevant suggestions.
+- `GET /gmail/status` checks the saved authorization with Google at most hourly. Only Google's `invalid_grant` marks it as expired; other failures leave it unchanged.
 
 ## LinkedIn job import workflow
 
